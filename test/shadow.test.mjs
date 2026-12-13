@@ -10,6 +10,12 @@ import { loadSingle, wait, mounter, distCss } from "./_helpers.mjs";
 const { tweaks, enhance } = await loadSingle();
 const mount = mounter(tweaks, "S");
 const HOSTILE = "red 0%), url(https://x/p.png), linear-gradient(red";
+// A box-shadow as the style engine writes it back (jsdom 31 puts the color first and drops a zero spread).
+const asApplied = (css) => {
+  const n = document.createElement("div");
+  n.style.boxShadow = css;
+  return n.style.boxShadow;
+};
 
 test("defaults, the value shape, and the CSS it resolves to", async () => {
   const p = await mount({ s: { type: "shadow" } });
@@ -25,7 +31,11 @@ test("defaults, the value shape, and the CSS it resolves to", async () => {
     "0 8 24",
     "the summary skips a zero spread",
   );
-  assert.equal(p.el.querySelector(".twk-shadow-card").style.boxShadow, v.css, "the preview card wears the value");
+  assert.equal(
+    p.el.querySelector(".twk-shadow-card").style.boxShadow,
+    asApplied(v.css),
+    "the preview card wears the value",
+  );
   p.destroy();
 });
 
@@ -196,7 +206,7 @@ test("the four length fields sit two by two (X Y / Blur Spread), not four across
 
 // The preview's card and the chip's tile, as drawn: the box's size, its shift, and the lengths of the shadow it wears.
 const geom = (node) => {
-  const [, tx, ty] = /translate\(([-\d.e]+)px, ([-\d.e]+)px\)/.exec(node.style.transform);
+  const [, tx, ty = 0] = /translate\(([-\d.e]+)px(?:, ([-\d.e]+)px)?\)/.exec(node.style.transform); // translate(0px, 0px) reads back as translate(0px)
   return {
     w: parseFloat(node.style.width),
     h: parseFloat(node.style.height),
@@ -234,7 +244,7 @@ test("the preview is the element the shadow is for (size), scaled to fit, in its
   near(scaleOf(wide.cardG, v), 64 / 440, "scaled to the card's 64px", 0.01);
   const small = drawn(p, 2);
   assert.deepEqual([small.cardG.w, small.cardG.h], [24, 24], "a subject smaller than the card shows at its own size");
-  assert.equal(small.card.style.boxShadow, p.params.small.css, "in the shadow as the host applies it");
+  assert.equal(small.card.style.boxShadow, asApplied(p.params.small.css), "in the shadow as the host applies it");
   p.destroy();
 });
 
@@ -246,7 +256,7 @@ test("without size, a small shadow's card is as before: 64 × 40 in the value's 
   ]) {
     const { card, cardG, chipG } = drawn(p, i);
     assert.deepEqual([cardG.w, cardG.h], [64, 40]);
-    assert.equal(card.style.boxShadow, p.params[key].css);
+    assert.equal(card.style.boxShadow, asApplied(p.params[key].css));
     assert.deepEqual([chipG.w, chipG.h], [12, 7.5]);
     near(scaleOf(chipG, p.params[key]), 0.1875, "the chip's shadow at 12/64", 0.01);
   }
@@ -333,6 +343,10 @@ test("markup: data-size is the width, or the width and height", async () => {
       ["64px", "40px"],
     ],
   );
-  assert.match(cards[2].style.boxShadow, /^0px 1\.2px 3\.5px 0px /, "the default shadow, scaled to a 440px subject");
+  assert.deepEqual(
+    [...cards[2].style.boxShadow.matchAll(/(-?[\d.]+)px/g)].map((m) => +m[1]).slice(0, 3),
+    [0, 1.2, 3.5],
+    "the default shadow, scaled to a 440px subject",
+  );
   holder.remove();
 });
