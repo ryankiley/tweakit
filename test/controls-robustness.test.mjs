@@ -325,6 +325,51 @@ test("an image with options is a gallery: tiles pick, Clear clears, an off-list 
   assert.equal(p.params.pic, "");
 });
 
+test("an image's thumb and a gallery's extra tile follow undo and redo, and a step that leaves them be doesn't repaint them", () => {
+  const A = "data:image/gif;base64,R0lGODlhAQABAAAAACw=",
+    B = "data:image/gif;base64,R0lGODlhAgACAAAAACw=";
+  const p = tweaks(
+    "I",
+    { x: [0, 0, 10, 1], pic: { type: "image" }, gal: { type: "image", options: ["/a.png"] } },
+    { undo: true },
+  );
+  document.body.append(p.el);
+  const step = (k, v) => (p.set(k, v), p.undo(), p.redo()); // undo() flushes the pending step, so each is its own
+  const thumb = p.el.querySelector(".twk-image-thumb"),
+    tile = () => p.el.querySelector(".twk-image-custom");
+  step("pic", A);
+  step("gal", A);
+  step("pic", B);
+  step("gal", B);
+  assert.equal(thumb.style.backgroundImage, `url("${B}")`);
+  assert.equal(tile().style.backgroundImage, `url("${B}")`);
+  // Every undo step re-sets every value; an image that didn't change isn't written again.
+  let writes = 0;
+  for (const n of [thumb, tile()]) {
+    const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(n.style), "backgroundImage");
+    Object.defineProperty(n.style, "backgroundImage", {
+      configurable: true,
+      get: () => d.get.call(n.style),
+      set: (v) => (writes++, d.set.call(n.style, v)),
+    });
+  }
+  step("x", 1);
+  assert.equal(writes, 0, "an undo and a redo of another key repaint neither image");
+  p.undo();
+  p.undo();
+  p.undo();
+  assert.deepEqual([p.params.pic, p.params.gal], [A, A]);
+  assert.equal(thumb.style.backgroundImage, `url("${A}")`, "undo repaints the thumb");
+  assert.equal(tile().style.backgroundImage, `url("${A}")`, "and the extra tile");
+  p.undo();
+  p.undo();
+  assert.equal(thumb.style.backgroundImage, "", "undo past the first image clears the thumb");
+  assert.equal(tile(), null, "and the extra tile leaves");
+  p.redo();
+  assert.equal(thumb.style.backgroundImage, `url("${A}")`, "redo paints it again");
+  p.destroy();
+});
+
 test("a gallery is a row naming the chosen image that opens a pane of tiles", async () => {
   const p = tweaks("I", {
     pic: { type: "image", options: ["/a.png", { value: "/b.png", label: "Bee" }], value: "/b.png" },
