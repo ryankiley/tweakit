@@ -135,77 +135,97 @@ export const examples = [
       });
       mount.append(panel.el);
 
-      const apply = ({ text: { size, weight, tracking }, fill, effects: { shadow } }) => {
-        rest();                                            // a run mid-air is sized for the old word
-        const s = text.style, gradient = fill.style === "gradient";
+      const apply = ({ text: { size, weight, tracking }, fill: f, effects: { shadow } }) => {
+        const s = text.style, gradient = f.style === "gradient";
         s.fontSize = `${size}px`;
         s.fontWeight = weight;
         s.letterSpacing = `${tracking}em`;
         // a word never breaks: one too wide for its column shrinks to fit (a few passes, since
-        // glyph widths don't scale exactly with size)
-        for (let i = 0; i < 4 && text.scrollWidth > text.clientWidth; i++) {
-          s.fontSize = `${parseFloat(s.fontSize) * text.clientWidth / text.scrollWidth}px`;
+        // glyph widths don't scale exactly with size), measured apart, as its letters may be in flight
+        for (let i = 0, w; i < 4 && (w = widths([word])[0]) > text.clientWidth; i++) {
+          s.fontSize = `${parseFloat(s.fontSize) * text.clientWidth / w}px`;
         }
-        s.backgroundImage = gradient && fill.gradient ? gradientCss(fill.gradient, fill.angle) : "none";
-        s.color = gradient ? "transparent" : fromPage.has(fill.color) ? "" : fill.color; // a color from the page follows its theme
+        fill = gradient && f.gradient ? gradientCss(f.gradient, f.angle) : "none";
+        lay();                                             // letters mid-run take the new size and fill in flight
+        s.color = gradient ? "transparent" : fromPage.has(f.color) ? "" : f.color; // a color from the page follows its theme
         // drop-shadow, not text-shadow: a text-shadow paints over the clipped gradient
         s.filter = shadow && !shadow.inset && (shadow.x || shadow.y || shadow.blur)   // a drop-shadow can't be inset
           ? `drop-shadow(${shadow.x}px ${shadow.y}px ${shadow.blur / 2}px ${shadow.color})`
           : "none";
       };
       // The word ripples on the motion row: each letter lifts in turn and settles on the row's curve.
-      // The letters are split only for the run, each as wide as it stood so the kerning holds, and a
-      // gradient goes on them in slices, since a word's fill can't follow a moved letter.
-      let letters = [], fill = "", again = false;          // an edit mid-run replays it after
-      const rest = () => {                                 // the plain word back, mid-run or after
+      // The letters are split only for the run, each as wide as it stands in the word so the kerning
+      // holds, and a gradient goes on them in slices, since a word's fill can't follow a moved letter.
+      // A run can be caught: another lifts each letter from where it's drawn, and an edit re-lays the
+      // letters in flight; the plain word comes back once the last run has landed.
+      let letters = [], fill = "none", waves = 0;
+      const widths = (strings) => {                        // each string's width in the word's type, set apart
+        const probes = strings.map((t) => {
+          const m = document.createElement("span");
+          m.textContent = t;
+          m.style.cssText = "position: absolute; visibility: hidden; white-space: pre; padding: 0; margin: 0";
+          return m;
+        });
+        text.append(...probes);
+        const w = probes.map((m) => m.getBoundingClientRect().width);
+        probes.forEach((m) => m.remove());
+        return w;
+      };
+      // Where each letter starts, then the word's end: a prefix's width counts the kerning into its last
+      // letter, so less that letter alone it's where the letter starts. Not a range's rects: WebKit snaps
+      // those out to whole pixels, which put letters up to a pixel off and jumped them back at the end.
+      const starts = () => {
+        const w = widths([...word].flatMap((c, i) => [word.slice(0, i + 1), c]));
+        return [...word].map((_, i) => w[2 * i] - w[2 * i + 1]).concat(w.at(-2));
+      };
+      const lay = () => {                                  // the fill on the word, or the letters sized and sliced
+        text.style.backgroundImage = letters.length ? "none" : fill;
         if (!letters.length) return;
-        letters.forEach((l) => l.getAnimations().forEach((run) => run.cancel()));
-        letters = [];
-        text.textContent = word;
-        text.style.backgroundImage = fill;
+        const at = starts();
+        letters.forEach((l, i) => { l.style.width = `${at[i + 1] - at[i]}px`; });
+        const box = text.getBoundingClientRect();
+        for (const l of letters) {
+          if (fill === "none") { l.style.backgroundImage = ""; continue; }
+          const { left, top } = l.getBoundingClientRect();
+          const [x = 0, y = 0] = getComputedStyle(l).translate.split(" ").map((v) => parseFloat(v) || 0); // less any lift
+          l.style.backgroundImage = fill;
+          l.style.backgroundSize = `${box.width}px ${box.height}px`;
+          l.style.backgroundPosition = `${box.left - left + x}px ${box.top - top + y}px`;
+        }
       };
       async function ripple() {
         if (!text.animate) return;
-        if (matchMedia("(prefers-reduced-motion: reduce)").matches) {        // a fade, not a ripple
-          text.animate([{ opacity: 1 }, { opacity: 0.35 }, { opacity: 1 }], { duration: 500, easing: "ease-in-out" });
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) {        // a fade, not a ripple, from wherever the last one is
+          text.animate([{ opacity: 0, composite: "add" }, { opacity: 0.35 }, { opacity: 1 }], { duration: 500, easing: "ease-in-out" });
           return;
         }
-        if (letters.length) { again = true; return; }
-        const box = text.getBoundingClientRect(), cs = getComputedStyle(text), range = document.createRange();
-        const spots = [...word].map((_, i) => {
-          range.setStart(text.firstChild, i); range.setEnd(text.firstChild, i + 1);
-          return range.getBoundingClientRect();
-        });
-        fill = text.style.backgroundImage;
-        text.textContent = "";
-        text.style.backgroundImage = "none";
-        letters = spots.map(({ left, right }, i) => {
-          const l = document.createElement("span");
-          l.textContent = word[i];
-          l.style.width = `${(spots[i + 1]?.left ?? right) - left}px`;
-          return l;
-        });
-        text.append(...letters);
-        if (fill && fill !== "none") for (const l of letters) {
-          const { left, top } = l.getBoundingClientRect();
-          l.style.backgroundImage = fill;
-          l.style.backgroundSize = `${box.width}px ${box.height}px`;
-          l.style.backgroundPosition = `${box.left - left}px ${box.top - top}px`;
+        const wave = ++waves;
+        if (!letters.length) {
+          letters = [...word].map((c) => Object.assign(document.createElement("span"), { textContent: c }));
+          text.replaceChildren(...letters);
+          lay();
         }
         // lift about a third of the word's height, but never up under the phone's sticky top bar
         // (when it shows): the room runs from the cap line (the box is padded above it) to 9px under it
+        const box = text.getBoundingClientRect(), cs = getComputedStyle(text);
         const bar = document.querySelector(".topbar"), barBottom = bar && bar.offsetHeight ? bar.getBoundingClientRect().bottom : -Infinity;
         const room = box.top + parseFloat(cs.paddingTop) - (barBottom + 9);
         const up = `0 -${Math.min(0.3 * parseFloat(cs.fontSize), Math.max(8, room))}px`;
         const { duration, easing } = panel.params.effects.ripple, rise = 140;
-        const runs = letters.map((l, i) => l.animate([
-          { translate: "0 0", easing: "ease-out" },
+        // the first frame adds nothing to where the letter is drawn: at rest, or mid-run, where the
+        // run it's in keeps it moving until this one's turn comes
+        letters.forEach((l, i) => l.animate([
+          { translate: "0 0", composite: "add", easing: "ease-out" },
           { translate: up, offset: rise / (rise + duration), easing },
           { translate: "0 0" },
-        ], { duration: rise + duration, delay: i * 48 }).finished);
-        try { await Promise.all(runs); } catch {}          // a canceled run has already put the word back
-        rest();
-        if (again) { again = false; ripple(); }
+        ], { duration: rise + duration, delay: i * 48 }));
+        for (let live; (live = letters.flatMap((l) => l.getAnimations())).length; ) {
+          await Promise.allSettled(live.map((run) => run.finished));
+          if (wave !== waves) return;                      // a newer run lands the word
+        }
+        letters = [];
+        text.textContent = word;
+        lay();
       }
       panel.on((p, changed) => { if (changed === "effects.ripple") ripple(); else apply(p); });
       // The pane at the slot's middle, on its fullest height: measured only while it sits open in
