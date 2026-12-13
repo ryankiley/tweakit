@@ -1,0 +1,24 @@
+# Turn on squash auto-merge for Dependabot's minor and patch bumps, so they land once the
+# ruleset's required checks (build, browser) pass. Majors stay open for a person to merge.
+# A merge made with GITHUB_TOKEN starts no other workflow, so site.yml's push deploy waits
+# for the next merge by a person; the docs site doesn't change with a dev dependency anyway.
+name: dependabot auto-merge
+
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - if: steps.meta.outputs.update-type == 'version-update:semver-minor' || steps.meta.outputs.update-type == 'version-update:semver-patch'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
