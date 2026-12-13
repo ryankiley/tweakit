@@ -398,8 +398,12 @@ function createImage(meta: Meta, onChange: OnChange): Control {
   const row = triggerRow("twk-image", meta.label),
     root = row.root;
   const thumb = el("span", "twk-trigger-chip twk-image-thumb");
+  // Every undo step re-sets every value, so an unchanged image isn't written again: a 4 MB data URL re-parsed per step.
+  let painted = "";
   const paintThumb = () => {
     thumb.dataset.set = value ? "true" : "false";
+    if (value === painted) return;
+    painted = value;
     thumb.style.backgroundImage = value ? urlCss(value) : "";
   };
 
@@ -460,8 +464,8 @@ function createImage(meta: Meta, onChange: OnChange): Control {
     render = () => {
       const k = tiles.findIndex((b) => b._twVal === value);
       if (value && k < 0) {
+        if (custom._twVal !== value) custom.style.backgroundImage = urlCss(value); // as paintThumb: not again per step
         custom._twVal = value;
-        custom.style.backgroundImage = urlCss(value);
         custom.setAttribute("aria-label", customName(value));
         if (!custom.parentNode) grid.append(custom); // re-appending an attached node moves it, and a move blurs it
       } else {
