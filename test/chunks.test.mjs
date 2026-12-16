@@ -28,14 +28,27 @@ test("every lazy control loads from the split build and registers", async () => 
       ],
     },
     plot: { type: "plot", expr: "sin(x)" },
+    progress: { type: "progress", value: 0.5 },
     tabs: { type: "tabs", pages: { A: { a: 1 }, B: { b: 2 } } },
   });
   document.body.append(p.el);
   try {
     await p.ready;
-    for (const key of ["number", "interval", "color", "gradient", "image", "spring", "bezier", "point", "plot", "tabs"])
+    for (const key of [
+      "number",
+      "interval",
+      "color",
+      "gradient",
+      "image",
+      "spring",
+      "bezier",
+      "point",
+      "plot",
+      "progress",
+      "tabs",
+    ])
       assert.ok(key in p.params, `${key} built`);
-    for (const cls of ["twk-plot", "twk-monitor", "twk-fps", "twk-tabs"])
+    for (const cls of ["twk-plot", "twk-progress", "twk-monitor", "twk-fps", "twk-tabs"])
       assert.ok(p.el.querySelector("." + cls), `${cls} rendered`);
   } finally {
     p.destroy(); // the monitor loops would otherwise outlive a failed assertion and pin the process open

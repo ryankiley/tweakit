@@ -45,7 +45,7 @@ export const examples = [
       <code>radiogrid</code> (or <code>segmented</code>), <code>list</code>, <code>text</code>, <code>color</code>,
       <code>image</code>, <code>button</code>, <code>buttongroup</code>,
       <code>separator</code>, <code>interval</code>, <code>spring</code>,
-      <code>cubicbezier</code>, <code>motion</code>, <code>shadow</code>, <code>sides</code>, <code>point</code>, <code>plot</code>,
+      <code>cubicbezier</code>, <code>motion</code>, <code>shadow</code>, <code>sides</code>, <code>point</code>, <code>progress</code>, <code>plot</code>,
       <code>monitor</code> and <code>fpsgraph</code>, plus the <code>folder</code> wrapper below.
       An <code>image</code> with <code>data-options</code>, a comma list of URLs, is the gallery, and a
       <code>color</code>'s <code>data-value</code> may be a CSS gradient, unless <code>data-gradient="false"</code> keeps it to one color.

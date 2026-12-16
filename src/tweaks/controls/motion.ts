@@ -14,7 +14,17 @@ import {
   SPRING_KEYS,
   numeric as has,
 } from "../shared.js";
-import { triggerRow, svgEl, springCurve, springRun, timeFromSpring, notice, SPRING_DUR, KEYWORDS } from "../heavy.js";
+import {
+  triggerRow,
+  softSlider,
+  svgEl,
+  springCurve,
+  springRun,
+  timeFromSpring,
+  notice,
+  SPRING_DUR,
+  KEYWORDS,
+} from "../heavy.js";
 import type { OnChange } from "../shared.js";
 import type { Meta } from "../schema.js";
 import type { Control, MotionValue, MotionInput } from "../types.js";
@@ -142,11 +152,10 @@ function createMotion(meta: Meta, onChange: OnChange): Control {
   });
   const springNow = () => exact ?? (spring.get() as SpringOut);
   // Soft, as the spring's is: the track spans a second, and a longer one typed or authored holds up to DUR_MAX.
-  const durFld: Control = getControl("slider")!(
-    { label: tr("duration", "Duration"), value: dur, min: 0, max: 1000, step: 10, unit: "ms", soft: true } as Meta,
-    (v) => {
-      dur = clamp(v as number, 0, DUR_MAX);
-      if (dur !== v) durFld.set(dur);
+  const durFld = softSlider(
+    { label: tr("duration", "Duration"), value: dur, min: 0, max: 1000, step: 10, unit: "ms" },
+    (v) => (dur = clamp(v, 0, DUR_MAX)),
+    () => {
       update();
       emit();
     },

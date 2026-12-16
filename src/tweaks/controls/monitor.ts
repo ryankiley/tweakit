@@ -2,6 +2,7 @@
 import { el, txt, clamp, blade, json, registerControl, words } from "../shared.js";
 import type { Meta } from "../schema.js";
 
+// heavy.ts's svgEl, kept as its own three lines: importing it would load the heavy chunk for a panel that only watches.
 const NS = "http://www.w3.org/2000/svg";
 const svgPart = (tag: string, cls: string) => {
   const n = document.createElementNS(NS, tag);

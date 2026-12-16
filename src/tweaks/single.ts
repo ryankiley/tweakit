@@ -17,6 +17,7 @@ import "./controls/spring.js";
 import "./controls/bezier.js";
 import "./controls/motion.js";
 import "./controls/point.js";
+import "./controls/progress.js";
 import "./controls/plot.js";
 
 export * from "./core.js";

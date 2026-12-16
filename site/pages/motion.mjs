@@ -1,9 +1,9 @@
-/* Motion & curves: the motion control, its spring and bézier pieces, and the plot. */
+/* Motion & curves: the motion control, its spring and bézier pieces, the progress playhead, and the plot. */
 
 export const meta = {
   slug: "motion",
   title: "Motion & curves",
-  description: "The motion control (an easing or a spring over one value), the spring and bézier editors on their own, and the expression grapher, each driving live motion.",
+  description: "The motion control (an easing or a spring over one value), the spring and bézier editors on their own, a progress playhead that scrubs an animation, and the expression grapher, each driving live motion.",
 };
 
 export const intro = `
@@ -20,10 +20,11 @@ export const examples = [
       inside the popover over one value. Either way the param carries the CSS it resolves
       to, <code>duration</code> in ms and an <code>easing</code> string
       (<code>cubic-bezier(…)</code>, or a sampled <code>linear(…)</code> for the spring), so
-      one <code>transition</code> works in both modes. The spring's fields read in ms and %,
-      but the value keeps <code>visualDuration</code> in seconds and <code>bounce</code> as
-      −1 to 1, as the snippet writes them; a stiffness/damping/mass config is accepted and
-      mapped to the nearest pair. Tap
+      one <code>transition</code> works in both modes. Duration and bounce are sliders that read
+      in ms and %, and a longer spring or a negative bounce can be typed into a readout; the
+      value keeps <code>visualDuration</code> in seconds and <code>bounce</code> as −1 to 1, as
+      the snippet writes them. A stiffness/damping/mass config is accepted and mapped to the
+      nearest pair. Tap
       anywhere on the stage and the box goes there with the motion; make the spring
       bouncier, or switch to an easing.</p>`,
     target: `<div class="mo-stage"><div class="mo-box"></div></div>`,
@@ -58,7 +59,9 @@ export const examples = [
       either way (plus the time pair when tuned by feel) for a simulation that reads them
       every frame (the ball here is a tiny integrator). <code>{ type: "cubicbezier" }</code>
       is the bare four-number curve for anything that takes a timing function on its own
-      (the dot's keyframe animation).</p>`,
+      (the dot's keyframe animation). Drag its two handles, or use the <strong>Ease</strong>
+      row under the graph: it holds the curve as text and takes four numbers, a keyword such
+      as <code>ease-out</code>, or a pasted <code>cubic-bezier(…)</code>.</p>`,
     target: `
       <div class="pc-stage">
         <div class="pc-track"><div class="pc-ball"></div></div>
@@ -99,6 +102,40 @@ export const examples = [
         dot.style.animationTimingFunction = `cubic-bezier(${p.curve.join(", ")})`;
         dot.style.animationDuration = `${p.seconds}s`;
       };
+      panel.on(apply);
+      panel.ready.then(() => apply(panel.params));
+    },
+  },
+  {
+    id: "progress",
+    title: "Progress",
+    prose: `<p><code>{ type: "progress" }</code> is a playhead: one number from 0 to 1. Scrub
+      it on the slider's own track, or press play and it runs to 1 over <code>duration</code>
+      ms (1000 by default), then stops, and the button offers to play it again. With <code>loop: true</code> a
+      play wraps round instead. A press on the track, a key or a typed value
+      pauses a play, and <code>panel.set()</code> moves the playhead. What the number means is
+      yours: here it is the time of a paused CSS animation, so every frame of the card's
+      entrance can be held and looked at.</p>`,
+    target: `<div class="pg-stage"><div class="pg-card"></div></div>`,
+    css: `
+      .pg-stage { display: flex; align-items: center; justify-content: center; width: 100%; height: 120px; border-radius: 16px;
+                  overflow: hidden; background: var(--demo-fill-soft); border: 1px solid var(--demo-line); }
+      .pg-card { width: 132px; height: 72px; border-radius: 14px; background: #7C5CFF; box-shadow: 0 10px 26px rgba(124, 92, 255, 0.35);
+                 animation: pg-enter 1s linear both paused; animation-delay: calc(var(--pg-at, 0) * -1s); }
+      @keyframes pg-enter {
+        from { transform: translateY(34px) scale(0.86) rotate(-6deg); opacity: 0; }
+        55% { transform: translateY(-8px) scale(1.04) rotate(1deg); opacity: 1; }
+        to { transform: none; opacity: 1; }
+      }`,
+    run: ({ tweaks, mount, target }) => {
+      const card = target.querySelector(".pg-card");
+      const panel = tweaks("Progress", {
+        enter: { type: "progress", duration: 1200 },   // add loop: true and a play wraps round
+      });
+      mount.append(panel.el);
+
+      // A paused animation shows the frame its negative delay points at.
+      const apply = (p) => { card.style.setProperty("--pg-at", p.enter); };
       panel.on(apply);
       panel.ready.then(() => apply(panel.params));
     },

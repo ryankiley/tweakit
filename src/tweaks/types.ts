@@ -210,6 +210,17 @@ export type SchemaObject =
     }
   | { type: "fpsgraph" }
   | {
+      /** A playhead from 0 to 1: the slider's track to scrub it, and one button that plays it, pauses it, or at the end
+       *  plays it again. */
+      type: "progress";
+      /** Where the playhead opens, 0 to 1 (default 0). */
+      value?: number;
+      /** How long a play from 0 to 1 takes, in ms (default 1000). */
+      duration?: number;
+      /** A play wraps to 0 at the end, where it would otherwise stop (default false). */
+      loop?: boolean;
+    }
+  | {
       type: "monitor";
       get?: () => number | string;
       value?: number | string;
@@ -407,7 +418,7 @@ type Hinge = {
   tabs: "pages" | "value";
 };
 // A hinge field there but unusable skips the control at runtime, so it puts nothing on params.
-type TypedValue<V> = V extends { readonly type: "slider" | "number" }
+type TypedValue<V> = V extends { readonly type: "slider" | "number" | "progress" }
   ? number
   : V extends { readonly type: "checkbox" }
     ? boolean
@@ -731,6 +742,8 @@ export interface Strings {
   /** "Spring" */ spring?: string;
   /** "Duration" */ duration?: string;
   /** "Replay the motion" */ replay?: string;
+  /** "Play" — a progress row's button, while it waits */ play?: string;
+  /** "Pause" — that button, while it plays */ pause?: string;
   /** "Easing · {ms} ms" */ easingSummary?: Word<{ ms: number }>;
   /** "Spring · {ms} ms" */ springSummary?: Word<{ ms: number }>;
   /** "Spring mode" */ springMode?: string;
@@ -935,6 +948,9 @@ export interface Control {
   /** The hard range set() fits a number into, as the control resolved it (derived bounds too); a point's per component.
    *  Only the numeric controls supply it; the panel's clamp notice reads it. */
   range?: [number, number] | Record<string, [number, number]>;
+  /** What a hold or a double-click resets the control from, where that isn't its label: a slider's readout. Only the
+   *  controls with one supply it; the panel wires its reset there. */
+  resetOn?: HTMLElement;
 }
 
 /** Options for `mountControl(host, value, opts?)` — one control, no panel. */

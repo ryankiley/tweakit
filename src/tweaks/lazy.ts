@@ -33,6 +33,7 @@ const LAZY_IMPORT: Record<string, () => Promise<unknown>> = Object.assign(
             () => import("./controls/motion.js"),
           ),
         point: () => import("./controls/point.js"),
+        progress: () => import("./controls/progress.js"),
         plot: () => import("./controls/plot.js"),
       }
     : {},

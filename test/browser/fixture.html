@@ -12,7 +12,7 @@
     slider: [5, 0, 10, 1], number: { type: "number", value: 3 }, check: true, list: ["a", "b"], color: { type: "color", value: "#7c5cff", mode: "oklch" },
     text: "Hi", seg: { type: "segmented", options: ["a", "b", "c"] }, grid: { type: "radiogrid", options: ["a", "b", "c"] }, image: { type: "image" },
     ramp: "linear-gradient(#000, #fff)", drop: { type: "shadow" }, pad: { type: "sides", value: 8 },
-    ease: { type: "motion" }, at: { type: "point", components: [{ key: "x" }, { key: "y" }] }, go: { action: () => {} },
+    ease: { type: "motion" }, at: { type: "point", components: [{ key: "x" }, { key: "y" }] }, head: { type: "progress" }, go: { action: () => {} },
   });
   const long = "an option whose label runs far wider than any panel could hold";
   const wide = tweaks("Wide", {

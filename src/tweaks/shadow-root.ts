@@ -2,7 +2,7 @@
  * whose
  * root takes its portals (a pane, a hint, the drag guide), and the page's scheme pin and tokens carried across both
  * boundaries. Its own chunk, loaded only by a shadow panel. */
-import { el, carryScheme, requestReflow } from "./shared.js";
+import { el, carryScheme, requestReflow, top } from "./shared.js";
 
 declare const TW_SPLIT: boolean;
 type Host = HTMLElement & {
@@ -136,7 +136,7 @@ export const dress = (host: Host, panel: HTMLElement, opt: boolean | { href?: st
   Object.defineProperty(host, "_twPortal", {
     configurable: true,
     get: () => {
-      const to = host.closest("dialog[open]") || document.body;
+      const to = top(host);
       if (portalHost.parentNode !== to) to.append(portalHost);
       return portals;
     },

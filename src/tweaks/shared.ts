@@ -4,8 +4,9 @@ import type { Control, Option, Panel, Theme, Strings } from "./types.js";
 import type { Meta } from "./schema.js";
 
 // ── Internal types ──
-/** A control's change callback. */
-type OnChange = (value: unknown) => void;
+/** A control's change callback. `live`: the value is passing through (a frame of a play), not an edit: listeners hear
+ *  it, and it holds up neither the save nor an undo step. */
+type OnChange = (value: unknown, live?: boolean) => void;
 /** The resolved `--twk-*` custom-property map a theme turns into (resolveTheme). */
 type ThemeVars = Record<string, string>;
 /** A panel root; panel.ts hangs its live theme, edit hook and ready promise on the node. */
@@ -441,8 +442,8 @@ export const placeBelow = (
   if (width === "match") pop.style.width = r.width + "px";
   // drawn width, which min-width may hold above a match
   const w = pop.offsetWidth || (width === "match" ? r.width : width || 0);
-  // A match held wider by min-width grows left from the trigger's right edge, so in a nested folder it spans the
-  // panel's row.
+  // A match held wider by min-width grows left from the trigger's right edge, so under a row narrower than the
+  // panel's own (one control mounted in a small host) it still ends where the row does.
   const end = align === "end" || (width === "match" && w > r.width + 0.5);
   const x = end ? r.right - w : align === "center" ? r.left + r.width / 2 - w / 2 : r.left;
   pop.style.left = Math.max(sl + 8, Math.min(x, sr - w - 8)) + "px";
@@ -698,11 +699,9 @@ function popover(
       'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
     );
   // Re-carry the host scheme + theme while open: the cascade can't reach <body>, so a mid-open
-  // flip would strand a mismatched popover. The observer ignores its own write on `pop`.
+  // flip would strand a mismatched popover. The pane's own write wakes this too, and ends there: a carry that changes
+  // nothing writes nothing (carryScheme).
   const recarry = () => carrySkin(pop, root);
-  const onScheme = (recs: MutationRecord[]) => {
-    if (!recs.every((r) => r.target === pop)) recarry();
-  };
   const openPop = () => {
     if (open) return; // a second open would stack a second set of observers that close() can't reach
     // close any other open popover first: all but one this trigger sits in
@@ -729,7 +728,7 @@ function popover(
     }
     carrySkin(pop, root);
     window.addEventListener("twk-retheme", recarry); // setTheme() while open
-    unscheme = watchScheme(onScheme); // host scheme flip while open
+    unscheme = watchScheme(recarry); // host scheme flip while open
     // Place with transitions off: the recorded side and height set the closed state the entrance starts from.
     if (fading) place();
     else {
@@ -1070,8 +1069,9 @@ function createSegmented(options: Option[], value: unknown, onChange: OnChange, 
 // One stroke-icon shell for every inline SVG. It lives here, not in icons.ts, because a lazy
 // control imports it: anything both core and a lazy chunk import must sit in the shared chunk,
 // or esbuild hoists the module into a third chunk every basic panel has to fetch.
-const icon = (body: string, cls = "", width = 2, box = 24) =>
-  `<svg${cls ? ` class="${cls}"` : ""} viewBox="0 0 ${box} ${box}" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+// Every icon is drawn on the one grid (icons.ts): a 16px box, a 1.5px stroke, round ends.
+const icon = (body: string, cls = "") =>
+  `<svg${cls ? ` class="${cls}"` : ""} viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
 // The handle a display/action control returns: no value, so build skips entry/reset/persist
 // wiring. `destroy` lets panel.destroy() stop a control's loop even if the panel never connected.
@@ -1229,6 +1229,7 @@ export {
   resolveTheme,
   applyThemeVars,
   carryScheme,
+  top,
   carrySkin,
   watchScheme,
   atPath,

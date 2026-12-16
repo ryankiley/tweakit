@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import "./_setup-dom.mjs";
-import { loadSingle, ptr, key } from "./_helpers.mjs";
+import { loadSingle, ptr, key, distCss } from "./_helpers.mjs";
 
 const { tweaks } = await loadSingle();
 const mount = async (point) => {
@@ -19,20 +19,21 @@ const mount = async (point) => {
   return { p, root, type, link: root.querySelector(".twk-point-link"), pad: root.querySelector(".twk-pad") };
 };
 
-test("the link is one glyph closed and another open: a bar joins its hooks, or marks part them", async () => {
+test("the link is one icon for both states: a bar joins its hooks, or marks part them, by the pressed state", async () => {
   const { p, link } = await mount({ value: { x: 2, y: 1 }, linked: false });
-  const glyph = () => link.querySelector("path").getAttribute("d");
-  const open = glyph();
+  const paths = () => [...link.querySelectorAll("path")].map((n) => n.getAttribute("class") || "hooks");
+  assert.deepEqual(paths(), ["hooks", "twk-link-bar", "twk-link-marks"]);
+  const svg = link.querySelector("svg");
   assert.equal(link.getAttribute("aria-pressed"), "false");
-  const bar = "M6.67 9.33l2.66-2.66";
-  assert.ok(!open.includes(bar), "open, no bar");
   link.click();
   assert.equal(link.getAttribute("aria-pressed"), "true");
-  assert.ok(glyph().endsWith(bar), "closed, the bar");
-  assert.equal(glyph().slice(0, 40), open.slice(0, 40), "the hooks stay where they are");
+  assert.equal(link.querySelector("svg"), svg, "the icon stays in place, so its parts can move between states");
   assert.equal(link.getAttribute("aria-label"), "Keep proportions", "a pressed button keeps one name");
-  link.click();
-  assert.equal(glyph(), open);
+  // The stylesheet shows one part per state, and moves between them.
+  const css = distCss();
+  assert.match(css, /\.twk-point-link\[aria-pressed=true\] \.twk-link-marks\{opacity:0/);
+  assert.match(css, /\.twk-point-link\[aria-pressed=false\] \.twk-link-bar\{opacity:0/);
+  assert.match(css, /\.twk-point-link path\{[^}]*transition:/);
   p.destroy();
 });
 

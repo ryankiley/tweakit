@@ -2,7 +2,7 @@
  * The copy/check icons are the kit's own; test/site.test.mjs holds them to icons.ts. */
 (() => {
   const ICON_COPY =
-    '<svg class="ex-copy-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6V3.5A1.5 1.5 0 0 0 8.5 2h-5A1.5 1.5 0 0 0 2 3.5v5A1.5 1.5 0 0 0 3.5 10H6m1.5-4h5A1.5 1.5 0 0 1 14 7.5v5a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 6 12.5v-5A1.5 1.5 0 0 1 7.5 6z"/></svg>';
+    '<svg class="ex-copy-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><mask id="twk-cm"><g stroke="#fff"><path class="ex-copy-back" d="M10 5.25V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1.25"/><path class="ex-copy-front" d="M8 6h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></g></mask><rect width="16" height="16" fill="currentColor" stroke="none" mask="url(#twk-cm)"/></svg>';
   const ICON_CHECK =
     '<svg class="ex-copy-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.33 9.25 6.13 12l6.54-7.33"/></svg>';
 

@@ -47,14 +47,11 @@ interface StopHandle extends HTMLDivElement {
 }
 
 // The bar's tools and the flip, on the kit's 16px grid (icons.ts).
-const ICON_PLUS = icon('<path d="M8 3.67v8.66M3.67 8h8.66"/>', "", 1.5, 16),
-  ICON_MINUS = icon('<path d="M3.67 8h8.66"/>', "", 1.5, 16),
+const ICON_PLUS = icon('<path d="M8 3.67v8.66M3.67 8h8.66"/>'),
+  ICON_MINUS = icon('<path d="M3.67 8h8.66"/>'),
   // Two arrows passing, the upper one leftward, each with a round tip.
   ICON_FLIP = icon(
     '<path d="M5 7.33 3.04 5.37a1 1 0 0 1 0-1.41L5 2M3.33 4.67h10M11 14l1.96-1.96a1 1 0 0 0 0-1.41L11 8.67M2.67 11.33h10"/>',
-    "",
-    1.5,
-    16,
   );
 
 // The easing menu: value, strings key, word.
@@ -131,7 +128,7 @@ function createColor(meta: Meta, onChange: OnChange): Control {
   text.addEventListener("keydown", (e) => {
     if (e.key === "Enter") text.blur();
   });
-  escapeReverts(text, () => held());
+  escapeReverts(text, held);
   root.append(text);
 
   const pop = el("div", "twk-color-pop twk-color-pop--typed"); // typed: its hex is typed in the row (tweaks.css)
@@ -155,9 +152,13 @@ function createColor(meta: Meta, onChange: OnChange): Control {
         return i < ss.length - 1 ? (ss[i].pos + ss[i + 1].pos) / 2 : (ss[i - 1].pos + ss[i].pos) / 2;
       }),
   );
-  const removeName = tr("removeStop", "Remove the selected stop");
   addBtn.title = tr("addStop", "Add a stop after the selected one"); // the tip is shorter than the name
-  const delBtn = iconBtn("twk-gradient-tool twk-gradient-del", ICON_MINUS, removeName, () => removeStop(selStop));
+  const delBtn = iconBtn(
+    "twk-gradient-tool twk-gradient-del",
+    ICON_MINUS,
+    tr("removeStop", "Remove the selected stop"),
+    () => removeStop(selStop),
+  );
   barRow.append(bar, delBtn, addBtn);
 
   const sorted = () => [...g.stops].sort(byPos);
@@ -170,10 +171,12 @@ function createColor(meta: Meta, onChange: OnChange): Control {
       const now = { ...g, stops: sorted(), interpolation: modeInterpolation(body.mode()) };
       css = gradientCss(now);
       grad.style.background = gradientCss(now, "to right");
+      swatch.style.background = `${css}, ${CHECKER}`;
+      kindEl.textContent = kinds[g.kind];
+      return;
     }
-    swatch.style.background = on ? `${css}, ${CHECKER}` : body.swatchCss();
-    if (on) kindEl.textContent = kinds[g.kind];
-    else if (activeIn(text) !== text) {
+    swatch.style.background = body.swatchCss();
+    if (activeIn(text) !== text) {
       text.value = body.valueText();
       fit();
     }
@@ -296,7 +299,7 @@ function createColor(meta: Meta, onChange: OnChange): Control {
   if (!lone) pop.append(fillSeg.el);
   // Only the bar goes above the picker, so changing the fill moves it one row. The picker and the fields under it are
   // one item of the pane: the fields fold away to nothing there, with no gap of the pane's left to take back.
-  const under = el("div", "twk-gradient-under");
+  const under = el("div");
   under.append(body.el, foot);
   pop.append(barRow, under);
   root.append(pop);

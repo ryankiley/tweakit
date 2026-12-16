@@ -12,7 +12,7 @@ export const createUndo = (
   applySnapshot: (snap: Snapshot) => void,
   atPath: (obj: Snapshot | null, path: string[]) => unknown,
   inEditable: (t: Element | null) => boolean,
-  watch: (fn: () => void) => void,
+  watch: (fn: (p?: any, key?: string, live?: boolean) => void) => void,
 ) => {
   // Bounded: each step is a deep clone of every value.
   const HIST_MAX = 200;
@@ -69,8 +69,9 @@ export const createUndo = (
     if (history.length > HIST_MAX) history = history.slice(history.length - HIST_MAX); // oldest steps age out
     histIdx = history.length - 1;
   };
-  const record = () => {
-    if (applyingHistory) return;
+  // a value passing through (a play's frame) is no edit: it would hold the step off for as long as the play runs
+  const record = (_p?: unknown, _key?: string, live?: boolean) => {
+    if (applyingHistory || live) return;
     clearTimeout(histTimer);
     histTimer = setTimeout(commit, 350);
   };

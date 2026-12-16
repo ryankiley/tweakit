@@ -147,7 +147,7 @@ const pinned = (list, h) => {
 test("every one-line control is one 32px row, its label 12px in", async () => {
   const { page, errors } = await fixture();
   const got = (await rows(page)).filter((r) => r.panel === "Rows");
-  assert.equal(got.length, 15, "one row per control");
+  assert.equal(got.length, 16, "one row per control");
   for (const r of got) assert.equal(Math.round(r.height), 32, `${r.cls} is ${r.height}px tall`);
   const labeled = got.filter((r) => r.labelIn != null && r.cls !== "twk-button");
   assert.ok(labeled.length >= 9, `labels found on ${labeled.length} rows`);
@@ -358,11 +358,52 @@ test("under a pinned scheme, a shadow's pane and its color pane open side by sid
   await page.close();
 });
 
+test("a progress row is its slider and one square button; a play runs the value, and the button reads Pause meanwhile", async () => {
+  const { page, errors } = await fixture();
+  await build(page, "Play", { head: { type: "progress", duration: 600 } });
+  const row = panelOf(page, "Play").locator(".twk-progress");
+  const parts = await row.evaluate((r) =>
+    [...r.children].map((c) => {
+      const b = c.getBoundingClientRect();
+      return [
+        c.classList[0],
+        Math.round(b.width),
+        Math.round(b.height),
+        Math.round(b.top - r.getBoundingClientRect().top),
+      ];
+    }),
+  );
+  // 260px of row: the slider, a 4px gap, and a 32px square
+  assert.deepEqual(parts, [
+    ["twk-slider-wrap", 224, 32, 0],
+    ["twk-progress-btn", 32, 32, 0],
+  ]);
+  const play = row.locator(".twk-progress-btn"),
+    head = () => page.evaluate(() => window.built.Play.params.head);
+  await play.click();
+  assert.equal(await play.getAttribute("aria-label"), "Pause");
+  await page.waitForFunction(() => window.built.Play.params.head > 0.2);
+  await page.waitForFunction(() => window.built.Play.params.head === 1);
+  assert.equal(await play.getAttribute("aria-label"), "Play", "at the end it stops");
+  // From the end a press starts over, and a press on the track mid-play pauses it there.
+  await play.click();
+  await page.waitForFunction(() => window.built.Play.params.head > 0.1 && window.built.Play.params.head < 0.6);
+  const track = await row.locator(".twk-slider").boundingBox();
+  await page.mouse.click(track.x + track.width / 2, track.y + track.height / 2);
+  assert.equal(await play.getAttribute("aria-label"), "Play");
+  assert.equal(await head(), 0.5, "and takes the pressed value");
+  await page.waitForTimeout(150);
+  assert.equal(await head(), 0.5, "where it stays");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test("every icon button is at least as wide as it is tall, with its icon in its middle", async () => {
   const { page, errors } = await fixture();
   await build(page, "Icons", {
     size: { type: "point", value: { x: 4, y: 4 }, linked: true },
     pad: { type: "sides", value: 8 },
+    head: { type: "progress" },
     fill: "linear-gradient(90deg, #000000, #ff0000 50%, #ffffff)",
   });
   await panelOf(page, "Icons").locator(".twk-color .twk-trigger").click();
@@ -385,7 +426,7 @@ test("every icon button is at least as wide as it is tall, with its icon in its 
       }),
   );
   const kinds = new Set(btns.map((b) => b.cls));
-  for (const k of ["twk-toolbar-btn", "twk-sides-link", "twk-gradient-tool"])
+  for (const k of ["twk-toolbar-btn", "twk-sides-link", "twk-progress-btn", "twk-gradient-tool"])
     assert.ok(kinds.has(k), `measured a ${k}`);
   for (const b of btns) {
     assert.ok(b.w >= b.h - 0.01, `${b.cls} is ${b.w}px wide and ${b.h}px tall`);
@@ -643,13 +684,16 @@ test("a shadow panel inside a styled #app matches an unstyled one; a light panel
   assert.ok(looks.ref.length > 10, "sanity: the panel has buttons, inputs and spans");
   assert.notDeepEqual(looks.light, looks.ref, "the light panel in #app is restyled: the bleed reproduces");
   assert.deepEqual(looks.shadow, looks.ref, "the shadow panel in #app looks like the clean one");
-  // A control that measured itself before the styles landed measures again: the switch's pill sits on its On.
-  const pill = await page.evaluate(() => {
+  // A control that measured itself before the styles landed measures again: the switch's pill sits on its On. The
+  // measure follows the styles by a frame (a ResizeObserver), so wait for it rather than read the frame between.
+  const offBy = () => {
     const r = window.panels.shadow.el.shadowRoot,
       a = r.querySelector(".twk-seg-pill").getBoundingClientRect(),
       b = r.querySelector('.twk-seg-btn[data-active="true"]').getBoundingClientRect();
     return [Math.abs(a.left - b.left), Math.abs(a.width - b.width)];
-  });
+  };
+  await page.waitForFunction(`(${offBy})().every((d) => d <= 2)`, null, { timeout: 2000 }).catch(() => {});
+  const pill = await page.evaluate(offBy);
   assert.ok(pill[0] <= 2 && pill[1] <= 2, `the pill is on its segment (off by ${pill})`);
   assert.equal(looks.accent, "rgb(255, 0, 0)", "the host's --twk-accent themes the shadow panel");
   assert.equal(looks.radius, "13px", "and its --twk-radius, a token with a default (3px + the panel's 10px)");

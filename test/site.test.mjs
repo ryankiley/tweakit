@@ -78,10 +78,10 @@ const line = (src, name) => {
 };
 // Compare what draws: the markup inside the <svg> (class hooks aside) and the stroke width.
 const unhooked = (body) => body.replace(/ class="[^"]*"/g, "");
-const kitIcon = (src, name) => {
-  const [, body, width = "2", box = "24"] = line(src, name).match(
-    /icon\(\s*'([^']*)'(?:,\s*"[^"]*")?(?:,\s*([\d.]+))?(?:,\s*(\d+))?,?\s*\)/,
-  );
+// The kit's icons share one shell, shared.ts's icon(): the grid and the stroke are its, the drawing is icons.ts's.
+const kitIcon = (src, shell, name) => {
+  const [, body] = line(src, name).match(/icon\(\s*'([^']*)'/);
+  const [, box, width] = line(shell, "icon").match(/viewBox="0 0 (\d+) \1"[^>]*stroke-width="([\d.]+)"/);
   return { body: unhooked(body), width, box };
 };
 const siteIcon = (src, name) => {
@@ -92,6 +92,9 @@ const siteIcon = (src, name) => {
 };
 
 test("the docs site's copy/check icons match the kit's", async () => {
-  const [kit, site] = await Promise.all([read("src/tweaks/icons.ts"), read("site/site.js")]);
-  for (const name of ["ICON_COPY", "ICON_CHECK"]) assert.deepEqual(siteIcon(site, name), kitIcon(kit, name), name);
+  const [kit, shell, site] = await Promise.all(
+    ["src/tweaks/icons.ts", "src/tweaks/shared.ts", "site/site.js"].map((f) => read(f)),
+  );
+  for (const name of ["ICON_COPY", "ICON_CHECK"])
+    assert.deepEqual(siteIcon(site, name), kitIcon(kit, shell, name), name);
 });

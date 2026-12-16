@@ -504,6 +504,7 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
     },
     get: out,
     range: [min, max],
+    resetOn: valueEl,
   };
 }
 
@@ -758,6 +759,19 @@ function createString(meta: Meta, onChange: OnChange): Control {
     input.addEventListener("scroll", clip);
     input.addEventListener("input", clip);
     if (typeof ResizeObserver === "function") new ResizeObserver(clip).observe(input);
+    // The drawn grip (the row's ::after) is the handle, not the browser's own resizer under it, which Safari gives no
+    // cursor: a press in the row's corner drags the field's height.
+    row.addEventListener("pointerdown", (e) => {
+      const r = row.getBoundingClientRect();
+      if (e.target != row || e.clientX < r.right - 20 || e.clientY < r.bottom - 20) return;
+      e.preventDefault(); // no text selection as it drags
+      row.setPointerCapture?.(e.pointerId);
+      const from = input.offsetHeight - e.clientY;
+      const move = (m: PointerEvent) => (input.style.height = `${Math.max(0, from + m.clientY)}px`); // CSS holds the floor
+      const done = () => row.removeEventListener("pointermove", move);
+      row.addEventListener("pointermove", move);
+      for (const end of ["pointerup", "pointercancel"]) row.addEventListener(end, done, { once: true });
+    });
   }
   row.append(txt("span", "twk-row-label", meta.label), input);
   // null → "", not the literal "undefined"

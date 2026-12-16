@@ -34,6 +34,7 @@ const FIXTURES = {
   motion: { type: "motion" },
   point: { type: "point", components: [{ key: "x" }, { key: "y" }] },
   plot: { type: "plot", expr: "x" },
+  progress: { type: "progress" },
   fpsgraph: { type: "fpsgraph" },
   monitor: { type: "monitor", value: 1 },
   image: { type: "image" },

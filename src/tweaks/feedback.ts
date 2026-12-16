@@ -13,8 +13,9 @@ interface ToolbarBtn extends HTMLButtonElement {
 }
 
 /** An icon toolbar button with matching title and aria-label. */
+let masks = 0; // an icon's mask (icons.ts) gets its own id: a shared one resolves to the first, which may be hidden
 const toolbarBtn = (cls: string, icon: string, label: string): ToolbarBtn => {
-  const b = btn("twk-toolbar-btn" + (cls ? " " + cls : ""), icon);
+  const b = btn("twk-toolbar-btn" + (cls ? " " + cls : ""), icon.replace(/twk-[cp]m/g, `$&${++masks}`));
   b.title = label;
   b.setAttribute("aria-label", label);
   return b;

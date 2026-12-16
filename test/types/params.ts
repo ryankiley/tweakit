@@ -37,6 +37,7 @@ const p = tweaks("Card", {
   count: { type: "number", value: 3, label: "Count" },
   photo: { type: "image" },
   f: { type: "plot", expr: "sin(x)" },
+  head: { type: "progress", duration: 800, loop: true },
   fps: { type: "fpsgraph" },
   line: { type: "separator" },
   view: { type: "tabs", pages: { "Layout & Grid": { gap: 8 }, Type: { size: [14, 8, 32] } } },
@@ -64,6 +65,7 @@ expect<Equal<typeof p.params.mode, "a" | "b">>();
 expect<Equal<typeof p.params.count, number>>();
 expect<Equal<typeof p.params.photo, string>>();
 expect<Equal<typeof p.params.f, string>>();
+expect<Equal<typeof p.params.head, number>>();
 expect<Equal<typeof p.params.view, { "layout-grid": { gap: number }; type: { size: number } }>>();
 
 // @ts-expect-error a typo is caught

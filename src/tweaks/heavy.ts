@@ -18,6 +18,7 @@ import {
   readNum,
   stepToward,
   icon,
+  getControl,
   registerControl,
   announce,
   onReady,
@@ -29,6 +30,7 @@ import {
 import type { Built, NumSpec, NumField, OnChange } from "./shared.js";
 import type { Meta } from "./schema.js";
 import type { Entry } from "./panel.js";
+import type { Control } from "./types.js";
 
 const svgNS = "http://www.w3.org/2000/svg";
 // The SVG twin of shared.ts's el().
@@ -86,6 +88,16 @@ const iconBtn = (cls: string, svg: string, name: string, act: () => void) => {
   b.title = name;
   b.addEventListener("click", act);
   return b;
+};
+// A slider inside an editor, soft: its track spans what people reach for, and a value typed or authored past it holds
+// up to the editor's own limits. `fit` takes the slider's value in and hands back what was kept, shown when it differs.
+const softSlider = (meta: Partial<Meta>, fit: (v: number) => number, then: () => void) => {
+  const s: Control = getControl("slider")!({ ...meta, soft: true } as Meta, (v) => {
+    const kept = fit(v as number);
+    if (kept !== v) s.set(kept);
+    then();
+  });
+  return s;
 };
 // Drag a pane by its edge (padding, or a gap between parts) to uncover what's beneath; it keeps that offset from its
 // row while open (st.moved), and the next open resets it. Bound by popover() on a movable pane's first open.
@@ -280,7 +292,7 @@ const triggerRow = (cls: string, label: string, chipCls?: string) => {
 };
 
 // A 2-bar drag handle (the icon sets' grips are dots).
-const ICON_GRIP = icon('<path d="M6.25 5v6m3.5-6v6"/>', "", 1.5, 16); // two bars, on the kit's 16px grid (icons.ts)
+const ICON_GRIP = icon('<path d="M6.25 5v6m3.5-6v6"/>'); // two bars, on the kit's 16px grid (icons.ts)
 
 // Grab guide — a dotted line from the grab point to the cursor plus a value bubble, portaled
 // to <body> for a drag. Its four spans (line, dot, arrow, bubble) are addressed by index.
@@ -648,8 +660,6 @@ function hideHint() {
 const warned = new Set<string>(); // the refused writes and refused saves already said
 // A message the first time its tag comes up, nothing after.
 const once = (tag: string, msg: string) => (warned.has(tag) ? undefined : (warned.add(tag), msg));
-// The words for the core's notices (shared.ts notice()): what went wrong and the way out, downloaded only when one
-// fires. One that returns nothing has been said before.
 // ── panel.randomize() — a value for each control with a range or a choice to draw from: a slider, number,
 // interval or point in its range, a checkbox, a list, segmented or radio grid among its options, a color in the
 // notation it's written in. What has neither is left alone (text, an image, a color showing a gradient, a shadow, a
@@ -687,6 +697,8 @@ function random(entries: Entry[], write: (values: Record<string, unknown>) => vo
   write(out);
 }
 
+// The words for the core's notices (shared.ts notice()): what went wrong and the way out, downloaded only when one
+// fires. One that returns nothing has been said before.
 const NOTICES: Record<string, (...a: any[]) => string | undefined> = {
   unknownType: (where: string, type: string, known: string[], then: "control" | "folder" | "markup") => {
     const names = [...new Set(known)].filter((t) => t !== "folder" && t !== "colorpicker").sort(),
@@ -747,6 +759,7 @@ export type { Bez } from "./easing.js";
 export {
   escapeReverts,
   iconBtn,
+  softSlider,
   dragPane,
   notice,
   decimalStep,

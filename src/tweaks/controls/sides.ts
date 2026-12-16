@@ -12,23 +12,14 @@ import type { Control, SidesValue } from "../types.js";
 // the four corner arcs of a rounded box, apart
 const ICON_SPLIT = icon(
   '<path d="M5.33 2.67h-.66a2 2 0 0 0-2 2v.66M10.67 2.67h.66a2 2 0 0 1 2 2v.66M13.33 10.67v.66a2 2 0 0 1-2 2h-.66M5.33 13.33h-.66a2 2 0 0 1-2-2v-.66"/>',
-  "",
-  1.5,
-  16,
 );
 // the top-left corner of a box, a turn that eases into its two sides; turned per corner in CSS
 const ICON_CORNER = icon(
   '<path d="M13.33 2.67H11.2c-2.99 0-4.48 0-5.62.58-1 .51-1.82 1.33-2.33 2.33-.58 1.14-.58 2.63-.58 5.62v2.13"/>',
-  "",
-  1.5,
-  16,
 );
 // a bar over a rounded box, its top side; turned per side
 const ICON_EDGE = icon(
   '<path d="M2.67 2.67h10.66M4.67 5.33h6.66a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4.67a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z"/>',
-  "",
-  1.5,
-  16,
 );
 const LEN_RE = /^(-?\d*\.?\d+)([a-z%]*)$/i;
 const num = (v: unknown) => (v != null && v !== "" && Number.isFinite(+v) ? +v : null);

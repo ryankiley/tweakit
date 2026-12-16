@@ -111,7 +111,7 @@ function createBezier(meta: Meta, onChange: OnChange): Control {
     h2.style.top = p2y + "px";
   };
 
-  // What Escape mid-drag puts back, for a handle or a field: the curve as it was, not a field's rounding of it.
+  // What Escape mid-drag puts back: the curve as it was, not the Ease row's rounding of it.
   const hold = () => {
     const was = v.slice();
     return () => {
@@ -119,11 +119,11 @@ function createBezier(meta: Meta, onChange: OnChange): Control {
       changed();
     };
   };
-  const syncFields = () => ease.set(text());
-  // A handle moved, by drag or key: the graph, the fields and the value follow.
+  const syncEase = () => ease.set(text());
+  // A handle moved, by drag or key: the graph, the Ease row and the value follow.
   const changed = () => {
     drawGraph();
-    syncFields();
+    syncEase();
     onChange(v.slice());
   };
 
@@ -195,7 +195,7 @@ function createBezier(meta: Meta, onChange: OnChange): Control {
         if (m.some((n) => !Number.isFinite(n))) return;
         v = fit(m);
         drawGraph();
-        syncFields();
+        syncEase();
       }
     },
     get: () => v.slice(),
