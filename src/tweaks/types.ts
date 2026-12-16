@@ -661,7 +661,7 @@ export interface Strings {
   /** "Not saved" — a value storage refused */ notSaved?: string;
   /** "{n} values pasted" — 1 value pasted for one */ pasted?: Word<{ n: number }>;
   /** "Nothing to paste" */ nothingToPaste?: string;
-  /** "Couldn't read the clipboard" */ clipboardUnread?: string;
+  /** "Couldn’t read the clipboard" */ clipboardUnread?: string;
   // The presets menu
   /** "Preset name…" — the field's placeholder */ presetName?: string;
   /** "New preset name" — the field's label */ newPreset?: string;
@@ -733,7 +733,7 @@ export interface Strings {
   /** "Uploaded image" */ uploadedImage?: string;
   /** "Custom image" — a value off the gallery's list */ customImage?: string;
   /** "Not an image" */ notAnImage?: string;
-  /** "Couldn't read the file" */ unreadable?: string;
+  /** "Couldn’t read the file" */ unreadable?: string;
   /** "{size}, max {max}" — a file over maxSize */ tooLarge?: Word<{ size: string; max: string }>;
   // Motion and spring
   /** "Motion" — a motion row with no label */ motion?: string;
