@@ -651,9 +651,8 @@
   .twk-color:hover { background: var(--twk-surface-hover); }
   .twk-color-text:hover { color: var(--twk-text-focus); background-color: color-mix(in srgb, var(--twk-surface-active) 60%, transparent); transition-delay: 0.12s, 0s; }
 }
-/* One color's hex is typed in the row, so its pane shows no field for it. A gradient's row has no field, and a stop's
-   hex is typed in the pane. */
-.twk-color-pop--typed:not(.twk-gradient-pop) .twk-color-channels--hex { display: none; } /* only there: a shadow's color pane keeps its hex field */
+/* The color control's pane has no hex field, a gradient's included: Ryan's call, not an oversight. */
+.twk-color-pop--typed .twk-color-channels--hex { display: none; } /* only there: a shadow's color pane keeps its hex field */
 .twk-color-swatch { width: 18px; }
 
 /* Portaled surfaces open on <body>, escaping any ancestor that becomes a containing block

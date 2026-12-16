@@ -273,34 +273,6 @@ test("the row's value is a text field: a color typed in is taken, and the swatch
   }
 });
 
-// One color's hex is typed in its row, so its pane hides the hex field. A gradient's row has no field, and its pane
-// hid the hex field too: in Hex mode, the mode a gradient of hex stops opens in, a stop's color could not be typed
-// anywhere.
-test("a gradient's pane keeps its hex field: a hex typed there recolors the selected stop", async () => {
-  const { p, row, type } = await mount({ bg: "linear-gradient(90deg, #ff0000, #0000ff)" });
-  try {
-    assert.match(
-      css,
-      /\.twk-color-pop--typed:not\(\.twk-gradient-pop\) \.twk-color-channels--hex \{ display: none; \}/,
-      "hidden in one color's pane alone",
-    );
-    assert.doesNotMatch(css, /\.twk-color-pop--typed \.twk-color-channels--hex/, "and by no rule for both");
-    const pop = row().querySelector(".twk-color-pop");
-    assert.ok(
-      pop.matches(".twk-color-pop--typed.twk-gradient-pop"),
-      "a gradient's pane is the one the rule leaves out",
-    );
-    row().querySelectorAll(".twk-gradient-stop")[1].dispatchEvent(new window.Event("focus"));
-    type(pop.querySelector(".twk-color-channels--hex .twk-color-chan-input"), "00ff00");
-    assert.deepEqual(
-      parseGradient(p.params.bg).stops.map((s) => s.color),
-      ["#ff0000", "#00FF00"],
-    );
-  } finally {
-    p.destroy();
-  }
-});
-
 test("the remove button takes the selected stop, down to two", async () => {
   const { p, row } = await mount({ sky: "linear-gradient(90deg, #ff0000 10%, #00ff00 50%, #0000ff 80%)" });
   try {
