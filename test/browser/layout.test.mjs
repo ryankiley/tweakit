@@ -821,3 +821,65 @@ test("a gradient stop dragged off the bar stays when its pane closes or its pane
   assert.equal(await stops(), 3, "destroyed mid-drag, the stop stays");
   assert.deepEqual(errors, []);
 });
+
+// One value often picks between two rows (a fill's color or its gradient). Folding both at once slid the new row up
+// over the old one while each was half drawn; they share one place instead, and only the rows below move.
+test("a row that hides beside one that shows swaps with it in place, and a third folds in below", async () => {
+  const { page, errors } = await fixture();
+  const seen = await page.evaluate(async () => {
+    const { tweaks } = await import("/tweaks/core.js");
+    const when = (v) => (get) => get("kind") === v;
+    const p = tweaks("Swap", {
+      kind: { type: "segmented", options: ["a", "b"] },
+      short: { type: "slider", value: 5, min: 0, max: 10, render: when("a") },
+      tall: { type: "text", value: "one", rows: 4, render: when("b") },
+      extra: { type: "slider", value: 5, min: 0, max: 10, render: when("b") },
+      below: [1, 0, 10, 1],
+    });
+    document.body.append(p.el);
+    await p.ready;
+    const rows = [...p.el.querySelector(".twk-controls").children],
+      folds = () => rows.flatMap((r) => r.getAnimations().filter((a) => a.effect.target === r)),
+      frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+      at = () =>
+        rows.map((r) => {
+          const cs = getComputedStyle(r);
+          return cs.display == "none" ? null : { top: Math.round(r.getBoundingClientRect().top), opacity: +cs.opacity };
+        }),
+      held = () => (folds().forEach((a) => (a.pause(), (a.currentTime = 175))), at()),
+      done = async () => (folds().forEach((a) => a.finish()), await frame(), at());
+    const out = { start: at() };
+    // The fold is a lazy chunk; until it lands a flip only toggles the rows.
+    for (;;) {
+      p.set("kind", "b");
+      if (folds().length) break;
+      p.set("kind", "a");
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    out.toB = held();
+    out.b = await done();
+    p.set("kind", "a");
+    out.toA = held();
+    out.a = await done();
+    p.destroy();
+    return out;
+  });
+  const [, short, , , below] = seen.start;
+  for (const [name, mid] of [
+    ["out", seen.toB],
+    ["back", seen.toA],
+  ]) {
+    assert.equal(mid[2].top, short.top, `${name}: the two rows share the first one's place`);
+    assert.equal(mid[1].top, short.top, `${name}: and neither moves`);
+    assert.ok(mid[1].opacity > 0 && mid[1].opacity < 1 && mid[2].opacity > 0 && mid[2].opacity < 1, `${name}: fading`);
+    assert.ok(mid[4].top > below.top && mid[4].top < seen.b[4].top, `${name}: the rows below travel between the two`);
+  }
+  assert.deepEqual(
+    [seen.b[1], seen.b[2].top, seen.b[3].top > seen.b[2].top],
+    [null, short.top, true],
+    "the new row ends where the old one was, the third under it",
+  );
+  assert.deepEqual(seen.a, seen.start, "and back is where it started");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
