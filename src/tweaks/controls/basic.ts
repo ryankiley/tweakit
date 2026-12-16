@@ -443,7 +443,10 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
     const opened = input.value;
     // The readout's own width, so the field is the hover's pill and the second click of a double-click lands on it;
     // wider only for text that needs it. A figure is 1ch (tabular), parsed text may be wider, so typing it gets a spare.
-    const w = valueEl.getBoundingClientRect().width;
+    // Layout px: under a scaled or zoomed ancestor the rect is in screen px, and the field would open that much off.
+    const r = valueEl.getBoundingClientRect().width,
+      o = valueEl.offsetWidth,
+      w = !o || Math.abs(r - o) < 1 ? r : o;
     const fit = (spare = 0) => (input.style.width = `max(${w}px, ${input.value.length + spare}ch)`);
     // It opens as the pill exactly unless its text is the longer: counted in ch, a "." would widen "1.0" past it. A pill
     // that measures nothing (no layout) leaves the count to size it.
@@ -779,7 +782,7 @@ function createString(meta: Meta, onChange: OnChange): Control {
     // A finger there drags the grip too: a pseudo-element takes no touch-action, so the page's pan is refused here.
     row.addEventListener("touchstart", (e) => onGrip(e, e.touches[0]) && e.preventDefault(), { passive: false });
     row.addEventListener("pointerdown", (e) => {
-      if (!onGrip(e, e)) return;
+      if (e.button || !onGrip(e, e)) return; // the primary button only, as the kit's other drags
       e.preventDefault(); // no text selection as it drags
       row.setPointerCapture?.(e.pointerId);
       const from = input.offsetHeight - e.clientY;

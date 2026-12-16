@@ -498,6 +498,52 @@ test("a text monitor longer than its row keeps its label and ends in an ellipsis
   await page.close();
 });
 
+// A long label gives way to what the row reads: a color row's swatch and value stay in the row (the trigger never
+// shrank below its label's whole width), and a monitor's label shows whole beside a short reading (it was capped at
+// half the row with room to spare).
+test("a long label stays inside a color row, and shows whole beside a monitor's short reading", async () => {
+  const { page, errors } = await fixture();
+  const label = "Primary button hover background";
+  await build(page, "Labels", {
+    [label]: "#7c5cff",
+    sky: { type: "color", label, value: "linear-gradient(90deg, #ff0000, #0000ff)" },
+    ms: { type: "monitor", label: "Average frame time in ms", value: 16.7 },
+  });
+  const m = await panelOf(page, "Labels").evaluate((panel) => {
+    const out = [...panel.querySelectorAll(".twk-color")].map((row) => {
+      const r = row.getBoundingClientRect();
+      return Math.max(...[...row.querySelectorAll("*")].map((n) => n.getBoundingClientRect().right)) - r.right;
+    });
+    const l = panel.querySelector(".twk-fps-label");
+    return { out, label: [l.clientWidth, l.scrollWidth] };
+  });
+  m.out.forEach((d, i) => assert.ok(d <= 0.5, `color row ${i} reaches ${d}px past its row`));
+  assert.ok(m.label[1] <= m.label[0], `the monitor's label is whole: ${m.label[0]} of ${m.label[1]}px`);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// The grip drags with the primary button only, as the kit's other drags do.
+test("a right- or middle-button drag on a text area's grip resizes nothing", async () => {
+  const { page, errors } = await fixture();
+  await build(page, "Grip", { note: { type: "text", value: "one\ntwo", rows: 3 } });
+  const row = panelOf(page, "Grip").locator(".twk-row-multiline");
+  const at = await row.evaluate((r) => {
+    const b = r.getBoundingClientRect();
+    return { x: b.right - 6, y: b.bottom - 6, h: r.querySelector("textarea").offsetHeight };
+  });
+  for (const button of ["right", "middle"]) {
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down({ button });
+    await page.mouse.move(at.x, at.y + 60, { steps: 4 });
+    await page.mouse.up({ button });
+    await page.keyboard.press("Escape");
+  }
+  assert.equal(await row.evaluate((r) => r.querySelector("textarea").offsetHeight), at.h);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 // A pseudo-element takes no touch-action, so a finger on the drawn grip used to resize for one move and then pan the
 // page. Chromium only: it is the engine whose touch input a test can drive.
 test(

@@ -638,7 +638,7 @@
 .twk-color { position: relative; display: flex; align-items: center; background: var(--twk-surface); border-radius: var(--twk-radius); transition: background 0.15s, transform 0.24s var(--twk-ease-pop); }
 .twk-color.is-open { background: var(--twk-surface-active); }
 .twk-color:has(> .twk-trigger:active) { transform: scale(var(--twk-press-row)); transition: background 0.15s, transform 0.08s ease-out; } /* the row presses whole, as a trigger row does */
-.twk-color > .twk-trigger { flex: 1 1 0; width: auto; padding-right: 0; background: none; transform: none; } /* no narrower than a short label and the swatch */
+.twk-color > .twk-trigger { flex: 1 1 0; min-width: 0; width: auto; padding-right: 0; background: none; transform: none; } /* no narrower than a short label and the swatch */
 .twk-color > .twk-trigger .twk-trigger-right { max-width: none; flex: none; }
 .twk-color .twk-trigger-right > .twk-trigger-value { margin: 0 10px 0 2px; } /* a gradient's kind, where one color's text field stands */
 /* The text is a pill, as a slider's readout is: drawn on a hover, 0.12s in so a sweep down the panel doesn't flash
@@ -810,8 +810,9 @@
  * the area under it in the slider fill's tint, so it reads as a slider with a history. ── */
 /* The row's own box and label (.twk-row, above); the trace sits under the text, inside the row's corners. */
 .twk-fps { position: relative; isolation: isolate; overflow: hidden; }
-/* A reading longer than the row (a text monitor's) is cut with an ellipsis, and leaves the label up to half the row. */
-.twk-fps-label { flex-shrink: 0; max-width: 50%; }
+/* A reading longer than the row (a text monitor's) gives way and is cut with an ellipsis; the label shows whole while
+ * it leaves the reading 8ch, as a cap of half the row cut it with room to spare. */
+.twk-fps-label { flex-shrink: 0; max-width: calc(100% - 8ch); }
 .twk-fps-val { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; line-height: 17px; color: var(--twk-text-primary); text-align: right; }
 .twk-monitor-graph { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 .twk-monitor-area { fill: var(--twk-surface-active); }

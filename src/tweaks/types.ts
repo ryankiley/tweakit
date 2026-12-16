@@ -77,7 +77,8 @@ export type MotionValue =
       easing: string;
     };
 
-/** Reader passed to a conditional `render` / `disabled` predicate — `get("siblingKey")`. */
+/** Reader passed to a conditional `render` / `disabled` predicate: `get("siblingKey")` reads the row’s own folder
+ *  first, `get("folder.key")` any value from the top, and a key no sibling has the first control so keyed. */
 export type Get = (key: string) => unknown;
 
 /** Per-control extras that can ride on any object-form value. */
