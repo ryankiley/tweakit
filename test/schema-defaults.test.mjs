@@ -437,6 +437,48 @@ test("another library's type name is skipped with the type it means, and its val
   p.destroy();
 });
 
+// The gradient type the color control took over wrote its ramp as `stops`, not as a value: read as a folder, it built a
+// "Type" text row holding "gradient" and nothing of the ramp.
+test("the gradient type of old is skipped by its stops, with the type it means, not built as a folder", async () => {
+  let p;
+  const msgs = await warnings(() => {
+    p = tweaks("Grad", {
+      g: {
+        type: "gradient",
+        stops: [
+          ["#f97316", 0],
+          ["#7c3aed", 1],
+        ],
+      },
+      h: { type: "gradient", stops: [{ color: "#f97316", pos: 0 }], angle: 135 },
+      none: { type: "gradient", stops: [] },
+      ramp: { type: "radial", stops: 4 },
+      // stops as a list of its own is a folder's child too, but for the gradient type
+      tour: { type: "bus", stops: [12, 0, 40, 1] },
+      ok: 1,
+    });
+  });
+  assert.deepEqual(
+    p.params,
+    { ramp: { type: "radial", stops: 4 }, tour: { type: "bus", stops: 12 }, ok: 1 },
+    "no folder of its fields",
+  );
+  assert.equal(
+    p.el.querySelectorAll(".twk-folder").length,
+    2,
+    "a folder that only has a child named stops still builds, an array or not",
+  );
+  for (const k of ["g", "h", "none"])
+    assert.ok(
+      msgs.some((m) => m.includes(`"${k}": "gradient" isn't a control type — did you mean "color"? It is skipped`)),
+      `${k} is skipped, and told where gradients went`,
+    );
+  assert.ok(msgs.some((m) => m.includes('"ramp": "radial" isn\'t a control type. It builds a folder')));
+  assert.ok(msgs.some((m) => m.includes('"tour": "bus" isn\'t a control type. It builds a folder')));
+  assert.equal(msgs.length, 5, "one warning each");
+  p.destroy();
+});
+
 // Names on Object.prototype ("toString", "constructor") read as registered controls and threw out of tweaks(), and a
 // folder or the picker body, registered but not types to write, built or threw.
 test("a type named like an Object method, folder or colorpicker is an unknown type, not a crash", async () => {

@@ -24,8 +24,9 @@ for the build (esbuild, typescript) and the tests (jsdom, fake-indexeddb, and Pl
   control registry), `schema.ts` (schema value → control meta), `panel.ts` (`tweaks()` and
   the panel API), `standalone.ts` (`mountControl()` and `createColorPicker()`),
   `feedback.ts` (the copy / reset buttons, the hint tooltip, the screen-reader announcer),
-  `icons.ts`, `lazy.ts` (the dynamic-import map), `easing.ts` (gradient easing and
-  `gradientCss()`), `types.ts` (the public type surface), `controls/basic.ts` (the light
+  `icons.ts`, `lazy.ts` (the dynamic-import map), `easing.ts` (the easing keywords
+  and their samples), `gradient-css.ts` (a CSS gradient read and written, part of the color
+  control's chunk), `types.ts` (the public type surface), `controls/basic.ts` (the light
   always-loaded controls) and `controls/*.ts` (the heavy controls, dynamic-imported on
   first use). Five more modules are lazy chunks of the code-split build, so a basic panel
   never fetches them: `heavy.ts` (the numeric field, scrub and canvas helpers only the

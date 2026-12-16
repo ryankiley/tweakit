@@ -50,7 +50,8 @@ const unflatten = (flat: Record<string, unknown>): Snapshot => {
 // A pasted value fits where it's going when it has the current value's shape: the same JSON type all the way down, a
 // finite number, a tuple (an interval, a curve) of the same length, a color or a gradient the browser can parse
 // wherever a color control stands, and for a list control one of its options. Anything else would be coerced or ignored by set() — null to 0, a stray string
-// to black, a short tuple dropped — so it's skipped, and counted as not pasted; so is anything for a disabled row.
+// to black, a short tuple dropped — so it's skipped, and counted as not pasted; so is anything for a disabled row, and
+// a gradient the color control can't read (pasteScope).
 const isCssColor = (v: unknown) =>
   isColorStr(v) &&
   (typeof CSS === "undefined" ||
@@ -112,8 +113,11 @@ export function pasteScope(ctx: ClipCtx, s: Scope, text: string): number | false
       }
   }
   if (!hits.length) return false;
+  // A gradient the browser takes isn't always one the control reads (a var() stop, a calc() place), and its set()
+  // refuses that: asked again once written, a row that took it takes it again, the same value, and one that
+  // refused says so.
   write(ctx, hits);
-  return hits.length;
+  return hits.filter(([e, v]) => !/gradient\(/i.test(v as string) || e.set(v) !== false).length;
 }
 
 const flashes = new WeakMap<Element, ReturnType<typeof setTimeout>>();

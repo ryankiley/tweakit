@@ -123,7 +123,8 @@ export type SchemaObject =
       type: "color";
       /** Any CSS color, or a CSS `linear-`, `radial-` or `conic-gradient(…)`. */
       value?: string;
-      /** The notation it opens in; as a gradient, the space the ramp blends through. */
+      /** The notation it opens in; a gradient made from the color blends through that space. A gradient written as
+       *  the value blends in the space its CSS names, or CSS's own. */
       mode?: ColorMode;
       /** `false` keeps it one color: the pane has no switch to a gradient, and a gradient isn't taken. */
       gradient?: boolean;
@@ -888,10 +889,10 @@ export interface Panel<P = any> {
    *  never runs `opts.onReset`. */
   reset(path?: string): void;
   /** Give every control a random value within its range, or only those at a dotted `path` (`"card"`): a slider,
-   *  number, interval or point in its range, a checkbox, a list among its options, a color in its notation.
-   *  A control with nothing to draw from (text, an image, a color showing a gradient, a number with no bounds) and a
-   *  disabled or hidden one keep their values. One change for listeners, one undo step. On the code-split build the first call
-   *  lands once the lazy chunk has loaded. */
+   *  number, interval or point in its range, a checkbox, a list among its options, a color in its notation and at
+   *  its alpha. A control with nothing to draw from (text, an image, a color showing a gradient, a number with no
+   *  bounds) and a disabled or hidden one keep their values. One change for listeners, one undo step. On the
+   *  code-split build the first call lands once the lazy chunk has loaded, after any write made in the same task. */
   randomize(path?: string): void;
   /** Serialize the whole panel — every control value plus UI state (collapsed folders,
    *  active tabs) — to a plain JSON-safe object, independent of localStorage/presets. Hand
@@ -948,9 +949,15 @@ export interface Control {
   /** The hard range set() fits a number into, as the control resolved it (derived bounds too); a point's per component.
    *  Only the numeric controls supply it; the panel's clamp notice reads it. */
   range?: [number, number] | Record<string, [number, number]>;
-  /** What a hold or a double-click resets the control from, where that isn't its label: a slider's readout. Only the
-   *  controls with one supply it; the panel wires its reset there. */
+  /** What a hold resets the control from, where that isn't its label: a slider's readout, which a click types into,
+   *  so a double-click there is no reset. Only the controls with one supply it; the panel wires its reset there. */
   resetOn?: HTMLElement;
+  /** A random value of the control's own for `randomize()`, where the panel can't draw one from a range or a list of
+   *  options: a color, in the notation it's written in. Undefined leaves the value as it is. */
+  draw?(): unknown;
+  /** True while the control is writing values of its own, frame by frame (a play). The panel then leaves the value
+   *  where it is when a restore holds what it last rested at. */
+  live?(): boolean;
 }
 
 /** Options for `mountControl(host, value, opts?)` — one control, no panel. */

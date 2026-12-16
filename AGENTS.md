@@ -103,7 +103,7 @@ In TypeScript, a schema written inline types `params` from its shape: `blend: ["
 
 ## Every control, as `{ type, … }`, and what it returns
 
-Every `{ type }` form also takes `label`, `hint` (a tooltip), `render: (get) => boolean` (show by another value, `get("key")`), `disabled: boolean | (get) => boolean`, and `persist: false`. In a plain folder object those names are children, not options. Nested values read as `params.folder.key`. Use the `type` names below; `bezier` or `toggle` is skipped with a warning.
+Every `{ type }` form also takes `label`, `hint` (a tooltip), `render: (get) => boolean` (show by another value, `get("key")`), `disabled: boolean | (get) => boolean`, and `persist: false`. In a plain folder object those names are children, not options. Nested values read as `params.folder.key`. Use the `type` names below; `bezier` or `toggle` warns, and with a `value` is skipped.
 
 | `type` | Options | `params` value |
 | --- | --- | --- |
@@ -145,7 +145,7 @@ const panel = tweaks("Card", {
   shadow: { type: "shadow", x: 0, y: 8, blur: 24, spread: 0, color: "#0000004d" },
   hover: { type: "motion", mode: "spring", visualDuration: 0.3, bounce: 0.2 },
   more: { type: "tabs", pages: { Layout: { gap: [8, 0, 40, 1] }, Type: { weight: [500, 100, 900, 100] } } },
-  replay: { action: () => card.animate({ scale: [0.9, 1] }, panel.params.hover.duration) },
+  replay: { action: () => { card.animate({ scale: [0.9, 1] }, panel.params.hover.duration); } },
 });
 const apply = (p) => {
   card.style.padding = p.pad.css;

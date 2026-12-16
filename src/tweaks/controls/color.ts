@@ -42,6 +42,8 @@ export interface PickerBody extends Control {
   get(): string;
   /** The color at another alpha, in the notation it writes. */
   at(alpha: number): string;
+  /** Another color as this one is written: in its notation, at its alpha. */
+  like(v: string): string;
   mode(): ColorMode;
   setMode(m: ColorMode): void;
   reflow(): void;
@@ -302,6 +304,9 @@ function parseColor(str: string | null | undefined): Oklcha {
   c2d.fillStyle = str;
   const norm = c2d.fillStyle as string; // a string was set, so the getter echoes a string
   if (HEX_RE.test(norm)) return parseColor(norm); // gated on the hex shape, so the recursion is bounded
+  // A color-mix() or a relative color echoes as a color function, color(srgb …) or the space it was mixed in, which
+  // is read above. An echo is its own echo, so this ends there.
+  if (!/^rgba?\(/i.test(norm) && norm !== str) return parseColor(norm);
   const rm = norm.match(/^rgba?\(([^)]*)\)/i);
   const cm = ((rm ? rm[1] : "").match(/-?[\d.]+(?:e[+-]?\d+)?/gi) || [0, 0, 0]).map(Number);
   const k = convert([cm[0] / 255, cm[1] / 255, cm[2] / 255], "srgb", "oklch");
@@ -847,7 +852,9 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
       }
       const ae = activeIn(root) as HTMLElement;
       if (ae && root.contains(ae) && ae.matches("input")) ae.blur();
-      [L, C, H, A] = keepHue(parseColor(v));
+      // oklch() says its hue outright, at no chroma too: that one is the color's, as it is on a row built from it
+      const c = parseColor(v);
+      [L, C, H, A] = /^\s*oklch\((?!.*none)/i.test(v) ? c : keepHue(c);
       const m = seeded || keep ? null : notationOf(v);
       if (m && m !== mode) remode(m);
       flavor = m ? flavorOf(v) : null;
@@ -857,6 +864,11 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
     },
     get: () => colorStr(),
     at: (a: number) => flavored(serialize([L, C, H], mode, a), flavor, [L, C, H], a),
+    // another color as this one is written: its notation and its alpha
+    like: (v: string) => {
+      const [l, c, h] = parseColor(v);
+      return flavored(serialize([l, c, h], mode, A), flavor, [l, c, h], A);
+    },
     // The gradient reads the mode to choose its blend space and re-points it on a stored ramp.
     mode: () => mode,
     setMode: (m: ColorMode) => {

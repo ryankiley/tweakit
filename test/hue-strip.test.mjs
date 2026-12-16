@@ -1,6 +1,7 @@
 /* The hue strip: a hue step keeps chroma's share of the plane's ceiling (the thumb's x on the plane), so a vivid color
- * stays vivid at every hue, and a color with no chroma keeps the hue it had instead of taking its float-noise hue. The
- * strip's own paint needs layout, and jsdom drops oklch() from inline styles, so it's checked in a browser. */
+ * stays vivid at every hue, and a color with no chroma keeps the hue it had instead of taking its float-noise hue,
+ * unless it's an oklch() that names one. The strip's own paint needs layout, and jsdom drops oklch() from inline
+ * styles, so it's checked in a browser. */
 import test from "node:test";
 import assert from "node:assert/strict";
 import "./_setup-dom.mjs";
@@ -66,6 +67,32 @@ test("a color with no chroma keeps the hue it had", async () => {
     const h = +k.lch()[2];
     assert.ok(Math.abs(h - 250) < 0.5, `chroma comes back at the same hue (${h})`);
   } finally {
+    k.p.el.remove();
+  }
+});
+
+// oklch() says its hue outright, with no chroma too. A row built from oklch(50% 0 120) opened at 120, and the same
+// string by set() (a reset, an undo, a restore) left the strip where it was, so the next edit went off in another hue
+// than a fresh panel's would.
+test("a hue written in oklch() is the color's at no chroma too, by set() as on a picker built from it", async () => {
+  const built = await picker("oklch(50% 0 120)"),
+    k = await picker("oklch(60% 0.1 250)");
+  try {
+    k.p.set("oklch(50% 0 120)");
+    assert.equal(k.p.get(), "oklch(50% 0 120)", "it reads back as written");
+    assert.equal(k.hue.getAttribute("aria-valuenow"), "120", "the strip goes to the hue it names");
+    key(built.plane, { key: "ArrowRight", shiftKey: true }); // chroma up from nothing, on each
+    key(k.plane, { key: "ArrowRight", shiftKey: true });
+    assert.equal(built.lch()[2], "120");
+    assert.equal(k.p.get(), built.p.get(), "and an edit lands where one on a fresh picker does");
+    // `none` names no hue, and neither does another notation's gray: those keep the one the picker had.
+    k.p.set("oklch(50% 0 none)");
+    assert.equal(k.hue.getAttribute("aria-valuenow"), "120");
+    k.p.set("oklch(60% 0.1 250)");
+    k.p.set("hsl(120 0% 50%)");
+    assert.equal(k.hue.getAttribute("aria-valuenow"), "250", "a gray in hsl() keeps the picker's hue");
+  } finally {
+    built.p.el.remove();
     k.p.el.remove();
   }
 });

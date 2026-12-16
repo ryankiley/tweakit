@@ -58,9 +58,10 @@ export const examples = [
       <code>setMany</code> or <code>fromJSON</code> to apply a value without calling your
       <code>on()</code> listeners, for mirroring a change the host already made so it
       doesn't echo back; conditional controls, persistence and undo still follow it. Each
-      control resets on its own too: double-click its label, hold it on touch (on a
-      slider, hold its readout), or press ⌥+Backspace with focus inside it. A slider's
-      readout types on a click, so a double-click there is no reset.</p>
+      control resets on its own too: double-click its label, hold it on touch, or press
+      ⌥+Backspace with focus inside it. A slider is the exception to the double-click: its
+      label lies on its track and its readout types on a click, so it resets by a hold on
+      the readout, by the keys, or from the toolbar.</p>
       <p>The reverse, <code>panel.changes()</code>, is a flat map of every value that has
       moved off its default, in the same shape (what you paste to bake tuned values into
       source). ⇧-click the toolbar's copy button to copy that instead of the full snapshot
@@ -84,7 +85,7 @@ export const examples = [
       const panel = tweaks("Remote", {
         hue: [260, 0, 360, 1],
         lift: [0, 0, 40, 1],
-        randomize: { action: () => panel.randomize() },
+        randomize: { action: () => { panel.randomize(); } },
       });
       mount.append(panel.el);
 

@@ -74,3 +74,71 @@ test("white to red in HSL keeps red's hue, as a gray stop has none of its own", 
   // hsl(0 50% 75%) is rgb(87.5% 62.5% 62.5%)
   near(got.slice(0, 3), toOklch(0.875, 0.625, 0.625), [2e-3, 2e-3, 0.3], "pink");
 });
+
+// Where the new stop goes among stops that share its place. It takes the color of the first pair that holds the place,
+// so it belongs between those two: put after every stop there, as it once was, it carried the near side's color to the
+// far side of a hard edge, and what had been a flat color became a blend.
+const insertAt = (css, x) => {
+  const p = tweaks("GI", { g: css });
+  document.body.append(p.el);
+  const bar = p.el.querySelector(".twk-gradient-bar");
+  bar.getBoundingClientRect = () => ({ left: 0, width: 100, top: 0, bottom: 28, right: 100, height: 28 });
+  p.el.querySelector(".twk-gradient-rail").getBoundingClientRect = bar.getBoundingClientRect;
+  bar.dispatchEvent(new window.MouseEvent("dblclick", { bubbles: true, clientX: x, clientY: 14 }));
+  const stops = parseGradient(p.params.g).stops;
+  // the handles, in the order the bar holds them, and the one the insert selected
+  const handles = [...p.el.querySelectorAll(".twk-gradient-stop")].map((h) => h.style.getPropertyValue("--stop"));
+  const selected = [...p.el.querySelectorAll(".twk-gradient-stop")].findIndex((h) => h.dataset.sel === "true");
+  p.destroy();
+  return { stops, handles, selected };
+};
+const RED = toOklch(1, 0, 0);
+
+test("a stop added on a hard edge lands on its near side, where its color is the ramp's own", () => {
+  // red up to the middle, blue from it
+  const { stops, handles, selected } = insertAt("linear-gradient(in srgb 90deg, #ff0000 0% 50%, #0000ff 50% 100%)", 50);
+  assert.deepEqual(
+    stops.map((s) => s.pos),
+    [0, 0.5, 0.5, 0.5, 1],
+  );
+  near(read(stops[1].color).slice(0, 3), RED, [2e-3, 2e-3, 0.2], "the new stop is the near side's red");
+  assert.deepEqual(
+    stops.filter((_, i) => i !== 1).map((s) => s.color),
+    ["#ff0000", "#ff0000", "#0000ff", "#0000ff"],
+    "between the two reds it was mixed from, so the blue half is still one blue",
+  );
+  assert.deepEqual(
+    handles,
+    stops.map((s) => s.color),
+    "and its handle sits there too",
+  );
+  assert.equal(selected, 1, "the new stop is the selected one");
+});
+
+test("among three stops at one place the new one follows the first, and past an end it goes outside the last", () => {
+  const { stops } = insertAt(
+    "linear-gradient(in srgb 90deg, #ff0000 0%, #ff0000 50%, #00ff00 50%, #0000ff 50%, #0000ff 100%)",
+    50,
+  );
+  assert.equal(stops.length, 6);
+  near(read(stops[1].color).slice(0, 3), RED, [2e-3, 2e-3, 0.2], "red, before the red at the edge");
+  assert.deepEqual(
+    stops.slice(2).map((s) => s.color),
+    ["#ff0000", "#00ff00", "#0000ff", "#0000ff"],
+    "the edge's own order is as it was",
+  );
+  // no pair holds a place outside the outermost stops: the new stop is the outermost then, in that stop's color
+  const css = "linear-gradient(in srgb 90deg, #ff0000 20%, #0000ff 80%)";
+  const before = insertAt(css, 5).stops;
+  assert.deepEqual(
+    before.map((s) => s.pos),
+    [0.05, 0.2, 0.8],
+  );
+  near(read(before[0].color).slice(0, 3), RED, [2e-3, 2e-3, 0.2], "red before the first");
+  const after = insertAt(css, 95).stops;
+  assert.deepEqual(
+    after.map((s) => s.pos),
+    [0.2, 0.8, 0.95],
+  );
+  near(read(after[2].color).slice(0, 3), toOklch(0, 0, 1), [2e-3, 2e-3, 0.2], "blue after the last");
+});

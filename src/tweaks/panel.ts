@@ -69,6 +69,11 @@ export interface Entry {
   el: HTMLElement;
   note?: Control["note"];
   range?: Control["range"];
+  draw?: Control["draw"];
+  live?: Control["live"];
+  /** The value as of its last edit, while one passing through (a play's frame) stands over it: what a save, an undo
+   *  step and changes() hold for it. A one-tuple, as the value may be null. */
+  rest?: [unknown];
 }
 /** A values snapshot — params as JSON round-trips it. */
 export type Snapshot = Record<string, any>;
@@ -163,7 +168,12 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
       }
     return o;
   };
-  const snapshot = (): Snapshot => JSON.parse(JSON.stringify(valuesOf(metas, params), replacer));
+  // A playhead mid-play is held as where it rested (Entry.rest): playing is no edit.
+  const snapshot = (): Snapshot => {
+    const snap: Snapshot = JSON.parse(JSON.stringify(valuesOf(metas, params), replacer));
+    for (const e of entries) if (e.rest) (holder(snap, e) || {})[e.key] = e.rest[0];
+    return snap;
+  };
   // Storage keys — opt-in via opts.persist (a string key, or `true` to key by name).
   const persistKey = opts.persist ? `tw:${opts.persist === true ? name : opts.persist}` : null;
   const presetsKey = persistKey ? `${persistKey}:presets` : null;
@@ -448,6 +458,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     if (notAValue(v)) throw new TypeError(`a ${typeof v} is not a control value`);
     waiting.delete(e);
     const took = e.set(v) !== false;
+    if (took) e.rest = undefined; // a refused write leaves a play's resting value as it was
     e.target[e.key] = e.get();
     return took;
   };
@@ -463,6 +474,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   // …and the reset write: the opened form, then the authored value (restoreDefault).
   const assignDefault = (e: Entry) => {
     waiting.delete(e);
+    e.rest = undefined;
     restoreDefault(e, e.raw, e.def);
     e.target[e.key] = e.get();
   };
@@ -493,7 +505,9 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   };
   // The controls at or under a dotted path, or all of them; none there is said, as a typo would otherwise do nothing.
   const under = (fn: string, path?: string) => {
-    const hit = path == null ? entries : entries.filter((e) => e.id === path || e.id.startsWith(path + "."));
+    // by whole keys, as the path is nested: "a" is no folder above a control keyed "a.b"
+    const hit =
+      path == null ? entries : entries.filter((e) => e.path.some((_, i) => e.path.slice(0, i + 1).join(".") === path));
     if (!hit.length && path != null) notice("noneAt", fn, path);
     return hit;
   };
@@ -523,7 +537,10 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   // The values moved off their defaults, keyed by dotted path — setMany()'s shape, for baking tuned values into source.
   const changed = (): Record<string, unknown> => {
     const out: Record<string, unknown> = {};
-    for (const e of entries) if (valueChanged(e.get(), e.def)) out[e.id] = e.get();
+    for (const e of entries) {
+      const v = e.rest ? e.rest[0] : e.get();
+      if (valueChanged(v, e.def)) out[e.id] = v;
+    }
     return JSON.parse(JSON.stringify(out, replacer));
   };
   // ⇧-click copies the changed values only; reset restores every default or runs opts.onReset.
@@ -845,8 +862,14 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
         m,
         valued
           ? (v: unknown, live?: boolean) => {
-              if (!valueChanged(target[m.key], v)) return;
-              if (entry) waiting.delete(entry);
+              // An edit that lands where a frame left the value (a pause) is still the edit: it is where the value
+              // now rests.
+              if (!valueChanged(target[m.key], v) && (live || !entry?.rest)) return;
+              if (entry) {
+                waiting.delete(entry);
+                // a frame leaves the value's last edit standing for saves and undo; an edit is the value again
+                entry.rest = live ? entry.rest || [target[m.key]] : undefined;
+              }
               target[m.key] = v;
               last = dotted;
               notify(false, dotted, live);
@@ -877,6 +900,8 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
           el: ctrl.el,
           note: ctrl.note,
           range: ctrl.range,
+          draw: ctrl.draw,
+          live: ctrl.live,
         };
         entries.push(entry);
         wireReset(ctrl, entry);
@@ -890,12 +915,18 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   // ── Snapshots in: persisted sessions, presets, fromJSON, undo. Per-entry isolation: a control whose
   // set() throws on hostile stored data (a corrupt snapshot, a hand-edited preset) costs only its own value. ──
   // `history`: undo and redo. A step that holds what a waiting row holds isn't a write, or it would settle the row and
-  // the next save would put the row's value over its stored image.
+  // the next save would put the row's value over its stored image. Nor is one that holds where a playing row rested
+  // (Entry.rest), from any source: undoing another control's edit, or another tab's save, would rewind the play.
   const applySnapshot = (snap: Snapshot | null, silent?: boolean, history?: boolean) => {
     if (!snap || typeof snap !== "object") return;
     for (const e of entries) {
       const v = atPath(snap, e.path);
-      if (v === undefined || (history && waiting.has(e) && !valueChanged(v, e.get()))) continue;
+      if (
+        v === undefined ||
+        (history && waiting.has(e) && !valueChanged(v, e.get())) ||
+        (e.rest && (history || e.live?.()) && !valueChanged(v, e.rest[0]))
+      )
+        continue;
       tryAssign(e, v);
     }
     last = undefined;
@@ -1498,7 +1529,8 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
         try {
           for (const r of rows)
             try {
-              assignDefault(r);
+              // but not under a play that rests there already: it would start over at each save from that tab
+              if (!(r.rest && r.live?.() && !valueChanged(r.rest[0], r.def))) assignDefault(r);
             } catch {}
           restore(snap);
         } finally {
@@ -1605,7 +1637,8 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
         );
       return false;
     }
-    const prev = e.target[e.key];
+    const prev = e.target[e.key],
+      rest = e.rest;
     // Same isolation as applySnapshot: a hostile value costs only that key.
     if (notAValue(v)) return false;
     try {
@@ -1619,7 +1652,8 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
       return false;
     }
     clampNote(e, key, v);
-    if (!valueChanged(prev, e.target[e.key])) return false; // keeps a store-sync listener from echoing forever
+    // keeps a store-sync listener from echoing forever; a write that lands on a play's frame is still where it rests
+    if (!valueChanged(prev, e.target[e.key]) && !rest) return false;
     last = e.id; // on((p, last)) sees programmatic sets like control edits
     return true;
   };

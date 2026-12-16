@@ -651,8 +651,9 @@
   .twk-color:hover { background: var(--twk-surface-hover); }
   .twk-color-text:hover { color: var(--twk-text-focus); background-color: color-mix(in srgb, var(--twk-surface-active) 60%, transparent); transition-delay: 0.12s, 0s; }
 }
-/* Hex is typed in the row, the color or the gradient's CSS, so the pane shows no field for it. */
-.twk-color-pop--typed .twk-color-channels--hex { display: none; } /* only there: a shadow's color pane keeps its hex field */
+/* One color's hex is typed in the row, so its pane shows no field for it. A gradient's row has no field, and a stop's
+   hex is typed in the pane. */
+.twk-color-pop--typed:not(.twk-gradient-pop) .twk-color-channels--hex { display: none; } /* only there: a shadow's color pane keeps its hex field */
 .twk-color-swatch { width: 18px; }
 
 /* Portaled surfaces open on <body>, escaping any ancestor that becomes a containing block
@@ -756,7 +757,7 @@
 .twk-textarea.is-clip-bottom { --twk-clip-bottom: 14px; }
 .twk-row-multiline::after {
   content: ""; position: absolute; right: 8px; bottom: 8px; width: 11px; height: 11px;
-  cursor: ns-resize; touch-action: none; background-color: var(--twk-text-tertiary); /* the handle itself (basic.ts): it takes the press */
+  cursor: ns-resize; background-color: var(--twk-text-tertiary); /* the handle itself (basic.ts): it takes the press */
   --twk-grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3Cpath d='M10.25.92.92 10.25m5.33 0 4-4' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
   -webkit-mask: var(--twk-grip) right bottom / contain no-repeat; mask: var(--twk-grip) right bottom / contain no-repeat;
 }
@@ -810,7 +811,9 @@
  * the area under it in the slider fill's tint, so it reads as a slider with a history. ── */
 /* The row's own box and label (.twk-row, above); the trace sits under the text, inside the row's corners. */
 .twk-fps { position: relative; isolation: isolate; overflow: hidden; }
-.twk-fps-val { flex-shrink: 0; font-size: 13px; line-height: 17px; color: var(--twk-text-primary); text-align: right; }
+/* A reading longer than the row (a text monitor's) is cut with an ellipsis, and leaves the label up to half the row. */
+.twk-fps-label { flex-shrink: 0; max-width: 50%; }
+.twk-fps-val { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; line-height: 17px; color: var(--twk-text-primary); text-align: right; }
 .twk-monitor-graph { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 .twk-monitor-area { fill: var(--twk-surface-active); }
 .twk-monitor-line { fill: none; stroke: var(--twk-text-tertiary); stroke-opacity: 0.75; stroke-width: 1.25px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -990,6 +993,7 @@
 .twk-progress > .twk-slider-wrap { flex: 1; min-width: 0; }
 .twk-progress .twk-slider-default { display: none; } /* a playhead has no setting to mark as its default */
 .twk-progress-btn { width: var(--twk-row-height); }
+.twk-progress-btn:focus-visible { outline-offset: 1px; } /* a row tall, so at the stack's edge a wider ring is cut */
 
 /* Plot — a function graph with an editable, safely-parsed expression. */
 .twk-plot { display: flex; flex-direction: column; gap: 6px; }

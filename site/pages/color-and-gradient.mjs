@@ -51,7 +51,11 @@ export const examples = [
       <strong>Radial</strong> or <strong>Angular</strong> (CSS's conic) in a color's picker and a gradient is made from the
       color, fading to clear; or write one in the schema as CSS,
       <code>"linear-gradient(135deg, #f97316, #7c3aed)"</code>, which builds the same control. The value is
-      that CSS string, ready for <code>background</code>, whichever it holds.</p>
+      that CSS string, ready for <code>background</code>, whichever it holds. A gradient is rewritten in
+      the control's own form as it is read, with the blend space named and every stop given a percentage. What
+      that form can't hold is read as its nearest: a corner (<code>to top right</code>) as the 45° angle,
+      a stop placed in <code>px</code> or <code>calc()</code> as if it had no place, a color hint as none, and a
+      second layer not at all. One whose stop is a <code>var()</code>, and a repeating gradient, is not read.</p>
       <p>Drag stops along the bar, past one another if you like (or Tab to one and nudge it with the arrow
       keys, as far as its neighbours). Double-click the bar or press + to add one, select a stop to recolor
       it with the full picker, and press − (or Delete, or drag it off the bar) to remove it, down to two. A

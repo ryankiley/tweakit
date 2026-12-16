@@ -423,15 +423,15 @@ test("markup: data-size is the width, or the width and height", async () => {
   holder.remove();
 });
 
-test("a shadow's color pane keeps the picker's hex field: only the color control hides it, its row being where hex is typed", async () => {
+test("a shadow's color pane keeps the picker's hex field: only the color control showing one color hides it, its row being where hex is typed", async () => {
   const hides = distCss()
     .match(/[^{}]*\{[^{}]*\}/g)
     .filter((r) => r.includes("twk-color-channels--hex") && /display:\s*none/.test(r));
   assert.equal(hides.length, 1, "one rule hides the field");
   assert.match(
     hides[0],
-    /\.twk-color-pop--typed \.twk-color-channels--hex\s*\{/,
-    "and it names the color control's pane",
+    /\.twk-color-pop--typed:not\(\.twk-gradient-pop\) \.twk-color-channels--hex\s*\{/,
+    "and it names the color control's pane, while it isn't a gradient's",
   );
   const { p, picker } = await openBoth({ s: { type: "shadow", color: "#0000004d" }, c: "#7C5CFF" });
   assert.ok(p.el.querySelector(".twk-color-pop--typed"), "the color control's pane is the typed one");

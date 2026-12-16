@@ -76,6 +76,44 @@ test("the blend space is the one named, else sRGB for legacy colors and Oklab fo
   assert.match(held("linear-gradient(in display-p3, red, blue)"), /^linear-gradient\(in display-p3 180deg, /);
 });
 
+// The way round the hue wheel is part of what a gradient draws: `longer hue` between two near hues is a rainbow, and
+// the shorter way a plain blend. It was read and dropped, so the value changed what it drew before any edit.
+test("a hue method is kept with a space that has a hue, and stays through the pane's edits", async () => {
+  const v = read("linear-gradient(in hsl longer hue to right, red, blue)");
+  assert.equal(v.hue, "longer");
+  assert.equal(v.angle, 90, "what follows the method is still read");
+  assert.equal(read("conic-gradient(from 45deg in oklch DECREASING HUE, red, blue)").hue, "decreasing");
+  assert.equal(read("linear-gradient(in oklch shorter hue, red, blue)").hue, undefined, "shorter is CSS's own");
+  assert.equal(read("linear-gradient(in oklch sideways hue, red, blue)").hue, undefined, "a word CSS has none of");
+  assert.equal(
+    held("linear-gradient(in hsl longer hue, red, blue)"),
+    "linear-gradient(in hsl longer hue 180deg, red 0%, blue 100%)",
+  );
+  assert.equal(
+    held("radial-gradient(circle at 30% 70% in lch increasing hue, red, blue)"),
+    "radial-gradient(in lch increasing hue circle at 30% 70%, red 0%, blue 100%)",
+  );
+  assert.equal(
+    held("linear-gradient(in srgb longer hue, red, blue)"),
+    "linear-gradient(in srgb 180deg, red 0%, blue 100%)",
+    "sRGB has no hue: CSS drops a gradient that names a method there",
+  );
+  const p = tweaks("Hue", { g: "linear-gradient(in oklch longer hue 90deg, #ff0000, #0000ff)" });
+  document.body.append(p.el);
+  await p.ready;
+  try {
+    p.el.querySelector(".twk-gradient-add").click();
+    assert.match(p.params.g, /^linear-gradient\(in oklch longer hue 90deg, /, "an added stop leaves it");
+    p.el.querySelector(".twk-gradient-flip").click();
+    [...p.el.querySelectorAll(".twk-seg-btn")].find((b) => b.textContent === "Angular").click();
+    assert.match(p.params.g, /^conic-gradient\(in oklch longer hue from 90deg /, "and a flip, and another kind");
+    p.set("g", "linear-gradient(in oklch, #ff0000, #0000ff)");
+    assert.match(p.params.g, /^linear-gradient\(in oklch 180deg, /, "a gradient written with none has none");
+  } finally {
+    p.destroy();
+  }
+});
+
 test("a radial gradient reads its center, shape and size, and has no angle", () => {
   const css = "radial-gradient(circle closest-side at 30% 70%, #fff, #000)";
   const v = read(css);
@@ -153,7 +191,7 @@ test("a value goes back in as it came out, and a gradient read from text replace
   q.destroy();
 });
 
-test("the pane: a switch, an angle field and a center; the row's text takes the CSS", async () => {
+test("the pane: a switch, and an angle field and a center as the kind has them; the row reads the kind", async () => {
   const p = tweaks("Pane", { g: "linear-gradient(90deg, red, blue)" });
   document.body.append(p.el);
   await p.ready;
@@ -177,4 +215,121 @@ test("the pane: a switch, an angle field and a center; the row's text takes the 
   assert.match(p.params.g, /^conic-gradient\(in srgb from 90deg /, "the angle set for one kind is kept for the next");
   assert.equal(p.el.querySelector(".twk-trigger .twk-trigger-value").textContent, "Angular", "the row reads its kind");
   p.destroy();
+});
+
+// Under 0.7 a gradient was a control of its own and its value an object: { stops: [{ color, pos }], interpolation,
+// easing }, drawn left to right. A session saved then, or a preset, still holds that object under the key a color row
+// now has. It reads as the linear gradient it was; it was once refused, and the row kept its default.
+test("the object a gradient's value once was reads as the linear gradient it drew", () => {
+  const old = {
+    stops: [
+      { color: "#ff0000", pos: 0 },
+      { color: "oklch(0.7 0.1 200)", pos: 0.4 },
+      { color: "#0000ff", pos: 1 },
+    ],
+    interpolation: "oklch",
+    easing: "linear",
+  };
+  const css = "linear-gradient(in oklch 90deg, #ff0000 0%, oklch(0.7 0.1 200) 40%, #0000ff 100%)";
+  assert.deepEqual(read(old), {
+    kind: "linear",
+    stops: old.stops,
+    interpolation: "oklch",
+    easing: "linear",
+    center: { x: 50, y: 50 },
+  });
+  assert.equal(read({ ...old, easing: "ease-in" }).easing, "ease-in");
+  assert.equal(
+    read({ ...old, easing: "cubic-bezier(0.1, 0.2, 0.3, 0.4)" }).easing,
+    "linear",
+    "a curve of its own: none now",
+  );
+  assert.equal(read({ ...old, interpolation: "display-p3" }).interpolation, "display-p3");
+  assert.equal(read({ ...old, interpolation: "hsl longer hue" }).hue, "longer", "the method it named beside the space");
+  assert.equal(read({ stops: old.stops }).interpolation, "oklch", "with no space named, the one it blended in then");
+  assert.deepEqual(
+    stops(read({ stops: [old.stops[2], { color: "#00ff00", pos: 7 }, old.stops[0]] })),
+    ["#ff0000 0", "#0000ff 100", "#00ff00 100"],
+    "in order along the bar, each on it",
+  );
+
+  // through every way a saved value comes back: set(), a snapshot (a saved session, a preset), the schema itself
+  const p = tweaks("Old", { g: "#7C5CFF" });
+  p.set("g", old);
+  assert.equal(p.params.g, css);
+  p.set("g", "#7C5CFF");
+  p.fromJSON({ values: { g: JSON.parse(JSON.stringify(old)) } });
+  assert.equal(p.params.g, css);
+  p.destroy();
+  const q = tweaks("Old", { g: { type: "color", value: old } });
+  assert.equal(q.params.g, css);
+  assert.deepEqual(q.changes(), {});
+  q.destroy();
+
+  // and what only looks like one is still refused
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    for (const bad of [
+      { stops: [] },
+      { stops: [old.stops[0]] },
+      { stops: "linear-gradient(red, blue)" },
+      { stops: [null, 5, "red", ["#ff0000", 0]] },
+      {
+        stops: [
+          { color: "url(x)", pos: 0 },
+          { color: "var(--a)", pos: 1 },
+        ],
+      },
+      {
+        stops: [
+          { color: "#ff0000", pos: "0" },
+          { color: "#0000ff", pos: NaN },
+        ],
+      },
+      { stops: { length: 2, 0: old.stops[0], 1: old.stops[2] } },
+    ]) {
+      assert.equal(read(bad), null, JSON.stringify(bad));
+      const r = tweaks("Old", { g: css });
+      r.set("g", bad);
+      assert.equal(r.params.g, css, "the row keeps its own");
+      r.destroy();
+    }
+  } finally {
+    console.warn = warn;
+  }
+});
+
+// A browser's canvas takes a color-mix() of names for a color, so a gradient with such a stop is read, and answers
+// with what it resolved to: color(srgb 0.5 0 0.5) for red and blue in Chromium, not the #rrggbb or rgba() it gives a
+// plain color. That echo went unread and the stop was black to the picker: its first edit, a stop added beside it and
+// Solid all began from black. There is no canvas here, so one that answers as Chromium does stands in for it, under a
+// color module of its own.
+test("a color-mix() stop is the color a canvas resolves it to, not black", async () => {
+  const MIX = "color-mix(in srgb, red, blue)";
+  const ctx = {
+    held: "#000000",
+    set fillStyle(v) {
+      if (v === MIX) this.held = "color(srgb 0.5 0 0.5)";
+      else if (/^#[0-9a-f]{3}$/i.test(v)) this.held = "#" + [...v.slice(1)].map((d) => d + d).join("");
+      // anything else is no color to it, and leaves what it held
+    },
+    get fillStyle() {
+      return this.held;
+    },
+  };
+  const proto = window.HTMLCanvasElement.prototype,
+    getContext = proto.getContext;
+  proto.getContext = () => ctx;
+  try {
+    const { isColor, parseColor } = await bundle("src/tweaks/controls/color.ts");
+    assert.equal(isColor(MIX), true, "a color, by the canvas's word");
+    assert.equal(isColor("color-mix(in srgb, redd, blue)"), false);
+    const [L, C, H, A] = parseColor(MIX);
+    assert.deepEqual([L, C, H, A], parseColor("color(srgb 0.5 0 0.5)"), "read as the canvas wrote it");
+    assert.ok(L > 0.4 && C > 0.15 && Math.abs(H - 328) < 2 && A === 1, `purple, not black: ${[L, C, H, A]}`);
+    assert.deepEqual(parseColor("color(bogus 1 0 0)"), [0.7, 0.1, 280, 1], "a color() written in is read as written");
+  } finally {
+    proto.getContext = getContext;
+  }
 });

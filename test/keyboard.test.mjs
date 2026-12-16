@@ -181,6 +181,86 @@ test("slider: Enter on the focused track opens the inline editor, Escape cancels
   p.destroy();
 });
 
+// A spring's Duration and Bounce are soft sliders over 10–1000 ms and 0–100%, so a 2 s spring or a negative bounce,
+// as written, sits past the track. A key there steps from where the value is, back toward the track, and never
+// further out; the track's end is no stop on the way. It used to be the first stop: one arrow threw −50% to 0 and
+// 2000 ms to 1000. Home and End still go to the track's ends, and inside the track the keys are what they were.
+test("an arrow on a spring's slider whose value sits past the track steps from where it is, on a spring and on a motion", () => {
+  for (const type of ["spring", "motion"]) {
+    const p = mount({ s: { type, mode: type === "motion" ? "spring" : "time", visualDuration: 2, bounce: -0.5 } });
+    const [duration, bounce] = p.el.querySelectorAll(".twk-spring-time .twk-slider");
+    const now = () => [p.params.s.visualDuration, p.params.s.bounce];
+    assert.deepEqual(now(), [2, -0.5], `${type}: as written`);
+    key(bounce, { key: "ArrowLeft" });
+    assert.deepEqual(now(), [2, -0.5], `${type}: no further out than it is`);
+    key(bounce, { key: "ArrowRight" });
+    assert.deepEqual(now(), [2, -0.45], `${type}: one 5% step back toward the track, not to its end`);
+    key(bounce, { key: "ArrowRight", shiftKey: true });
+    assert.deepEqual(now(), [2, 0.05], `${type}: ten of them cross onto the track`);
+    key(bounce, { key: "ArrowLeft", shiftKey: true });
+    assert.deepEqual(now(), [2, 0], `${type}: and from the track a key stops at its end, as it did`);
+    key(duration, { key: "ArrowRight" });
+    assert.deepEqual(now(), [2, 0], `${type}: 2000 ms goes no higher`);
+    key(duration, { key: "ArrowLeft" });
+    assert.deepEqual(now(), [1.99, 0], `${type}: one 10 ms step down, not 1000 ms`);
+    key(duration, { key: "PageDown" });
+    assert.deepEqual(now(), [1.89, 0], `${type}: a page is a tenth of the track, to the step`);
+    key(duration, { key: "End" });
+    assert.deepEqual(now(), [1, 0], `${type}: End is the track's end`);
+    key(duration, { key: "ArrowRight" });
+    assert.deepEqual(now(), [1, 0], `${type}: which is a stop again once the value is on the track`);
+    p.destroy();
+  }
+});
+
+// The same past the track and off the slider's grid, which is where authored values sit (a bounce of −33% between the
+// 5% steps, physics that come to 4942 ms). A key that can't take the value further out writes nothing: written again,
+// the value would land on the grid, a step further out (−35%) or back against the key (4940 ms on →), and the spring
+// as written would be gone. The key toward the track lands on the next grid point that way.
+test("an outward key on a soft slider's value written off the grid and past the track writes nothing", () => {
+  for (const type of ["spring", "motion"]) {
+    const p = mount({
+      s: { type, mode: type === "motion" ? "spring" : "time", visualDuration: 2.0055, bounce: -0.33 },
+    });
+    const [duration, bounce] = p.el.querySelectorAll(".twk-spring-time .twk-slider");
+    const now = () => [p.params.s.visualDuration, p.params.s.bounce];
+    let heard = 0;
+    p.on(() => heard++);
+    key(bounce, { key: "ArrowLeft" });
+    key(bounce, { key: "ArrowLeft", shiftKey: true });
+    key(bounce, { key: "PageDown" });
+    key(duration, { key: "ArrowRight" });
+    key(duration, { key: "PageUp" });
+    assert.deepEqual(now(), [2.0055, -0.33], `${type}: as written`);
+    assert.equal(heard, 0, `${type}: no listener heard a thing`);
+    assert.deepEqual(p.changes(), {}, `${type}: and nothing differs from the default`);
+    assert.equal(bounce.getAttribute("aria-valuetext"), "-33%", `${type}: the slider reads what was written`);
+    key(bounce, { key: "ArrowRight" });
+    assert.deepEqual(now(), [2.0055, -0.3], `${type}: toward the track, the next 5% that way`);
+    key(duration, { key: "ArrowLeft" });
+    assert.deepEqual(now(), [2, -0.3], `${type}: and the next 10 ms`);
+    p.destroy();
+  }
+  // physics as written, which read between the steps on both sliders: an outward key keeps them
+  const physics = { stiffness: 20, damping: 30, mass: 2 };
+  const p = mount({ m: { type: "motion", mode: "spring", ...physics } });
+  const [duration, bounce] = p.el.querySelectorAll(".twk-spring-time .twk-slider");
+  key(bounce, { key: "ArrowLeft" });
+  key(duration, { key: "ArrowRight" });
+  const { stiffness, damping, mass } = p.params.m;
+  assert.deepEqual({ stiffness, damping, mass }, physics);
+  assert.deepEqual(p.changes(), {});
+  p.destroy();
+  // and a plain soft slider, its default past the track between steps
+  const q = mount({ a: { type: "slider", value: 250.5, min: 0, max: 100, step: 1, soft: true } });
+  const track = q.el.querySelector(".twk-slider");
+  for (const k of ["ArrowRight", "ArrowUp", "PageUp"]) key(track, { key: k });
+  assert.equal(q.params.a, 250.5, "no further out, and not onto the grid at 251");
+  key(track, { key: "ArrowLeft" });
+  assert.equal(q.params.a, 250);
+  q.destroy();
+});
+
 test("number fields step with ArrowUp/ArrowDown (Shift x10)", () => {
   const p = mount({ n: { type: "number", value: 1, step: 0.5 } });
   const inp = p.el.querySelector(".twk-num");

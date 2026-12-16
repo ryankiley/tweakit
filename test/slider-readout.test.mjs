@@ -192,7 +192,8 @@ test("the editor opens at the readout's own width, and widens only for text that
   readout.getBoundingClientRect = () => ({ ...box(), width: 15.5 });
   readout.dispatchEvent(new window.Event("click", { bubbles: true }));
   const input = s.root.querySelector(".twk-slider-input");
-  assert.equal(input.style.width, "max(15.5px, 2ch)", "the hover's pill, not a wider field");
+  // in px alone: counted in ch, the "." of "1.0" would open it wider than the pill
+  assert.equal(input.style.width, "15.5px", "the hover's pill, not a wider field");
   input.value = "12345";
   input.dispatchEvent(new window.Event("input", { bubbles: true }));
   assert.equal(input.style.width, "max(15.5px, 5ch)");
