@@ -178,7 +178,7 @@ const scrubThenEscape = (grab) => {
   esc();
 };
 
-test("a field's scrub puts back its owner's exact value: a color channel, a spring field, a curve field", async () => {
+test("a field's scrub puts back its owner's exact value: a color channel, a spring's slider", async () => {
   const { p } = await mount({
     tint: { type: "color", value: "oklch(0.6234 0.1234 290.5)" },
     s: { type: "spring", visualDuration: 0.505, bounce: 0.22 },
@@ -186,10 +186,15 @@ test("a field's scrub puts back its owner's exact value: a color channel, a spri
   });
   try {
     const spring = { ...p.params.s };
-    scrubThenEscape(p.el.querySelectorAll(".twk-spring .twk-num-grab")[1]);
-    assert.deepEqual(p.params.s, spring, "the spring, not its bounce rounded to the field's step");
-    scrubThenEscape(p.el.querySelector(".twk-bezier .twk-num-grab"));
-    assert.deepEqual(p.params.ease, [0.215, 0.61, 0.355, 1]);
+    for (const name of ["Duration", "Bounce"]) {
+      const track = p.el.querySelector(`.twk-spring .twk-slider[aria-label="${name}"]`);
+      track.parentElement.getBoundingClientRect = box();
+      track.dispatchEvent(ptr("pointerdown", { clientX: 20, clientY: 0 }));
+      track.dispatchEvent(ptr("pointermove", { clientX: 80, clientY: 0 }));
+      assert.notDeepEqual(p.params.s, spring, `${name} dragged`);
+      esc(track);
+      assert.deepEqual(p.params.s, spring, `${name}: the spring as written, not rounded to the slider's step`);
+    }
     await openPane(p, ".twk-color .twk-trigger");
     scrubThenEscape(document.body.querySelector(".twk-color-pop.is-open .twk-num-grab"));
     assert.equal(p.params.tint, "oklch(0.6234 0.1234 290.5)", "the color as written");

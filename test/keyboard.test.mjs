@@ -78,11 +78,41 @@ test("bezier handles: arrows nudge by 0.01, Shift by 0.1, Home resets, Escape bl
   assert.equal(p.params.curve[1], 0.11);
   key(h1, { key: "ArrowDown", shiftKey: true });
   assert.equal(p.params.curve[1], 0.01);
-  assert.equal(p.el.querySelector(".twk-bezier-fields .twk-num").value, "0.36", "the X1 field follows the handle");
+  assert.equal(
+    p.el.querySelector(".twk-bezier .twk-text").value,
+    "0.36, 0.01, 0.25, 1",
+    "the Ease row follows the handle",
+  );
   key(h1, { key: "Home" });
   assert.deepEqual(p.params.curve, [0.25, 0.1, 0.25, 1], "Home restores the schema default");
   key(h1, { key: "Escape" });
   assert.notEqual(document.activeElement, h1, "Escape blurs the handle");
+  p.destroy();
+});
+
+test("a curve's Ease row takes four numbers, a keyword or a cubic-bezier(), and waits out a half-typed one", () => {
+  const p = mount({ curve: { type: "cubicbezier", value: [0.25, 0.1, 0.25, 1] } });
+  const input = p.el.querySelector(".twk-bezier .twk-text");
+  const type = (text) => {
+    input.value = text;
+    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+  };
+  assert.equal(input.value, "0.25, 0.1, 0.25, 1");
+  type("0.4 0 0.2 1");
+  assert.deepEqual(p.params.curve, [0.4, 0, 0.2, 1], "spaces or commas");
+  type("ease-out");
+  assert.deepEqual(p.params.curve, [0, 0, 0.58, 1]);
+  type("cubic-bezier(0.34, 1.56, 0.64, 1)");
+  assert.deepEqual(p.params.curve, [0.34, 1.56, 0.64, 1]);
+  for (const half of ["0.2, 0.", "0.1, 0.2, 0.3, ", "eas", ""]) {
+    type(half);
+    assert.deepEqual(p.params.curve, [0.34, 1.56, 0.64, 1], `"${half}" leaves the curve alone`);
+    assert.equal(input.value, half, "and the typing");
+  }
+  type("2, 5, -1, -3");
+  assert.deepEqual(p.params.curve, [1, 2, 0, -1], "fitted as a handle is");
+  input.dispatchEvent(new window.Event("change", { bubbles: true }));
+  assert.equal(input.value, "1, 2, 0, -1", "on leaving, the row reads as the curve took it");
   p.destroy();
 });
 

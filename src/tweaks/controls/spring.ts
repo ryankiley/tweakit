@@ -1,5 +1,15 @@
 // ── Spring config — physics (stiffness/damping/mass) or a perceptual time (duration/bounce) mode, over one settle-curve preview. Lazy. ──
-import { el, txt, clamp, createSegmented, registerControl, words, watchScheme, numeric as has } from "../shared.js";
+import {
+  el,
+  txt,
+  clamp,
+  createSegmented,
+  getControl,
+  registerControl,
+  words,
+  watchScheme,
+  numeric as has,
+} from "../shared.js";
 import {
   dragGesture,
   redrawOn,
@@ -90,7 +100,7 @@ function createSpring(meta: Meta, onChange: OnChange): Control {
   canvas.className = "twk-spring-canvas";
   viz.append(canvas);
   const physFields = el("div", "twk-fields");
-  const timeFields = el("div", "twk-fields");
+  const timeFields = el("div", "twk-spring-time");
   const ctx = canvas.getContext("2d");
 
   // The preview and the emitted value both read this, so they can never disagree.
@@ -162,32 +172,43 @@ function createSpring(meta: Meta, onChange: OnChange): Control {
     });
     physFields.append(flds[key].el);
   });
-  // The field shows ms; the value stays Motion's visualDuration in seconds.
-  const durFld = numField(
-    {
-      label: tr("duration", "Duration"),
-      value: time.visualDuration * 1000,
-      step: 10,
-      min: DUR_MIN * 1000,
-      max: DUR_MAX * 1000,
-      unit: "ms",
-      hold,
-    },
-    (v) => {
-      time.visualDuration = clampDur(v / 1000);
+  // The two values tuned by feel are sliders over the span people reach for; a soft one, so a typed or authored value
+  // past the track (a 2 s spring, a negative bounce) holds, up to the editor's own limits.
+  const timeSlider = (
+    label: string,
+    at: number,
+    min: number,
+    max: number,
+    step: number,
+    unit: string,
+    fit: (v: number) => number,
+  ) => {
+    const s: Control = getControl("slider")!({ label, value: at, min, max, step, unit, soft: true } as Meta, (v) => {
+      const kept = fit(v as number);
+      if (kept !== v) s.set(kept);
       draw();
       emit();
+    });
+    return s;
+  };
+  // The slider shows ms; the value stays Motion's visualDuration in seconds.
+  const durFld = timeSlider(
+    tr("duration", "Duration"),
+    time.visualDuration * 1000,
+    DUR_MIN * 1000,
+    1000,
+    10,
+    "ms",
+    (v) => {
+      time.visualDuration = clampDur(sig(v / 1000)); // sig: 505 ms back as 0.505, not 0.5050000000000001
+      return time.visualDuration * 1000;
     },
   );
   // shown as a percentage; the value stays Motion's −1–1
-  const bounceFld = numField(
-    { label: tr("bounce", "Bounce"), value: time.bounce * 100, step: 5, min: -100, max: 100, unit: "%", hold },
-    (v) => {
-      time.bounce = clampBounce(v / 100);
-      draw();
-      emit();
-    },
-  );
+  const bounceFld = timeSlider(tr("bounce", "Bounce"), time.bounce * 100, 0, 100, 5, "%", (v) => {
+    time.bounce = clampBounce(sig(v / 100));
+    return time.bounce * 100;
+  });
   timeFields.append(durFld.el, bounceFld.el);
 
   const showMode = () => {
@@ -229,10 +250,10 @@ function createSpring(meta: Meta, onChange: OnChange): Control {
     // Set the field (it snaps and clamps), then read back, so readout, value and preview agree.
     if (mode === "time") {
       durFld.set((DRAG_DUR_MIN + px * (DRAG_DUR_MAX - DRAG_DUR_MIN)) * 1000);
-      time.visualDuration = durFld.get() / 1000;
+      time.visualDuration = (durFld.get() as number) / 1000;
       // top = bounce 100%, the middle 0, the bottom −100% (overdamped)
       bounceFld.set((1 - 2 * py) * 100);
-      time.bounce = bounceFld.get() / 100;
+      time.bounce = (bounceFld.get() as number) / 100;
     } else {
       flds.stiffness.set(ST_MIN + px * (ST_MAX - ST_MIN));
       phys.stiffness = flds.stiffness.get();

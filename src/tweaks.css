@@ -841,7 +841,6 @@
 /* Consecutive folders share one rule; the first and last drop their outer rule. */
 .twk-folder { display: flex; flex-direction: column; border-top: 1px solid var(--twk-border); border-bottom: 1px solid var(--twk-border); }
 .twk-folder + .twk-folder { border-top: none; margin-top: -6px; } /* cancel the 6px stack gap so the rules merge */
-.twk-folder .twk-folder { margin-left: 10px; }
 .twk-controls > .twk-folder:first-child { border-top: none; }
 .twk-folder:last-child { border-bottom: none; }
 .twk-folder-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: var(--twk-row-height); padding: 0; background: none; border: none; cursor: pointer; color: inherit; font: inherit; text-align: left; }
@@ -912,7 +911,7 @@
 .twk-motion-pane .twk-spring > .twk-row { display: none; } /* duration + bounce only (motion.ts springTime) */
 .twk-motion-stage { display: flex; align-items: center; height: 56px; padding: 0 16px; border-radius: var(--twk-radius); background: var(--twk-surface); overflow: hidden; cursor: pointer; } /* padding: STAGE_PAD in motion.ts, room for overshoot */
 .twk-motion-box { width: 24px; height: 24px; border-radius: 7px; background: var(--twk-accent, var(--twk-text-primary)); will-change: transform; }
-.twk-spring { display: flex; flex-direction: column; gap: 6px; }
+.twk-spring, .twk-spring-time { display: flex; flex-direction: column; gap: 6px; }
 .twk-spring-viz { width: 100%; height: 96px; border-radius: var(--twk-radius); background: var(--twk-surface); overflow: hidden; cursor: crosshair; touch-action: none; transition: background 0.15s; }
 @media (hover: hover) and (pointer: fine) {
   .twk-spring-viz:hover { background: var(--twk-surface-hover); }
@@ -976,7 +975,6 @@
   .twk-bezier-handle:hover { transform: translate(-50%, -50%) scale(1.2); }
 }
 .twk-bezier-handle.is-dragging { cursor: grabbing; transform: translate(-50%, -50%) scale(1.3); box-shadow: 0 3px 9px rgba(0, 0, 0, 0.45); }
-.twk-bezier-fields { gap: 4px; }
 
 /* Plot — a function graph with an editable, safely-parsed expression. */
 .twk-plot { display: flex; flex-direction: column; gap: 6px; }

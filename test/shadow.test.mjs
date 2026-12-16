@@ -439,3 +439,38 @@ test("a shadow's color pane keeps the picker's hex field: only the color control
   assert.ok(picker.querySelector(".twk-color-channels--hex"), "so the hex field in it shows");
   p.destroy();
 });
+
+test("under a pinned scheme, a pane carries the pin once: carrying it again writes nothing, so a shadow's two open panes can't wake each other without end", async () => {
+  const had = globalThis.MutationObserver;
+  globalThis.MutationObserver = window.MutationObserver; // a pane's scheme watch feature-detects it by bare name
+  document.documentElement.setAttribute("data-twk-scheme", "dark");
+  let writes = 0;
+  const seen = new window.MutationObserver((recs) => (writes += recs.length));
+  const p = await mount({ s: { type: "shadow" } });
+  try {
+    // One pane first: a second carry here that wrote again would be the loop's first step, and fails here, not hangs.
+    const trigger = p.el.querySelector(".twk-shadow .twk-trigger");
+    trigger.click();
+    await wait(40);
+    const pop = document.body.querySelector(".twk-shadow-pop.is-open");
+    assert.equal(pop.getAttribute("data-twk-scheme"), "dark", "the pane took the page's pin");
+    seen.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["data-twk-scheme"] });
+    window.dispatchEvent(new window.Event("twk-retheme")); // an open pane carries its skin again
+    await wait(20);
+    assert.equal(writes, 0, "a carry that changes nothing writes nothing");
+    // Then the pane inside it: both hold the pin and the page still answers.
+    pop.querySelector(".twk-shadow-color").click();
+    await wait(40);
+    const open = [...document.body.querySelectorAll(".twk-color-pop.is-open")];
+    assert.equal(open.length, 2, "the shadow's pane and its color's are both open");
+    assert.ok(open.every((n) => n.getAttribute("data-twk-scheme") === "dark"));
+    document.documentElement.setAttribute("data-twk-scheme", "light"); // a flip while both are open reaches both
+    await wait(20);
+    assert.ok(open.every((n) => n.getAttribute("data-twk-scheme") === "light"));
+  } finally {
+    seen.disconnect();
+    p.destroy();
+    document.documentElement.removeAttribute("data-twk-scheme");
+    globalThis.MutationObserver = had;
+  }
+});

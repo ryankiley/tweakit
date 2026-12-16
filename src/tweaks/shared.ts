@@ -492,14 +492,16 @@ const watchScheme = (fn: MutationCallback) => {
 };
 // Carry a forced scheme onto a node portaled to <body>, where the cascade can't reach. Copy
 // the WINNING scheme, not the nearest pin: pins resolve flat (light outranks dark; tweaks.css).
+// A carry that changes nothing writes nothing: every open pane watches these writes, and setting the pin it already
+// has would still wake a second pane (a shadow's color pane), whose own write wakes the first, without end.
 const carryScheme = (portal: Element, anchor: Element | null | undefined) => {
   const s = anchor?.closest('[data-twk-scheme="light"]')
     ? "light"
     : anchor?.closest('[data-twk-scheme="dark"]')
       ? "dark"
       : null;
-  if (s) portal.setAttribute("data-twk-scheme", s);
-  else portal.removeAttribute("data-twk-scheme");
+  if (!s) portal.removeAttribute("data-twk-scheme");
+  else if (portal.getAttribute("data-twk-scheme") != s) portal.setAttribute("data-twk-scheme", s);
 };
 // …and the anchor panel's live theme (read at carry time — setTheme() swaps the object).
 // A shadow panel's portal host (shadow-root.ts) also takes the panel's tokens, which page CSS set on the panel's host.
