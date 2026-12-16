@@ -189,7 +189,12 @@ test("headers, a graphless monitor, list options, the color mode select and nume
     "44 with the toolbar's 24px buttons, 37 without",
   );
   pinned(await boxes(page, ".twk-title"), 17);
-  pinned(await boxes(page, ".twk-fps"), 33);
+  // A monitor is a row of the row height, whatever its font; its label and reading size from px line-heights.
+  assert.deepEqual(
+    (await boxes(page, ".twk-fps")).map((b) => b.h),
+    [32],
+  );
+  pinned(await boxes(page, ".twk-fps-label, .twk-fps-val"), 17);
   await panelOf(page, "Rows").locator(".twk-select-trigger").click();
   await page.waitForSelector(".twk-select-dropdown.is-open .twk-select-option");
   pinned(await boxes(page, ".twk-select-dropdown.is-open .twk-select-option"), 30);

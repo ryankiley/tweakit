@@ -14,6 +14,7 @@ import {
   normalizeRange,
   rangeStep,
   overlapsText,
+  textBoxes,
   optValue,
   optLabel,
   titleCase,
@@ -31,8 +32,6 @@ import {
   activeIn,
   words,
   wireHoverClass,
-  onReady,
-  onLive,
   registerControl,
   getControl,
   rubberBand,
@@ -40,6 +39,7 @@ import {
   EASE_SPRING,
   EASE_GLIDE,
   REDUCE_MOTION,
+  numeric,
 } from "../shared.js";
 import { ICON_CHEVRON, chevronIcon } from "../icons.js";
 import type { OnChange } from "../shared.js";
@@ -65,12 +65,14 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
     // restore); any other write, a press, a drag or a notch lands on the grid (shared.ts onGrid). `exact`: the value is
     // the default, as written.
     exact = true;
+  const def = value; // the default as it reads back
 
   const wrap = el("div", "twk-slider-wrap");
   const track = el("div", "twk-slider");
   const hashes = el("div", "twk-slider-hashmarks");
   const fill = el("div", "twk-slider-fill");
   const handle = el("div", "twk-slider-handle");
+  const home = el("div", "twk-slider-default"); // where reset goes, shown while the value is elsewhere
   const labelEl = txt("span", "twk-slider-label", label);
   const valueEl = el("span", "twk-slider-value");
   // The readout is a text node plus a muted unit suffix; the param stays the bare number.
@@ -91,7 +93,7 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
     }
     return readNum(v, min, step);
   };
-  track.append(hashes, fill, handle, labelEl, valueEl);
+  track.append(hashes, home, fill, handle, labelEl, valueEl);
   wrap.append(track);
 
   track.tabIndex = 0;
@@ -108,6 +110,7 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
         (_, i) => (((i + 1) * step) / (max - min)) * 100,
       )
     : [];
+  home.style.left = clamp(((def - min) / (max - min || 1)) * 100, 0, 100) + "%";
   for (const pct of marks) {
     const m = el("div", "twk-slider-hashmark");
     m.style.left = pct + "%";
@@ -125,18 +128,22 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
     const qv = out(),
       qvText = show(qv);
     numText.data = qvText;
+    track.classList.toggle("is-moved", qv !== def);
     track.setAttribute("aria-valuenow", String(qv));
     track.setAttribute("aria-valuetext", qvText + joined);
     // Value-dodge: the handle dims only while its real pixel span overlaps the label or value text.
-    const trackW = wrap.offsetWidth,
-      valueW = valueEl.offsetWidth;
+    const m = boxes(),
+      trackW = m[0],
+      valueW = m[4] - m[3];
     if (trackW) {
       // The label's room is what the readout leaves: 12px inset + 8px gap + the readout's 10px inset.
       if (valueW) labelEl.style.maxWidth = Math.max(0, trackW - valueW - 30) + "px";
       const hx = Math.max(5, (pct / 100) * trackW + pull - 9);
-      track.classList.toggle("is-dodge", overlapsText(labelEl, valueEl, hx, 3));
+      track.classList.toggle("is-dodge", overlapsText(m, hx, 3));
     }
   };
+  // measured as the boxes change (fonts settling, a resize), not on every move
+  const boxes = textBoxes(wrap, labelEl, valueEl, () => render());
   render();
 
   // The press: none between presses, a click until it travels past the threshold, then a scrub. On the track it moves
@@ -174,10 +181,11 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
     const pct = clamp((clientX - rect.left) / rect.width, 0, 1);
     return clamp(min + pct * (max - min), min, max);
   };
-  // a non-finite value is ignored; soft may exceed the range
+  // refused: anything but a finite number or numeric string (null, true, "" and [] aren't 0 or 1); soft may exceed the
+  // range
   const set = (v: number | string, fire = true, written = false) => {
+    if (!numeric(v)) return false;
     v = +v;
-    if (!Number.isFinite(v)) return;
     const keep = written && asWritten(v, min, step) === seed;
     // a write while a notch is still settling: the spring would put the old notch back on its next frame
     if (written && !press && sRAF) {
@@ -379,9 +387,6 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
   track.addEventListener("pointercancel", (e) => up(e, true));
   track.addEventListener("lostpointercapture", up); // capture loss ends the drag like a release
   wireHoverClass(track, render); // re-measure the dodge on first hover
-  // Re-measure the dodge once fonts settle (a web-font swap shifts the widths) and on resize.
-  onReady(render);
-  onLive(track, [[window, "resize"]], render); // self-cleans once the panel leaves the DOM
   track.addEventListener("keydown", (e) => {
     if (e.target !== track) return; // keys typed into the inline editor are its own
     // Keys don't steer a pointer drag, but Escape takes it back to where it began, and is no pane's to close.
@@ -493,7 +498,7 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
         press = null;
         noEdit = true;
       }
-      set(v, false, true);
+      return set(v, false, true); // false: refused, not a number
     },
     get: out,
     range: [min, max],
@@ -544,10 +549,10 @@ function createRadiogrid(meta: Meta, onChange: OnChange): Control {
     setRadioActive(btns, value);
     measure(true);
   };
-  // null clears the selection; an unknown value is ignored, bar the default written off the options, so reset()
+  // null clears the selection; an unknown value is refused, bar the default written off the options, so reset()
   // restores it
   const set = (v: unknown, fire = true) => {
-    if (v != null && v !== meta.value && !btns.some((b) => b._twVal === v)) return;
+    if (v != null && v !== meta.value && !btns.some((b) => b._twVal === v)) return false;
     value = v;
     reflect();
     if (fire) onChange(v);
@@ -629,10 +634,10 @@ function createSelect(meta: Meta, onChange: OnChange): Control {
       b.setAttribute("aria-selected", String(sel));
     });
   };
-  // null clears the selection; an unknown value is ignored, bar the default written off the options, so reset()
+  // null clears the selection; an unknown value is refused, bar the default written off the options, so reset()
   // restores it
   const set = (v: unknown, fire = true) => {
-    if (v != null && v !== meta.value && !opts.some((o) => o.value === v)) return;
+    if (v != null && v !== meta.value && !opts.some((o) => o.value === v)) return false;
     value = v;
     reflect();
     if (fire) onChange(v);

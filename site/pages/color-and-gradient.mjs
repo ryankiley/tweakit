@@ -42,8 +42,8 @@ export const examples = [
   {
     id: "gradient",
     title: "Gradient",
-    prose: `<p>A stop editor: drag stops along the bar (or Tab to one and nudge
-      it with the arrow keys), double-click the bar (or the + button) to add, select a stop
+    prose: `<p>A stop editor: drag stops along the bar, past one another if you like (or Tab to one
+      and nudge it with the arrow keys, as far as its neighbours), double-click the bar (or the + button) to add, select a stop
       to recolor it with the full picker, Delete (or Backspace) to remove it, down to two. The value is
       <code>{ stops: [{ color, pos }], interpolation, easing }</code>; hand it to
       <code>gradientCss(value, angle?)</code> for the CSS. Stops can be authored in

@@ -27,7 +27,7 @@ export const mounter = (tweaks, name) => async (schema, opts) => {
 /** Hover a panel's Presets button, as a pointer does before it presses: that downloads the menu's chunk, so the press
  *  then opens the menu at once. Found by its role, as strings may rename it. Resolves to the button. */
 export const armPresets = async (p) => {
-  const b = p.el.querySelector('.twk-toolbar-btn[aria-haspopup="menu"]');
+  const b = p.el.querySelector('.twk-toolbar-btn[aria-haspopup="dialog"]');
   b.dispatchEvent(new Event("pointerenter"));
   await wait(10);
   return b;
@@ -59,10 +59,12 @@ export const near = (a, b, msg) => {
 
 /** Two numbers agree within `eps`. */
 export const close = (a, b, eps = 1e-3) => Math.abs(a - b) < eps;
-// What a panel saved under `k`, out of its { v: 1, values } or { v: 1, presets } wrapper.
+// What a panel saved under `k`, out of its { v: 1, values, defaults } or { v: 1, presets } wrapper.
 export const saved = (k) => {
   const s = JSON.parse(localStorage.getItem(k));
-  return s && s.v === 1 && Object.keys(s).length === 2 ? (s.values ?? s.presets) : s;
+  return s && s.v === 1 && Object.keys(s).every((x) => ["v", "values", "defaults", "presets"].includes(x))
+    ? (s.values ?? s.presets)
+    : s;
 };
 
 /** Run `fn` with console.warn collected, then wait `settle` ms, since a notice's words load from a lazy chunk. Resolves

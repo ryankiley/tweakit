@@ -12,6 +12,7 @@ import {
   normalizeRange,
   rangeStep,
   overlapsText,
+  textBoxes,
   wireHoverClass,
   registerControl,
   rubberBand,
@@ -56,7 +57,13 @@ function createInterval(meta: Meta, onChange: OnChange): Control {
   const hLo = el("div", "twk-slider-handle"),
     hHi = el("div", "twk-slider-handle");
   const labelEl = txt("span", "twk-slider-label", label);
-  const valueEl = el("span", "twk-slider-value");
+  const valueEl = el("span", "twk-slider-value"),
+    numText = document.createTextNode("");
+  // a muted unit after the pair, as the slider's: "20 – 80 px", "10 – 40%"
+  const unit = typeof meta.unit === "string" ? meta.unit.trim() : "",
+    joined = !unit ? "" : /^[%°×]$/.test(unit) ? unit : " " + unit;
+  valueEl.append(numText);
+  if (unit) valueEl.append(txt("span", "twk-slider-unit", joined));
   track.append(fill, hLo, hHi, labelEl, valueEl);
   wrap.append(track);
 
@@ -70,8 +77,6 @@ function createInterval(meta: Meta, onChange: OnChange): Control {
     h.tabIndex = 0;
     h.setAttribute("role", "slider");
     h.setAttribute("aria-label", tr(k, d, { label }));
-    h.setAttribute("aria-valuemin", String(min));
-    h.setAttribute("aria-valuemax", String(max));
   });
 
   const pctOf = (v: number) => ((v - min) / (max - min || 1)) * 100;
@@ -84,21 +89,31 @@ function createInterval(meta: Meta, onChange: OnChange): Control {
     fill.style.width = Math.max(0, b - a) + "%";
     hLo.style.left = handleLeft(a);
     hHi.style.left = handleLeft(b);
-    valueEl.textContent = `${readNum(lo, min, step)} – ${readNum(hi, min, step)}`;
-    hLo.setAttribute("aria-valuenow", String(lo));
-    hHi.setAttribute("aria-valuenow", String(hi));
+    numText.data = `${readNum(lo, min, step)} – ${readNum(hi, min, step)}`;
+    // Each end's bounds are the other end's value, the range it can actually reach.
+    for (const [h, v, a, b] of [
+      [hLo, lo, min, hi],
+      [hHi, hi, lo, max],
+    ] as const) {
+      h.setAttribute("aria-valuenow", String(v));
+      h.setAttribute("aria-valuemin", String(a));
+      h.setAttribute("aria-valuemax", String(b));
+      h.setAttribute("aria-valuetext", readNum(v, min, step) + joined);
+    }
     // Value-dodge (overlapsText), per handle: one sliding under the label or the readout yields so the text stays
     // legible.
-    const trackW = wrap.offsetWidth;
+    const m = boxes(),
+      trackW = m[0];
     if (trackW) {
       // The label's room is what the dual readout leaves, measured: 12px label inset + 8px gap + the readout's right
       // inset.
-      labelEl.style.maxWidth = Math.max(0, trackW - valueEl.offsetWidth - 12 - 8 - 10) + "px";
-      const dodges = (pct: number) => overlapsText(labelEl, valueEl, (pct / 100) * trackW - 1.5, 3);
+      labelEl.style.maxWidth = Math.max(0, trackW - (m[4] - m[3]) - 12 - 8 - 10) + "px";
+      const dodges = (pct: number) => overlapsText(m, (pct / 100) * trackW - 1.5, 3);
       hLo.classList.toggle("is-dodge", dodges(pctOf(lo)));
       hHi.classList.toggle("is-dodge", dodges(pctOf(hi)));
     }
   };
+  const boxes = textBoxes(wrap, labelEl, valueEl, () => render()); // measured as the boxes change, not per move
   render();
 
   const emit = () => onChange([lo, hi]);
@@ -113,16 +128,46 @@ function createInterval(meta: Meta, onChange: OnChange): Control {
   };
 
   let rect: DOMRect | null = null,
-    active: "lo" | "hi" | null = null;
+    active: "lo" | "hi" | "band" | null = null,
+    // the press: its value, the ends then, and how far the grabbed end sat from it
+    v0 = 0,
+    loAt = 0,
+    hiAt = 0,
+    off = 0;
   // The rect is in the pointer's own px, so an ancestor transform cancels by itself, as on the single slider.
   const valFromX = (x: number) => {
-    const p = clamp((x - rect.left) / rect.width, 0, 1);
+    const p = clamp((x - rect!.left) / rect!.width, 0, 1);
     return clamp(min + p * (max - min), min, max);
+  };
+  // A press within 8px of an end takes that end from where it is, so it doesn't jump to the pointer; a press inside the
+  // band takes both ends, its width kept; a press outside sets the nearer end there, as a slider's press does.
+  const press = (x: number) => {
+    const v = (v0 = valFromX(x)),
+      near = (8 / (rect!.width || 1)) * (max - min),
+      dLo = Math.abs(v - lo),
+      dHi = Math.abs(v - hi);
+    loAt = lo;
+    hiAt = hi;
+    active =
+      Math.min(dLo, dHi) <= near
+        ? dLo < dHi || (dLo === dHi && v <= lo)
+          ? "lo"
+          : "hi"
+        : v > lo && v < hi
+          ? "band"
+          : v < lo
+            ? "lo"
+            : "hi";
+    off = active === "lo" && dLo <= near ? lo - v : active === "hi" && dHi <= near ? hi - v : 0;
   };
   const grab = (x: number) => {
     const v = valFromX(x);
-    if (!active) active = v < lo ? "lo" : v > hi ? "hi" : Math.abs(v - lo) <= Math.abs(v - hi) ? "lo" : "hi";
-    active === "lo" ? setLo(v) : setHi(v);
+    if (active === "band") {
+      const d = clamp(v - v0, min - loAt, max - hiAt);
+      lo = clamp(q(loAt + d), min, max);
+      hi = clamp(Math.max(lo, q(hiAt + d)), min, max);
+      render();
+    } else active === "lo" ? setLo(v + off) : setHi(v + off);
     emit();
   };
   dragGesture(track, {
@@ -131,20 +176,22 @@ function createInterval(meta: Meta, onChange: OnChange): Control {
       rect = wrap.getBoundingClientRect();
       track.style.transition = ""; // a re-press mid spring-home stretches 1:1
       track.classList.add("is-active");
-      active = null;
-      grab(e.clientX);
+      press(e.clientX);
+      track.classList.toggle("is-band", active === "band");
+      // a press beside the band lands its end at once; one on an end or the band waits for the pointer to move
+      if (!off && active !== "band") grab(e.clientX);
       // preventDefault killed click-to-focus; focus without a ring
-      (active === "lo" ? hLo : hHi).focus({ focusVisible: false });
+      (active === "hi" ? hHi : hLo).focus({ focusVisible: false });
     },
     onMove: (e) => {
       grab(e.clientX);
-      rubberBand(track, rect, e.clientX);
+      rubberBand(track, rect!, e.clientX);
     },
     onEnd: () => {
       rubberRelease(track);
       rect = null;
       active = null;
-      track.classList.remove("is-active");
+      track.classList.remove("is-active", "is-band");
     },
     hold: () => {
       const was = [lo, hi];

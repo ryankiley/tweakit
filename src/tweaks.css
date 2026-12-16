@@ -224,6 +224,8 @@
   .twk-toolbar-btn:hover { background: var(--twk-surface-hover); color: var(--twk-text-primary); }
 }
 .twk-toolbar-btn:disabled { cursor: default; } /* the lazy window is "not yet", not "never" */
+/* Reset with nothing to reset: dimmed, no hover lift, no press dip. */
+.twk-toolbar > .twk-toolbar-btn[aria-disabled="true"] { cursor: default; opacity: 0.45; background: var(--twk-surface); color: var(--twk-text-label); transform: none; }
 /* The press dip shrinks the box, so a cursor near the edge would lose :hover mid-press;
  * ::after keeps the resting footprint hot ((24+4)·0.88 ≈ 24.6 ≥ 24). */
 .twk-toolbar-btn::after { content: ""; position: absolute; inset: -2px; }
@@ -301,6 +303,12 @@
   background: rgba(255, 255, 255, 0); transition: background 200ms;
 }
 .twk-slider.is-active .twk-slider-hashmark { background: var(--twk-border-hover); }
+/* The default's tick, a short mark on the track's floor where reset would put the value, shown once it's elsewhere. */
+.twk-slider-default {
+  position: absolute; bottom: 3px; width: 2px; height: 4px; border-radius: 1px; pointer-events: none; z-index: 1;
+  transform: translateX(-50%); background: var(--twk-text-tertiary); opacity: 0; transition: opacity 0.2s;
+}
+.twk-slider.is-moved .twk-slider-default { opacity: 0.8; }
 .twk-slider.is-active .twk-slider-value { color: var(--twk-text-focus); }
 .twk-slider-fill {
   position: absolute; top: 0; bottom: 0; left: 0; width: 0;
@@ -320,6 +328,7 @@
   .twk-slider:hover .twk-slider-handle { opacity: 0.5; transform: translateY(-50%) scaleX(1); }
 }
 .twk-slider.is-active .twk-slider-handle { opacity: 0.9; transform: translateY(-50%) scaleX(1); }
+.twk-interval.is-band { cursor: grabbing; } /* the band between the ends, dragged whole */
 /* Interval handles are focusable; the single slider's are decorative. */
 .twk-slider-handle:focus-visible { opacity: 0.9; transform: translateY(-50%) scaleX(1); outline: 2px solid var(--twk-accent, var(--twk-text-focus)); outline-offset: 2px; }
 /* The dodge: the handle yields under the label or value text. */
@@ -762,16 +771,24 @@
   .twk-image-tile:hover { box-shadow: inset 0 0 0 1px var(--twk-text-tertiary); } /* the hairline lights, nothing moves; the chosen tile too: on, and about to be pressed, are two states */
 }
 
-/* ── FPS graph (monitor blade) ── */
+/* ── Monitor and FPS graph: a row whose last samples trace behind its label and reading, the line in the tertiary text,
+ * the area under it in the slider fill's tint, so it reads as a slider with a history. ── */
 .twk-fps {
-  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px;
-  background: var(--twk-surface); border-radius: var(--twk-radius); padding: 9px 10px 10px 12px; /* the row idiom: 12 left / 10 right; the label's text 9px down */
-  line-height: 14px; /* not normal: a graphless monitor is 33px whatever the font, the chips' 14px */
+  position: relative; isolation: isolate; overflow: hidden; /* the trace sits under the text, inside the row's corners */
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  height: var(--twk-row-height); padding: 2px 10px 2px 12px;
+  background: var(--twk-surface); border-radius: var(--twk-radius);
 }
-.twk-fps-label { font-size: 12px; font-weight: 500; color: var(--twk-text-label); }
-.twk-fps-val { font-size: 12px; color: var(--twk-text-primary); text-align: right; }
-.twk-fps-canvas { grid-column: 1 / -1; width: 100%; height: 40px; display: block; margin-top: 6px; }
-/* Monitor string buffer — the last N values, newest at the bottom. */
+.twk-fps-label {
+  font-size: 12px; font-weight: 500; line-height: 17px; color: var(--twk-text-label);
+  min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.twk-fps-val { flex-shrink: 0; font-size: 12px; line-height: 17px; color: var(--twk-text-primary); text-align: right; }
+.twk-monitor-graph { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+.twk-monitor-area { fill: var(--twk-surface-active); }
+.twk-monitor-line { fill: none; stroke: var(--twk-text-tertiary); stroke-opacity: 0.75; stroke-width: 1.25px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+/* A string monitor's buffer: the last N values under the label, newest at the bottom. */
+.twk-monitor-log { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; height: auto; padding: 9px 10px 10px 12px; line-height: 14px; }
 .twk-monitor-buffer { grid-column: 1 / -1; margin: 6px 0 0; height: calc(var(--twk-monitor-rows, 4) * 1.45em); overflow: hidden; font-family: var(--twk-font-sans); font-variant-numeric: tabular-nums; font-size: 11px; line-height: 1.45; color: var(--twk-text-secondary); white-space: pre; word-break: break-all; }
 
 /* ── Number grab handle (drag to scrub) ── */

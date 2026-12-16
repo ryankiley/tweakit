@@ -205,8 +205,27 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   // what's stored (a color's precision, a gray's hue) can tell old data from new. Anything else (0.5's bare object)
   // reads as nothing, and the panel opens on its defaults.
   const unwrap = (s: any, k: string) => (s?.v === 1 ? s[k] : null);
-  const writeValues = (snap: Snapshot) => writeStore(persistKey!, { v: 1, values: snap });
-  const writePresets = (all: unknown) => writeStore(presetsKey!, { v: 1, presets: all });
+  // Saved values also carry the defaults they were saved against, { v: 1, values, defaults }: a stored value still at
+  // its stored default was never tuned, so the schema's default wins over it (untuned). Keyed by escaped path, as the
+  // UI state is; a `persist: false` row and an inline image default stay out.
+  let defs: Snapshot | undefined;
+  const defaults = () =>
+    (defs ||= JSON.parse(
+      JSON.stringify(
+        Object.fromEntries(entries.filter((e) => e.persist && !isDataUrl(e.def)).map((e) => [pathKey(e.path), e.def])),
+        replacer,
+      ),
+    ));
+  const writeValues = (snap: Snapshot) => writeStore(persistKey!, { v: 1, values: snap, defaults: defaults() });
+  // A record a newer tweakit saved ({ v: 2, … }) reads as nothing (unwrap) and is never written over: going back a
+  // version mustn't cost what the newer one stored. Checked at each write, as another tab may run the newer one.
+  const newer = (k: string) => {
+    const v = readStore(k)?.v,
+      is = typeof v === "number" && v > 1;
+    if (is) notice("newer", k);
+    return is;
+  };
+  const writePresets = (all: unknown) => !newer(presetsKey!) && writeStore(presetsKey!, { v: 1, presets: all });
   // The object in a snapshot that holds one entry's value under its key; null when the snapshot has none for it.
   const holder = (snap: Snapshot | null, e: Entry): Snapshot | null => {
     const o = atPath(snap, e.path.slice(0, -1));
@@ -221,6 +240,24 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   const unsaved = (snap: Snapshot | null) => {
     for (const e of entries) if (!e.persist) drop(snap, e);
     return snap;
+  };
+  // Take out of a stored record's values each one still equal to the default it was saved against, and list those
+  // rows: their default may have changed in source since, and an old copy of it mustn't hide the new one (nor read as a
+  // change in changes(), which a copy would hand an agent to undo). Data saved before defaults were stored keeps every
+  // value until its next save.
+  const untuned = (rec: unknown) => {
+    const snap: Snapshot | null = unsaved(unwrap(rec, "values")),
+      was = unwrap(rec, "defaults"),
+      rows: Entry[] = [];
+    for (const e of entries) {
+      const o = holder(snap, e),
+        k = pathKey(e.path);
+      if (o && isObj(was) && hasOwn(was, k) && !valueChanged(o[e.key], was[k])) {
+        drop(snap, e);
+        rows.push(e);
+      }
+    }
+    return [snap, rows] as const;
   };
   // ── Images in IndexedDB (image-store.ts): what storage holds for an uploaded image is its ref, and `imgs` maps this
   // panel's refs to their data URLs. The build doesn't wait for them: every other value restores as it builds, and a
@@ -339,28 +376,36 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   const persist = persistKey
     ? (() => {
         let saveT = 0;
-        // A write storage refuses (off, denied, or full of something else) is dropped silently, unless an image saved
-        // inline may be what didn't fit: then those are left out, their rows say so, and the rest is written.
+        // A write storage refuses (off, denied, or full of something else) is dropped, with a warning the first time,
+        // unless an image saved inline may be what didn't fit: then those are left out, their rows say so, and the rest
+        // is written.
         const save = () => {
           saveT = 0;
+          if (newer(persistKey!)) return;
           const snap = toRefs(unsaved(snapshot()));
           if (!writeValues(snap)) {
             const inline = imageEntries().filter((e) => isDataUrl(atPath(snap, e.path)));
-            if (!inline.length) return;
             for (const e of inline) {
               notSaved(e, atPath(snap, e.path));
               drop(snap, e);
             }
-            if (!writeValues(snap)) return;
+            if (!inline.length || !writeValues(snap)) return notice("unsaved", persistKey);
           }
           pruneImages();
         };
         saveNow = save;
-        cleanups.push(() => {
+        // A save still waiting when the page goes (a reload, a closed tab, a link followed mid-drag) is written then,
+        // as destroy() writes it.
+        const flush = () => {
           if (saveT) {
             clearTimeout(saveT);
             save();
           }
+        };
+        window.addEventListener("pagehide", flush);
+        cleanups.push(() => {
+          window.removeEventListener("pagehide", flush);
+          flush();
         });
         return () => {
           clearTimeout(saveT);
@@ -381,17 +426,24 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
         console.error("[tweaks] listener threw:", e);
       }
     });
+    dimReset();
     if (!destroyed() && !mirroring) persist();
   };
+  // Reset reads as having nothing to do while every value is at its default, unless opts.onReset gives it work of its
+  // own. aria-disabled, not disabled: it stays in the tab order, and says why it does nothing.
+  const dimReset = () =>
+    resetBtn.setAttribute("aria-disabled", String(!opts.onReset && !entries.some((e) => valueChanged(e.get(), e.def))));
   // The one write path behind restores and set(). A function/symbol/bigint is no control value (JSON can't carry
   // those).
   const notAValue = (v: unknown) => typeof v === "function" || typeof v === "symbol" || typeof v === "bigint";
   // An explicit write also settles a row still waiting for its stored image: the host's or the person's value wins.
+  // False when the control refused the value (not a number, not one of its options) and kept its own.
   const assign = (e: Entry, v: unknown) => {
     if (notAValue(v)) throw new TypeError(`a ${typeof v} is not a control value`);
     waiting.delete(e);
-    e.set(v);
+    const took = e.set(v) !== false;
     e.target[e.key] = e.get();
+    return took;
   };
   const tryAssign = (e: Entry, v: unknown) => {
     try {
@@ -419,15 +471,26 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
         inOnReset = false;
       }
     }
-    for (const e of entries) {
+    resetEach(entries);
+  };
+  // A reset of `list` alone, one notify; `key` is what on() is told changed.
+  const resetEach = (list: Entry[], key?: string) => {
+    for (const e of list) {
       try {
         assignDefault(e);
       } catch (err) {
         console.error(`[tweaks] resetting "${e.id}" failed — control skipped:`, err);
       }
     }
-    last = undefined;
+    last = key;
     notify();
+  };
+  // reset("card"): a folder's, a tab page's or a control's values back to their defaults, by dotted path. opts.onReset
+  // stands in for the whole panel's reset only.
+  const resetUnder = (path: string) => {
+    const hit = entries.filter((e) => e.id === path || e.id.startsWith(path + "."));
+    if (!hit.length) return notice("resetPath", path);
+    resetEach(hit, hit.length > 1 ? undefined : hit[0].id);
   };
 
   const panel: PanelEl = el("div", "twk-panel");
@@ -478,7 +541,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   if (persistKey && opts.presets !== false) {
     // opts.presets:false keeps the saving, without the menu
     presetsBtn = toolbarBtn("", ICON_PRESETS, tr("presets", "Presets"));
-    presetsBtn.setAttribute("aria-haspopup", "menu");
+    presetsBtn.setAttribute("aria-haspopup", "dialog"); // a field and buttons, not menu items
     presetsBtn.setAttribute("aria-expanded", "false");
     toolbar.append(presetsBtn);
   }
@@ -617,6 +680,10 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     requestAnimationFrame(reclamp);
   }
 
+  // The keyboard reset, Alt-qualified so a bare Backspace in a text field stays a backspace and the gradient editor
+  // keeps Delete: a row's control, or a folder's from its header.
+  const resetKey = (e: KeyboardEvent) =>
+    e.altKey && !e.metaKey && !e.ctrlKey && (e.key === "Backspace" || e.key === "Delete");
   // Per-control reset. The target is LABEL_SEL — the hint marker's list, so the two can't drift — or the root.
   const resetEntry = (e: Entry) => {
     assignDefault(e);
@@ -686,10 +753,8 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
         e.stopPropagation();
         resetEntry(entry);
       });
-    // The keyboard reset, Alt-qualified so a bare Backspace in a text field stays a backspace and the gradient editor
-    // keeps Delete.
     root.addEventListener("keydown", (e) => {
-      if (!e.altKey || e.metaKey || e.ctrlKey || (e.key !== "Backspace" && e.key !== "Delete")) return;
+      if (!resetKey(e)) return;
       e.preventDefault();
       e.stopPropagation();
       // an open inline editor commits + closes first
@@ -746,8 +811,16 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
       if (m.type === "folder") {
         const sub: Target = {};
         target[m.key] = sub;
-        const f = createFolder(m);
+        const f = createFolder(m),
+          fid = [...basePath, m.key].join(".");
         folderEls.push({ path: [...basePath, m.key], el: f.el, setCollapsed: f.setCollapsed });
+        // the row's keyboard reset, on the folder's header: everything in the folder
+        f.el.firstElementChild!.addEventListener("keydown", (e) => {
+          if (resetKey(e as KeyboardEvent)) {
+            e.preventDefault();
+            resetUnder(fid);
+          }
+        });
         scopes.set(f.el, { kind: "folder", path: [...basePath, m.key], label: m.label });
         build(f.body, m.children, sub, [...basePath, m.key]);
         registerCond(f.el, m);
@@ -1386,8 +1459,9 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
         () => {},
       );
     }
-    // Restore last session, notifying: on the lazy path a host may already have subscribed.
-    if (persistKey) restore(unsaved(unwrap(readStore(persistKey), "values")));
+    // Restore last session, notifying: on the lazy path a host may already have subscribed. An untuned row keeps the
+    // value it built on.
+    if (persistKey) restore(untuned(readStore(persistKey))[0]);
     undoApi?.arm();
     // A listener on that notify, or a value's toJSON in that snapshot, may have destroyed the panel. Nothing below runs
     // host code, so nothing can between here and `live`.
@@ -1406,12 +1480,18 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     // by destroy(): a panel taken out of the page and put back keeps following.
     if (persistKey) {
       // read back, not off the event: storage holds what it carried, or something newer
+      // A row the other tab left at its default takes this tab's default, or a reset there would never reach here.
       const mirror = (e: StorageEvent) => {
-        const snap = e.key === persistKey ? unwrap(readStore(persistKey), "values") : null;
+        if (e.key !== persistKey) return;
+        const [snap, rows] = untuned(readStore(persistKey));
         if (!snap) return;
         mirroring = true;
         try {
-          restore(unsaved(snap));
+          for (const r of rows)
+            try {
+              assignDefault(r);
+            } catch {}
+          restore(snap);
         } finally {
           mirroring = false;
         }
@@ -1432,6 +1512,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
       }
     }
     for (const b of toolbarBtns) b.disabled = false; // the controls exist now
+    dimReset();
   };
 
   // A set() past a hard range clamps, which is right, but silent it reads as the value not taking: say so, once a key.
@@ -1464,14 +1545,26 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
       }
     }
   };
+  // The controls by dotted path and by bare key, indexed at the first write (they're fixed once built), so a setMany()
+  // of n keys costs n lookups, not n scans of every control.
+  let byId: Map<string, Entry[]> | undefined, byKey: Map<string, Entry[]>;
+  const index = (k: (x: Entry) => string) => {
+    const m = new Map<string, Entry[]>();
+    for (const x of entries) (m.get(k(x)) || m.set(k(x), []).get(k(x))!).push(x);
+    return m;
+  };
   // Resolve a (possibly dotted) key, apply, report whether the leaf changed; never notifies, so setMany fires one
   // notify.
   const applySet = (key: string, v: unknown) => {
     const parts = key.split(".");
     if (parts.some(isReservedKey)) return false; // never write through to the prototype
+    if (!byId) {
+      byId = index((x) => x.id);
+      byKey = index((x) => x.key);
+    }
     // The path exactly as changes() names it first, so a key holding a dot ("a.b", "f.a.b") is reachable; two controls
     // whose paths read the same (a top-level "a.b" beside folder a's b) are ambiguous, not a guess.
-    const exact = entries.filter((x) => x.id === key);
+    const exact = byId.get(key) || [];
     if (exact.length > 1) {
       notice("ambiguousPath", key, exact.length);
       return false;
@@ -1483,7 +1576,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
       return false;
     }
     if (!e) {
-      const matches = entries.filter((x) => x.key === key);
+      const matches = byKey.get(key) || [];
       if (matches.length > 1) {
         notice("ambiguousKey", key, matches.length, matches[0].id);
         return false;
@@ -1507,7 +1600,11 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     // Same isolation as applySnapshot: a hostile value costs only that key.
     if (notAValue(v)) return false;
     try {
-      assign(e, v);
+      // said once a key: a host writing the same bad value every frame would flood the console
+      if (!assign(e, v)) {
+        notice("refused", key, v, e.m.type);
+        return false;
+      }
     } catch (err) {
       console.error(`[tweaks] set("${key}") failed — value skipped:`, err);
       return false;
@@ -1554,7 +1651,8 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
         if (changed) notify(silent);
       });
     },
-    reset() {
+    reset(path?: string) {
+      if (path != null) return later(() => resetUnder(String(path)));
       if (phase === Phase.Live) spinReset(resetBtn);
       later(resetAll);
     },

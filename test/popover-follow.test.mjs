@@ -382,3 +382,26 @@ test("a pane that changes size while open is placed again: it stays on its row",
     delete window.ResizeObserver;
   }
 });
+
+test("a pane follows its row when the row moves with no scroll, and closes when the row is hidden", async () => {
+  const p = tweaks("Moved", { tint: "#00aa00" });
+  document.body.append(p.el);
+  await p.ready;
+  const root = p.el.querySelector(".twk-color"),
+    trigger = root.querySelector(".twk-trigger");
+  let r = rect(100);
+  trigger.getBoundingClientRect = () => r;
+  trigger.click();
+  await wait(60);
+  const pop = document.body.querySelector(".twk-color-pop.is-open");
+  assert.equal(pop.style.top, "138px");
+  r = rect(160, 80); // a folder above opened: the row moved down 60 and right 30, no scroll
+  await wait(60);
+  assert.equal(pop.style.top, "198px", "the pane came along");
+  assert.equal(pop.style.left, "80px");
+  r = rect(0, 0, 0, 0); // the row was hidden
+  await wait(60);
+  assert.ok(!root.classList.contains("is-open"), "a hidden row closes its pane");
+  await wait(230);
+  p.destroy();
+});

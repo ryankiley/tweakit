@@ -1,14 +1,12 @@
 // ── Monitor + FPS graph — live sparkline / readout. Lazy; registers both types.
 import { el, txt, clamp, blade, json, registerControl, words } from "../shared.js";
-import { accentColor } from "../heavy.js";
 import type { Meta } from "../schema.js";
 
-// Manual, not onLive: these blades idle through the built-but-not-mounted window, which onLive would read as gone.
-const watchReflow = (fn: () => void) => {
-  for (const t of ["resize", "twk-reflow"]) window.addEventListener(t, fn);
-  return () => {
-    for (const t of ["resize", "twk-reflow"]) window.removeEventListener(t, fn);
-  };
+const NS = "http://www.w3.org/2000/svg";
+const svgPart = (tag: string, cls: string) => {
+  const n = document.createElementNS(NS, tag);
+  n.setAttribute("class", cls);
+  return n;
 };
 
 // ── Monitor — a number as a sparkline or a readout, a string as a buffer of the last few values; read on an interval
@@ -30,7 +28,6 @@ function createMonitor(meta: Meta, perFrame = false) {
 
   let timer = 0,
     raf = 0,
-    unwatch = () => {},
     io: IntersectionObserver | undefined,
     wasConnected = false;
   // toFixed throws past 100; a missing value reads as a dash.
@@ -51,7 +48,6 @@ function createMonitor(meta: Meta, perFrame = false) {
     timer = 0;
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
-    unwatch();
     io?.disconnect();
   };
   // Never-mounted-yet idles the tick; only a mount-then-remove, or destroy(), stops it. The next frame is booked before
@@ -78,6 +74,7 @@ function createMonitor(meta: Meta, perFrame = false) {
 
   if (!graph && meta.rows) {
     val.remove();
+    wrap.classList.add("twk-monitor-log");
     // A negative or NaN rows spun the trim loop forever.
     const rows = Math.max(1, Math.floor(+meta.rows) || 1);
     const buf = el("pre", "twk-monitor-buffer");
@@ -99,32 +96,21 @@ function createMonitor(meta: Meta, perFrame = false) {
     return blade(wrap, stop);
   }
 
-  const canvas = document.createElement("canvas");
-  canvas.className = "twk-fps-canvas";
-  wrap.append(canvas);
-  const ctx = canvas.getContext("2d");
-  // No 2D context (a headless DOM, a blocked canvas) degrades to the text readout.
-  if (!ctx) {
-    poll(readout);
-    return blade(wrap, stop);
-  }
-  const N = 80,
-    samples: number[] = new Array(N).fill(NaN);
-  let idx = 0,
-    w = 0,
-    h = 0;
-  // The canvas at its CSS box × devicePixelRatio (2 at most), the context scaled back to CSS pixels.
-  const onResize = () => {
-    const r = canvas.getBoundingClientRect(),
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = (w = r.width) * dpr;
-    canvas.height = (h = r.height) * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  };
-  unwatch = watchReflow(onResize);
+  // The last N samples trace behind the label and the reading, across the whole row: an SVG stretched to it, so there's
+  // no size or pixel ratio to track. The line keeps to the middle 92% of the height, the area under it runs to the
+  // bottom edge, and a gap in the samples lifts the pen.
+  const N = 60,
+    samples: number[] = new Array(N).fill(NaN),
+    svg = svgPart("svg", "twk-monitor-graph"),
+    area = svgPart("path", "twk-monitor-area"),
+    line = svgPart("path", "twk-monitor-line");
+  svg.setAttribute("viewBox", `0 0 ${N - 1} 100`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+  svg.append(area, line);
+  wrap.prepend(svg);
+  let idx = 0;
   const draw = () => {
-    if (!w) onResize(); // measured 0 while detached: fit on the first live draw
-    if (!w) return;
     let lo = meta.min,
       hi = meta.max;
     if (lo == null || hi == null) {
@@ -148,21 +134,24 @@ function createMonitor(meta: Meta, perFrame = false) {
       if (hi == null) hi = mx + pad;
     }
     const span = hi - lo || 1;
-    ctx.clearRect(0, 0, w, h);
-    ctx.strokeStyle = accentColor(wrap);
-    ctx.lineWidth = 1.5;
-    ctx.lineJoin = "round";
-    ctx.beginPath();
     // NaN means no sample yet: the pen lifts rather than drawing a false zero.
-    let pen = false;
-    for (let k = 0; k < N; k++) {
-      const s = samples[(idx + k) % N];
-      if (Number.isNaN(s)) continue;
-      const x = (k / (N - 1)) * w,
-        y = h - clamp((s - lo) / span, 0, 1) * h;
-      pen ? ctx.lineTo(x, y) : (ctx.moveTo(x, y), (pen = true));
+    let d = "",
+      fill = "",
+      from = -1;
+    for (let k = 0; k <= N; k++) {
+      const s = k < N ? samples[(idx + k) % N] : NaN;
+      if (Number.isNaN(s)) {
+        if (from >= 0) fill += `L${k - 1} 100Z`;
+        from = -1;
+        continue;
+      }
+      const pt = `${k} ${+(96 - clamp((s - lo) / span, 0, 1) * 92).toFixed(2)}`;
+      d += (from < 0 ? "M" : "L") + pt;
+      fill += (from < 0 ? `M${k} 100L` : "L") + pt;
+      if (from < 0) from = k;
     }
-    ctx.stroke();
+    line.setAttribute("d", d);
+    area.setAttribute("d", fill);
   };
   // Drawn only while it can be seen: folded away, on a hidden tab page or scrolled off, it keeps sampling and paints
   // nothing. The readout follows the draw, so the draw's colour read doesn't force a second style pass a frame. A fold is

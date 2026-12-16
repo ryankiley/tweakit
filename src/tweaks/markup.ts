@@ -83,6 +83,7 @@ const DATA_VALUE: Partial<Record<SchemaObject["type"], (d: DOMStringMap, host: H
       min: num(d.min),
       max: num(d.max),
       step: num(d.step),
+      unit: d.unit,
     }),
     // "8px 16px", or data-top / -right / -bottom / -left
     sides: (d) => ({

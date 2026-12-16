@@ -664,7 +664,7 @@ test("an upload IndexedDB refuses after destroy() still saves inline", async () 
 
 // Values and presets are wrapped with a format version, so a change to what's stored (a color's precision, a gray's
 // hue) can tell old data from new. 0.5's bare object is no version: it reads as nothing.
-test("values and presets save as { v: 1, … }, and 0.5's bare object is ignored", async () => {
+test("values and presets save as { v: 1, … }, values with their defaults, and 0.5's bare object is ignored", async () => {
   localStorage.setItem("tw:t-v0", JSON.stringify({ x: 3 }));
   localStorage.setItem("tw:t-v0:presets", JSON.stringify({ old: { x: 5 } }));
   const p = tweaks("V", { x: [1, 0, 10, 1] }, { persist: "t-v0" });
@@ -674,7 +674,7 @@ test("values and presets save as { v: 1, … }, and 0.5's bare object is ignored
   p.set("x", 7);
   p.savePreset("new");
   await tick(250);
-  assert.deepEqual(JSON.parse(localStorage.getItem("tw:t-v0")), { v: 1, values: { x: 7 } });
+  assert.deepEqual(JSON.parse(localStorage.getItem("tw:t-v0")), { v: 1, values: { x: 7 }, defaults: { x: 1 } });
   assert.deepEqual(JSON.parse(localStorage.getItem("tw:t-v0:presets")), { v: 1, presets: { new: { x: 7 } } });
   p.destroy();
   const q = tweaks("V", { x: [1, 0, 10, 1] }, { persist: "t-v0" });

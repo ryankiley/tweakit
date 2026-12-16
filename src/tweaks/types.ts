@@ -145,7 +145,7 @@ export type SchemaObject =
   | { type: "radiogrid" | "segmented"; options: readonly Option[]; value?: string | number; cols?: number }
   | { type: "color"; value?: string }
   | { type: "text"; value?: string; rows?: number; placeholder?: string }
-  | { type: "interval"; value?: readonly [number, number]; min?: number; max?: number; step?: number }
+  | { type: "interval"; value?: readonly [number, number]; min?: number; max?: number; step?: number; unit?: string }
   | {
       type: "spring";
       mode?: "time" | "physics";
@@ -887,8 +887,10 @@ export interface Panel<P = any> {
    *  listeners + persists ONCE for the whole batch, where N separate `set()` calls would fire
    *  N times. Unknown / ambiguous / reserved keys warn and are skipped. */
   setMany(values: { readonly [K in PanelPath<P>]?: unknown }, options?: SetOptions): void;
-  /** Reset every control to its default (or run `opts.onReset`). */
-  reset(): void;
+  /** Reset every control to its default (or run `opts.onReset`). With a dotted `path` (`"card"`, `"tabs.layout"`,
+   *  `"card.size"`), only the folder, tab page or control there, as Alt+Backspace on a folder's header does; that one
+   *  never runs `opts.onReset`. */
+  reset(path?: string): void;
   /** Serialize the whole panel — every control value plus UI state (collapsed folders,
    *  active tabs) — to a plain JSON-safe object, independent of localStorage/presets. Hand
    *  it to your own storage: a file, a query string / share link, a server. `JSON.stringify`
@@ -932,7 +934,8 @@ export interface Panel<P = any> {
 /** A built control's handle (internal-ish, but used across modules). */
 export interface Control {
   el: HTMLElement;
-  set(value: unknown): void;
+  /** false: the control refused the value (not a number, not one of its options); it keeps the one it had. */
+  set(value: unknown): void | boolean;
   get(): unknown;
   /** Release any loop the control owns (the monitor's poll, the FPS graph's rAF). Only
    *  the live controls supply it; the panel calls it from `destroy()`. */
