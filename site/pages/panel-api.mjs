@@ -45,26 +45,26 @@ export const examples = [
     prose: `<p>The panel is just another consumer of its own state:
       <code>panel.set(key, value)</code> moves a control programmatically (listeners
       fire, the UI follows), and <code>panel.reset()</code> restores every default,
-      the same thing the toolbar's reset button does. Give it a dotted path,
+      the same thing the toolbar’s reset button does. Give it a dotted path,
       <code>panel.reset("card")</code>, and only that folder, tab page or control goes back;
-      Alt+Backspace on a folder's header does the same. <code>panel.randomize()</code> rolls
+      Alt+Backspace on a folder’s header does the same. <code>panel.randomize()</code> rolls
       every control that has a range or a choice to draw from (a slider, a list, a
       color), all of them in one change and one undo step; with a path,
-      <code>panel.randomize("card")</code>, that folder's alone. To move several at once, hand
+      <code>panel.randomize("card")</code>, that folder’s alone. To move several at once, hand
       <code>panel.setMany({ key: v, "folder.child": w })</code> a flat map: it applies the
-      whole batch and notifies once, not once per key (the shuffle below sets two; the panel's
+      whole batch and notifies once, not once per key (the shuffle below sets two; the panel’s
       own Randomize button is a <code>{ action }</code> that calls <code>panel.randomize()</code>). Pass
       <code>{ silent: true }</code> as the last argument to <code>set</code>,
       <code>setMany</code> or <code>fromJSON</code> to apply a value without calling your
       <code>on()</code> listeners, for mirroring a change the host already made so it
-      doesn't echo back; conditional controls, persistence and undo still follow it. Each
+      doesn’t echo back; conditional controls, persistence and undo still follow it. Each
       control resets on its own too: double-click its label, hold it on touch, or press
       ⌥+Backspace with focus inside it. A slider is the exception to the double-click: its
       label lies on its track and its readout types on a click, so it resets by a hold on
       the readout, by the keys, or from the toolbar.</p>
       <p>The reverse, <code>panel.changes()</code>, is a flat map of every value that has
       moved off its default, in the same shape (what you paste to bake tuned values into
-      source). ⇧-click the toolbar's copy button to copy that instead of the full snapshot
+      source). ⇧-click the toolbar’s copy button to copy that instead of the full snapshot
       (copying one row or folder has its own section below).
       <code>panel.setName(name)</code> retitles the panel live; the name it was built with
       stays its storage key, so saved values and
@@ -105,18 +105,18 @@ export const examples = [
   {
     id: "copy-paste",
     title: "Copy & paste",
-    prose: `<p>A row or folder copies on its own. Press in the space beside it, in the panel's
+    prose: `<p>A row or folder copies on its own. Press in the space beside it, in the panel’s
       side padding, to pick it (it fills), then press ⌘C (Ctrl on Windows and Linux); pick
       another and press ⌘V. A row copies its value and pastes one back; a folder copies its
       values object and pastes it into its own keys, so two folders with the same keys trade
       values. Try it below: pick Key by pressing beside its title, ⌘C, pick Fill, ⌘V, and
-      the second light takes the first's look.</p>
-      <p>A paste goes through <code>fromJSON</code>, so it's one undo step, saved and
+      the second light takes the first’s look.</p>
+      <p>A paste goes through <code>fromJSON</code>, so it’s one undo step, saved and
       announced like any load, and the band flashes as it lands. A value only lands where it
-      fits, the same type as the control holds (a color for a color, one of a list's
+      fits, the same type as the control holds (a color for a color, one of a list’s
       options); if nothing fits, the band flashes red and nothing changes. With nothing
       picked, the keys act on the row holding focus; Escape or a press elsewhere drops the
-      pick, and in a text field or over selected text the keys stay the browser's.</p>`,
+      pick, and in a text field or over selected text the keys stay the browser’s.</p>`,
     target: `<div class="cp-stage"><div class="cp-light"></div><div class="cp-light"></div></div>`,
     css: `
       .cp-stage { display: flex; align-items: center; justify-content: center; gap: 36px; min-height: 140px; }
@@ -218,7 +218,7 @@ export const examples = [
     title: "Undo & redo",
     prose: `<p>Pass <code>{ undo: true }</code> and the panel keeps a debounced history:
       ⌘Z / ⇧⌘Z (Ctrl on Windows and Linux) work while the panel is hovered or focused (so it never hijacks the
-      page's own undo), a continuous drag coalesces into one step, and
+      page’s own undo), a continuous drag coalesces into one step, and
       <code>panel.undo()</code> / <code>panel.redo()</code> drive it from outside.</p>`,
     target: `
       <div class="demo-remote">
@@ -253,9 +253,9 @@ export const examples = [
   {
     id: "presets",
     title: "Persistence & presets",
-    prose: `<p><code>{ persist: "key" }</code> saves values, and a floated panel's position,
+    prose: `<p><code>{ persist: "key" }</code> saves values, and a floated panel’s position,
       to localStorage (reload this page and the panel comes back as you left it; open it in a
-      second tab and each tab's values follow the other's saves) and unlocks
+      second tab and each tab’s values follow the other’s saves) and unlocks
       presets: a presets menu
       appears in the toolbar, and <code>savePreset</code> / <code>loadPreset</code> /
       <code>deletePreset</code> / <code>presets()</code> drive the same store from code.
@@ -263,7 +263,7 @@ export const examples = [
       with <code>persist: false</code> is left out of the saved session, so it opens on its
       schema value every load (a “playing” toggle that should start off). An uploaded
       image is too big for localStorage, so it goes to IndexedDB under the same key, and a
-      panel that persists one has it back by <code>panel.ready</code>; the other values don't wait for it.
+      panel that persists one has it back by <code>panel.ready</code>; the other values don’t wait for it.
       With no IndexedDB, an upload saves inline in localStorage when it fits.</p>`,
     target: `
       <div class="demo-remote">
@@ -313,15 +313,15 @@ export const examples = [
       classic debug overlay, inset <code>x</code> and <code>y</code> px from the top-left.
       A floating panel never runs off the window: it caps at the viewport
       with a gap of <code>y</code> at the far edge (8px once dragged) and scrolls, so a tall panel
-      reaches its last folder by scrolling. Its header stays pinned, and the open folder's header
+      reaches its last folder by scrolling. Its header stays pinned, and the open folder’s header
       pins under it until the next folder takes its place. A pinned panel ignores a position <code>persist</code> saved; a draggable one
       restores it. With the title focused, ⌥+arrow keys move the panel 10px at a time (⇧: 50px),
-      the keyboard's drag. A click anywhere on the header outside the toolbar folds the panel. A
+      the keyboard’s drag. A click anywhere on the header outside the toolbar folds the panel. A
       press becomes a drag only after a few pixels, and Escape mid-drag puts the panel back.</p>
       <p>An open editor pane or the presets menu drags by its edge, so you can move it
-      off what it covers. It keeps that spot until it closes. In a pane's field, Escape restores
+      off what it covers. It keeps that spot until it closes. In a pane’s field, Escape restores
       what you typed over and a second Escape closes the pane. Escapes the panel handles stop at
-      the document, so <code>window</code> listeners don't see them.</p>
+      the document, so <code>window</code> listeners don’t see them.</p>
       <p>The placement, z-index and shadow sit at plain <code>.twk-panel</code> specificity,
       so a class of your own loaded after the stylesheet overrides them: <code>top</code>,
       <code>right</code> and <code>left</code> for the inset, <code>--twk-float-gap</code>
@@ -366,7 +366,7 @@ export const examples = [
       <code>reflow()</code> after showing it, and read <code>get()</code> back in whatever
       notation the mode dropdown is set to: <code>hex</code> gives <code>#RRGGBB</code>; the
       wide-gamut modes give a CSS color like <code>oklch(…)</code>, which a native
-      <code>&lt;input type="color"&gt;</code> won't accept; feed that only hex. Both handles
+      <code>&lt;input type="color"&gt;</code> won’t accept; feed that only hex. Both handles
       exist synchronously; on the code-split build a lazy control fills its <code>el</code>
       in behind <code>ready</code>.</p>`,
     code: `
@@ -392,7 +392,7 @@ export const examples = [
         <tr><th>Option</th><th>Does</th></tr>
         <tr><td><code>theme</code></td><td>token overrides; see <a href="./theming.html">Theming</a></td></tr>
         <tr><td><code>persist</code></td><td>localStorage key (or <code>true</code> to key by panel name); enables presets</td></tr>
-        <tr><td><code>presets</code></td><td><code>false</code> keeps <code>persist</code>'s saving without the Presets menu</td></tr>
+        <tr><td><code>presets</code></td><td><code>false</code> keeps <code>persist</code>’s saving without the Presets menu</td></tr>
         <tr><td><code>floating</code></td><td>start floated: <code>true</code> or <code>{ x, y }</code></td></tr>
         <tr><td><code>draggable</code></td><td>header dragging, on by default; <code>false</code> pins</td></tr>
         <tr><td><code>toolbar</code></td><td><code>false</code> for a bare panel (no copy / reset / presets)</td></tr>
@@ -405,7 +405,7 @@ export const examples = [
   {
     id: "strings",
     title: "Its words",
-    prose: `<p>Every word a panel shows or says (its buttons and tooltips, its sub-editors' labels,
+    prose: `<p>Every word a panel shows or says (its buttons and tooltips, its sub-editors’ labels,
       what a screen reader hears after a copy or a paste) has a key in <code>strings</code>, with
       its English default in the <code>Strings</code> type. Pass the ones to change: to translate
       the panel, or to rename the chrome. A key with a <code>{placeholder}</code> takes a string
@@ -421,16 +421,16 @@ export const examples = [
   {
     id: "shadow",
     title: "Shielded from page CSS",
-    prose: `<p>A page's rules aimed through a wrapper (<code>#app button { padding: 20px }</code>,
-      a <code>.prose</code> container, CMS styles) reach a panel's own buttons, fields and labels.
+    prose: `<p>A page’s rules aimed through a wrapper (<code>#app button { padding: 20px }</code>,
+      a <code>.prose</code> container, CMS styles) reach a panel’s own buttons, fields and labels.
       <code>shadow: true</code> builds the panel in a shadow root instead, and its panes in a
       second root on <code>&lt;body&gt;</code>, where none of that applies. <code>panel.el</code> is
       then the host, a <code>&lt;twk-host&gt;</code>: append it as usual. The panel still inherits
-      what any element does (the host's font size, color, direction). Theme it with
+      what any element does (the host’s font size, color, direction). Theme it with
       <code>--twk-*</code> tokens on the host itself (<code>.twk-host { --twk-radius: 4px }</code>),
-      which its panes take too, or with <code>theme</code>; your own rules for the kit's classes
-      (<code>.twk-panel { … }</code>) come along as well. Its styles are the kit's rules from the
-      page's own <code>tweakit/css</code>; a page without it links <code>tweaks.css</code> from
+      which its panes take too, or with <code>theme</code>; your own rules for the kit’s classes
+      (<code>.twk-panel { … }</code>) come along as well. Its styles are the kit’s rules from the
+      page’s own <code>tweakit/css</code>; a page without it links <code>tweaks.css</code> from
       beside the module, or the stylesheet at <code>shadow: { href }</code>.
       <code>mountControl</code> and <code>createColorPicker</code> take <code>shadow</code> too.</p>`,
   },

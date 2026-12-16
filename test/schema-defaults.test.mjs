@@ -395,7 +395,7 @@ test("an unknown type warns, naming the near type and the real ones; with no fie
   assert.ok(
     msgs.some(
       (m) =>
-        m.includes('"typo": "slidr" isn\'t a control type — did you mean "slider"? It is skipped') &&
+        m.includes('"typo": "slidr" isn’t a control type — did you mean "slider"? It is skipped') &&
         m.includes("Types: button, buttongroup"),
     ),
   );
@@ -405,7 +405,7 @@ test("an unknown type warns, naming the near type and the real ones; with no fie
     .split(", ");
   for (const t of ["segmented", "checkbox", "cubicbezier", "tabs"]) assert.ok(types.includes(t), `the list names ${t}`);
   assert.ok(!types.includes("colorpicker") && !types.includes("folder"), "and not the picker body or a folder");
-  assert.ok(msgs.some((m) => m.includes('"font": "Inter" isn\'t a control type. It builds a folder')));
+  assert.ok(msgs.some((m) => m.includes('"font": "Inter" isn’t a control type. It builds a folder')));
   p.destroy();
 });
 
@@ -430,7 +430,7 @@ test("another library's type name is skipped with the type it means, and its val
     ["s", "select", "list"],
   ])
     assert.ok(
-      msgs.some((m) => m.includes(`"${k}": "${t}" isn't a control type — did you mean "${near}"? It is skipped`)),
+      msgs.some((m) => m.includes(`"${k}": "${t}" isn’t a control type — did you mean "${near}"? It is skipped`)),
       `${t} → ${near}`,
     );
   assert.equal(msgs.length, 4, "one warning each, and no swap");
@@ -470,11 +470,11 @@ test("the gradient type of old is skipped by its stops, with the type it means, 
   );
   for (const k of ["g", "h", "none"])
     assert.ok(
-      msgs.some((m) => m.includes(`"${k}": "gradient" isn't a control type — did you mean "color"? It is skipped`)),
+      msgs.some((m) => m.includes(`"${k}": "gradient" isn’t a control type — did you mean "color"? It is skipped`)),
       `${k} is skipped, and told where gradients went`,
     );
-  assert.ok(msgs.some((m) => m.includes('"ramp": "radial" isn\'t a control type. It builds a folder')));
-  assert.ok(msgs.some((m) => m.includes('"tour": "bus" isn\'t a control type. It builds a folder')));
+  assert.ok(msgs.some((m) => m.includes('"ramp": "radial" isn’t a control type. It builds a folder')));
+  assert.ok(msgs.some((m) => m.includes('"tour": "bus" isn’t a control type. It builds a folder')));
   assert.equal(msgs.length, 5, "one warning each");
   p.destroy();
 });
@@ -495,7 +495,7 @@ test("a type named like an Object method, folder or colorpicker is an unknown ty
   assert.deepEqual(p.params, { b: { type: "constructor", size: 12 }, c: { type: "folder", n: 1 }, ok: 1 });
   for (const t of ["toString", "constructor", "folder", "colorpicker"])
     assert.ok(
-      msgs.some((m) => m.includes(`"${t}" isn't a control type`)),
+      msgs.some((m) => m.includes(`"${t}" isn’t a control type`)),
       t,
     );
   p.destroy();
@@ -903,7 +903,7 @@ test("a point's value components are numbers: a numeric string parses, junk star
     assert.deepEqual(Object.keys(p.params.d), ["x"]);
     assert.equal(p.params.d.x, 0);
     assert.equal(warns.length, 3, warns.join("\n"));
-    assert.match(warns[0], /"a".*isn't a number.*\(x, y\)/);
+    assert.match(warns[0], /"a".*isn’t a number.*\(x, y\)/);
     assert.match(warns[1], /"b".*\(y\)/);
     p.destroy();
   } finally {

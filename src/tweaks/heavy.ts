@@ -698,14 +698,14 @@ const NOTICES: Record<string, (...a: any[]) => string | undefined> = {
   unknownType: (where: string, type: string, known: string[], then: "control" | "folder" | "markup") => {
     const names = [...new Set(known)].filter((t) => t !== "folder" && t !== "colorpicker").sort(),
       near = nearest(type, names);
-    return `${where}: "${type}" isn't a control type${near ? ` — did you mean "${near}"?` : "."} It ${THEN[then]}. Types: ${names.join(", ")}`;
+    return `${where}: "${type}" isn’t a control type${near ? ` — did you mean "${near}"?` : "."} It ${THEN[then]}. Types: ${names.join(", ")}`;
   },
   gradientText: (label: string) =>
-    `"${label}": its value isn't a CSS gradient this control reads; it opens on the default`,
+    `"${label}": its value isn’t a CSS gradient this control reads; it opens on the default`,
   clamp: (key, v, min, max, type) =>
     `set("${key}", ${JSON.stringify(v)}) clamped to ${min > -Infinity ? min : "−∞"}–${max < Infinity ? max : "∞"}; widen min/max${type === "slider" || type === "number" ? ", or set soft: true to allow it" : ""}`,
   sharedKey: (k) =>
-    `persist: another live panel already saves under "${k}", so each overwrites the other's values; give one its own persist key`,
+    `persist: another live panel already saves under "${k}", so each overwrites the other’s values; give one its own persist key`,
   // once per key and type: a host writing the same bad value every frame would flood the console
   refused: (key, v, type) =>
     once(
@@ -715,14 +715,14 @@ const NOTICES: Record<string, (...a: any[]) => string | undefined> = {
   newer: (k) =>
     once(
       `n ${k}`,
-      `persist: "${k}" holds data a newer tweakit saved; this version reads none of it and won't save over it`,
+      `persist: "${k}" holds data a newer tweakit saved; this version reads none of it and won’t save over it`,
     ),
   unsaved: (k) =>
-    once(`s ${k}`, `persist: storage refused to save "${k}" (full, off or denied); its values aren't saved`),
-  pointValue: (key, comps) => `"${key}": a point value that isn't a number starts at 0 (${comps})`,
+    once(`s ${k}`, `persist: storage refused to save "${k}" (full, off or denied); its values aren’t saved`),
+  pointValue: (key, comps) => `"${key}": a point value that isn’t a number starts at 0 (${comps})`,
   swap: (label, min, max) => `"${label}": min ${min} is above max ${max}, so they were swapped`,
   theme: (key) =>
-    `theme: "${key}" isn't a --twk-* token (${key.startsWith("--tw-") ? `renamed "--twk-${key.slice(5)}" in 0.7` : '"--twk-accent", say'}) — skipped`,
+    `theme: "${key}" isn’t a --twk-* token (${key.startsWith("--tw-") ? `renamed "--twk-${key.slice(5)}" in 0.7` : '"--twk-accent", say'}) — skipped`,
   ambiguousPath: (key, n) =>
     `set("${key}") is ambiguous — ${n} controls read as that path (a key holding "." beside a folder); rename one`,
   noPath: (key) => `set("${key}") — no control at that path`,
@@ -731,12 +731,12 @@ const NOTICES: Record<string, (...a: any[]) => string | undefined> = {
   ambiguousKey: (key, n, eg) =>
     `set("${key}") is ambiguous — ${n} controls share that key; use a dotted path (e.g. "${eg}")`,
   springDur: (key, v, shown) =>
-    `"${key}": a spring visualDuration of ${v} s is past the editor's 0.01–10 s, so it uses ${shown} s`,
+    `"${key}": a spring visualDuration of ${v} s is past the editor’s 0.01–10 s, so it uses ${shown} s`,
   springKept: (key, k, d, m) =>
     `"${key}": a spring of stiffness ${k}, damping ${d}, mass ${m} is past what the editor draws (0.01–10 s, bounce ±95%); the value keeps it as written, the editor shows the nearest`,
   noControl: (key, group) =>
     group
-      ? `set("${key}") ignored — it's a folder/tabs group; set its children instead`
+      ? `set("${key}") ignored — it’s a folder/tabs group; set its children instead`
       : `set("${key}") ignored — no control has that key`,
 };
 // What else comes through the notices' door, so the core carries none of it: the hint tip and panel.randomize().

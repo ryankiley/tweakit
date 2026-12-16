@@ -89,7 +89,7 @@ const styled = (root: ShadowRoot, href: string, done?: () => void) => {
   if (done) {
     link.addEventListener("load", done);
     link.addEventListener("error", () => {
-      console.warn(`[tweaks] shadow: the stylesheet at ${href} didn't load — the panel is unstyled`);
+      console.warn(`[tweaks] shadow: the stylesheet at ${href} didn’t load — the panel is unstyled`);
       done();
     });
   }

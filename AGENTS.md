@@ -1,6 +1,6 @@
 # Tweakit for coding agents
 
-Tweakit is a dependency-free, code-split, real-time parameter panel for the browser. Hand `tweaks(name, schema)` a plain object and it builds a live control for each value. This file ships inside the npm package, so `node_modules/tweakit/AGENTS.md` always matches the installed version; prefer it over anything you remember about tweakit. The same guide, stamped with its version, is at https://ryankiley.github.io/tweakit/AGENTS.md, and the docs as Markdown start at https://ryankiley.github.io/tweakit/llms.txt.
+Tweakit is a dependency-free, code-split, real-time parameter panel for the browser. Hand `tweaks(name, schema)` a plain object and it builds a live control for each value. This file ships inside the npm package, so `node_modules/tweakit/AGENTS.md` always matches the installed version; prefer it to what you remember of tweakit. The same guide, stamped with its version, is at https://ryankiley.github.io/tweakit/AGENTS.md, and the docs as Markdown start at https://ryankiley.github.io/tweakit/llms.txt.
 
 - Package `tweakit` on npm. Source: https://github.com/ryankiley/tweakit. Docs: https://ryankiley.github.io/tweakit/
 - Every option is documented in `node_modules/tweakit/dist/types/tweaks/types.d.ts`.
@@ -17,13 +17,13 @@ Tweakit supplies the controls and the live values; your code applies them.
 
 ## Workflow
 
-1. Look at the project first: its bundler (or none), its package manager, and the component to tune.
+1. Look at the project first: its bundler (or none), package manager and the component to tune.
 2. Install, then import one build and the stylesheet (below).
-3. Build one panel from the component's current values, with sensible ranges; four to eight controls is plenty. Put related ones in a folder, and add a button that replays an animation being tuned.
-4. Bind the live values to the component's styles or animation in `panel.on()`, and apply `panel.params` once after `panel.ready`.
+3. Build one panel from the component’s current values, with sensible ranges; four to eight controls is plenty. Put related ones in a folder, and add a button that replays an animation being tuned.
+4. Bind the live values to the component’s styles or animation in `panel.on()`, and apply `panel.params` once after `panel.ready`.
 5. Append `panel.el` somewhere visible. Gate the panel behind a development flag (below).
-6. Run the project's build or checks (see "Checks").
-7. When the person pastes values copied from the panel, change the schema's defaults in source (see "Copy and paste"). Leave the panel in place unless asked to remove it; to remove it, keep the tuned values as constants in the component, then delete the panel, its import and the stylesheet's.
+6. Run the project’s build or checks (see “Checks”).
+7. When the person pastes values copied from the panel, change the schema’s defaults in source (see “Copy and paste”). Leave the panel in place unless asked to remove it; to remove it, keep the tuned values as constants in the component, then delete the panel, its import and the stylesheet’s.
 
 ## Install and import
 
@@ -81,7 +81,7 @@ function Card() {
 }
 ```
 
-## Shorthands: what a value's shape builds
+## Shorthands: what a value’s shape builds
 
 | You write | Control | `params` value |
 | --- | --- | --- |
@@ -97,9 +97,9 @@ function Card() {
 | `{ x: 0, y: 10 }` | folder of controls | nested object |
 | `{ type: "…", … }` | that control, verbatim (next table) | per control |
 
-A missing step is 0.01 for a range up to 1, 0.1 up to 10, 1 up to 100, else 10, and finer when the default or a bound would fall between steps; a `number` or `point` fits its default. A default stays as written, off the grid too, until an edit moves it. Keys become labels, humanised (`fontSize` reads "Font Size"). `label` overrides on a `{ type }` form and on `{ action }`, not on the `{ options, value }` shorthand.
+A missing step is 0.01 for a range up to 1, 0.1 up to 10, 1 up to 100, else 10, and finer when the default or a bound would fall between steps; a `number` or `point` fits its default. A default stays as written, off the grid too, until an edit moves it. Keys become labels, humanised (`fontSize` reads “Font Size”). `label` overrides on a `{ type }` form and on `{ action }`, not on the `{ options, value }` shorthand.
 
-In TypeScript, a schema written inline types `params` from its shape: `blend: ["normal", "multiply"]` is `"normal" | "multiply"`, and a typo such as `params.raduis` is an error. A schema held in a variable widens list options to `string` and leaves a `{ type }` form's value `any`; write it `as const`, or `satisfies Schema` to keep the `{ type }` forms. A `type` that names no control (`{ type: "slidr" }`) is a compile error, in `mountControl()` too.
+In TypeScript, a schema written inline types `params` from its shape: `blend: ["normal", "multiply"]` is `"normal" | "multiply"`, and a typo such as `params.raduis` is an error. A schema held in a variable widens list options to `string` and leaves a `{ type }` form’s value `any`; write it `as const`, or `satisfies Schema` to keep the `{ type }` forms. A `type` that names no control (`{ type: "slidr" }`) is a compile error, in `mountControl()` too.
 
 ## Every control, as `{ type, … }`, and what it returns
 
@@ -114,14 +114,14 @@ Every `{ type }` form also takes `label`, `hint` (a tooltip), `render: (get) => 
 | `point` | `components: [{ key, label, value, min, max, step }]`, or `value: { x: 0, y: 10 }` alone, which names them; `pad, invertY`, and `linked` for a link that keeps their proportion | an object keyed by component, such as `{ x, y }` |
 | `checkbox` | `value` | boolean |
 | `text` | `value, rows, placeholder` | string |
-| `list` | `options, value` | the option's value |
-| `segmented` | `options, value, cols` | the option's value |
-| `radiogrid` | `options, value, cols` | the option's value |
-| `color` | `value`, a color or a CSS `linear-`, `radial-` or `conic-gradient(…)`; `mode`; `gradient: false` for one color only. Its picker switches between Solid and a gradient made from the color; there is no `gradient` type | a CSS string, ready for `background`: the color exactly as you wrote it until it's edited, then in the same notation, or the gradient, which `value.includes("gradient(")` tells apart |
+| `list` | `options, value` | the option’s value |
+| `segmented` | `options, value, cols` | the option’s value |
+| `radiogrid` | `options, value, cols` | the option’s value |
+| `color` | `value`, a color or a CSS `linear-`, `radial-` or `conic-gradient(…)`; `mode`; `gradient: false` for one color only. Its picker switches between Solid and a gradient made from the color; there is no `gradient` type | a CSS string, ready for `background`: the color exactly as you wrote it until it’s edited, then in the same notation, or the gradient, which `value.includes("gradient(")` tells apart |
 | `shadow` | `x, y, blur, spread, color, inset`, or `value` as a `box-shadow` string; `size`, the px width or `[w, h]` of what it shadows, scales the preview | `{ x, y, blur, spread, color, inset, css }`; `css` is ready for `box-shadow` |
-| `image` | `value`; `options` (URLs or `{ value, label }`) opens a gallery pane, with `cols` (1 to 6), `maxSize, upload`, and `clear: false` to keep a value chosen; a large upload is redrawn smaller (`fit`, `quality`: https://ryankiley.github.io/tweakit/color-and-gradient.md) | the chosen URL, the upload's data URL, or `""` |
-| `motion` | `mode: "easing"` with `curve` and `duration` (ms), or `mode: "spring"` with `stiffness, damping, mass` or `visualDuration, bounce` | `{ mode, …, duration, easing }`; `easing` is a `cubic-bezier(…)` or sampled `linear(…)` string for a CSS transition; a spring's `duration` is its settle time |
-| `spring` | `mode: "time"` or `"physics"`, `visualDuration, bounce, stiffness, damping, mass` | `{ stiffness, damping, mass }`, plus the time pair when tuned by feel; that pair resolves exactly as Motion's `{ visualDuration, bounce }` does, bounce −1 to 1 |
+| `image` | `value`; `options` (URLs or `{ value, label }`) opens a gallery pane, with `cols` (1 to 6), `maxSize, upload`, and `clear: false` to keep a value chosen; a large upload is redrawn smaller (`fit`, `quality`: https://ryankiley.github.io/tweakit/color-and-gradient.md) | the chosen URL, the upload’s data URL, or `""` |
+| `motion` | `mode: "easing"` with `curve` and `duration` (ms), or `mode: "spring"` with `stiffness, damping, mass` or `visualDuration, bounce` | `{ mode, …, duration, easing }`; `easing` is a `cubic-bezier(…)` or sampled `linear(…)` string for a CSS transition; a spring’s `duration` is its settle time |
+| `spring` | `mode: "time"` or `"physics"`, `visualDuration, bounce, stiffness, damping, mass` | `{ stiffness, damping, mass }`, plus the time pair when tuned by feel; that pair resolves exactly as Motion’s `{ visualDuration, bounce }` does, bounce −1 to 1 |
 | `cubicbezier` | `value: [x1, y1, x2, y2]` | `[x1, y1, x2, y2]`, x 0 to 1, y −1 to 2 |
 | `progress` | `value`, `duration` (ms a play takes), `loop` | number, 0 to 1; its button plays it, and `loop` wraps |
 | `plot` | `expr` or `fn`, `xMin, xMax, yMin, yMax, samples, editable` | the expression string, `""` when drawn from `fn` |
@@ -130,7 +130,7 @@ Every `{ type }` form also takes `label`, `hint` (a tooltip), `render: (get) => 
 | `button` | `action, label` | none |
 | `buttongroup` | `buttons: { Label: fn }` or `[{ label, action }]` | none |
 | `separator` | none | none |
-| `tabs` | `pages: { Title: schema }`, keyed by the tab's title | nested under each title's slug, lower-case with other characters as `-`: `pages: { Layout: { gap } }` reads as `params.tabs.layout.gap` |
+| `tabs` | `pages: { Title: schema }`, keyed by the tab’s title | nested under each title’s slug, lower-case with other characters as `-`: `pages: { Layout: { gap } }` reads as `params.tabs.layout.gap` |
 
 ## The less obvious forms, written out
 
@@ -165,15 +165,15 @@ panel.ready.then(() => apply(panel.params));
 `tweaks(name, schema, options?)` returns synchronously.
 
 - `panel.el`: append it. `panel.params`: live values only, nested like the schema, updated in place.
-- `panel.on((params, changedKey) => …)`: fires on every change; returns an unsubscribe function. `changedKey` is the control's dotted path, as `set()` and `changes()` name it (`size` at the top, `card.size` in a folder), or `undefined` when many changed at once (a reset, a restore, `setMany`).
+- `panel.on((params, changedKey) => …)`: fires on every change; returns an unsubscribe function. `changedKey` is the control’s dotted path, as `set()` and `changes()` name it (`size` at the top, `card.size` in a folder), or `undefined` when many changed at once (a reset, a restore, `setMany`).
 - `panel.ready`: resolves once lazy controls have built and, for a panel persisting an image control, its stored images are back; when they arrive, `on()` fires once more with no changed key.
 - `panel.set("folder.key", value)` and `panel.setMany({ "folder.key": v, other: w })`: write from code; dotted paths reach nested controls; a key no control has is refused with a console warning, and a number past a hard range clamps; `{ silent: true }` skips your listeners.
-- `panel.changes()`: the values that differ from their defaults, keyed by dotted path. `panel.reset(path?)` restores defaults, or a folder's; `panel.randomize(path?)` rolls each value within its range.
+- `panel.changes()`: the values that differ from their defaults, keyed by dotted path. `panel.reset(path?)` restores defaults, or a folder’s; `panel.randomize(path?)` rolls each value within its range.
 - `panel.toJSON()` and `panel.fromJSON(state)`: every value, nested, plus folder and tab UI state, JSON-safe; `JSON.stringify(panel)` uses it.
 - `panel.setTheme(theme)`, `panel.setName(name)`; `panel.undo()` and `panel.redo()` with `undo: true`; `savePreset`, `loadPreset`, `deletePreset` and `presets()` with `persist`.
 - `panel.destroy()`: removes it and releases every listener.
 
-Options, the third argument: `theme` (token overrides), `persist` (a localStorage key, or `true` to key by name; turns presets on; one key per live panel), `presets: false`, `floating: true` or `{ x, y }`, `draggable: false` to pin, `toolbar: false`, `undo: true`, `onReset`, `strings` (its words, by key), and `shadow: true` (a shadow root the page's own rules can't reach; `el` is its host, themed by `--twk-*` there).
+Options, the third argument: `theme` (token overrides), `persist` (a localStorage key, or `true` to key by name; turns presets on; one key per live panel), `presets: false`, `floating: true` or `{ x, y }`, `draggable: false` to pin, `toolbar: false`, `undo: true`, `onReset`, `strings` (its words, by key), and `shadow: true` (a shadow root the page’s own rules can’t reach; `el` is its host, themed by `--twk-*` there).
 
 Every panel drags by its header and lifts into a floating layer on the first drag; `floating` starts it there. Its placement is plain `.twk-panel` CSS, so a class of yours loaded after `tweakit/css` overrides it.
 
@@ -181,7 +181,7 @@ An Escape the panel handles (closing a pane, restoring a field, undoing a drag) 
 
 ## Copy and paste: how tuned values come back to you
 
-The panel's toolbar copy button puts JSON on the clipboard. A click copies the full values snapshot, nested like the schema. Shift-click copies only what changed, as a flat map keyed by dotted path, the shape `setMany()` takes:
+The panel’s toolbar copy button puts JSON on the clipboard. A click copies the full values snapshot, nested like the schema. Shift-click copies only what changed, as a flat map keyed by dotted path, the shape `setMany()` takes:
 
 ```json
 { "radius": 22, "shadow.blur": 28, "tint": "oklch(72% 0.14 290)" }
@@ -189,13 +189,13 @@ The panel's toolbar copy button puts JSON on the clipboard. A click copies the f
 
 The person pastes that JSON to you; then:
 
-1. Find the `tweaks(name, …)` call whose schema holds those keys. The panel's title is its name.
-2. For each key, change the default in the schema: the first element of a slider tuple, the bare value, or `value:` in a `{ type }` form. A key like `shadow.blur` is `blur` inside the `shadow` folder. A control whose value is an object (shadow, sides, motion, spring, point) comes back whole under its own key: copy its fields onto the `{ type }` form, less the derived `css`, a motion's `easing` and spring `duration`.
+1. Find the `tweaks(name, …)` call whose schema holds those keys. The panel’s title is its name.
+2. For each key, change the default in the schema: the first element of a slider tuple, the bare value, or `value:` in a `{ type }` form. A key like `shadow.blur` is `blur` inside the `shadow` folder. A control whose value is an object (shadow, sides, motion, spring, point) comes back whole under its own key: copy its fields onto the `{ type }` form, less the derived `css`, a motion’s `easing` and spring `duration`.
 3. Leave the panel code in place and run the build.
 
 ## Markup instead of a schema
 
-`enhance(root = document)` upgrades the `[data-twk]` elements under it in place: `<div data-twk="slider" data-label="Blur" data-value="12" data-max="40"></div>`, a control's options as `data-*` attributes, inside a `.twk-panel` shell or bare. Importing the kit binds nothing; `import "tweakit/auto"` runs `enhance()` once the page has parsed. Each host dispatches a bubbling `twk:change` event with `{ key, value }`. Details: https://ryankiley.github.io/tweakit/markup.md
+`enhance(root = document)` upgrades the `[data-twk]` elements under it in place: `<div data-twk="slider" data-label="Blur" data-value="12" data-max="40"></div>`, a control’s options as `data-*` attributes, inside a `.twk-panel` shell or bare. Importing the kit binds nothing; `import "tweakit/auto"` runs `enhance()` once the page has parsed. Each host dispatches a bubbling `twk:change` event with `{ key, value }`. Details: https://ryankiley.github.io/tweakit/markup.md
 
 ## One control without a panel
 

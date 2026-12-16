@@ -198,7 +198,7 @@ test("a stored or set color that can't be read keeps the default, and says so, e
     assert.equal(p.params.c, "#ff0000");
     p.set("c", "nope");
     assert.equal(p.params.c, "#ff0000");
-    assert.equal(warns.filter((w) => /isn't a color — kept #ff0000/.test(w)).length, 2, warns.join("\n"));
+    assert.equal(warns.filter((w) => /isn’t a color — kept #ff0000/.test(w)).length, 2, warns.join("\n"));
     p.destroy();
   } finally {
     console.warn = warn;
@@ -335,7 +335,7 @@ test("a gradient written for a color kept to one color isn't read, and says so",
     await p.ready;
   });
   assert.equal(said.length, 1, said.join("\n"));
-  assert.match(said[0], /"Ink": its value isn't a CSS gradient this control reads; it opens on the default/);
+  assert.match(said[0], /"Ink": its value isn’t a CSS gradient this control reads; it opens on the default/);
   assert.doesNotMatch(p.params.ink, /gradient/);
   assert.equal(p.params.plain, "#ff0000");
   p.destroy();
@@ -360,6 +360,6 @@ test("a schema still written for the gradient type is skipped and points at colo
   });
   assert.deepEqual({ ...p.params }, { tint: "#7c5cff" }, "no folder, and no stale key on params");
   assert.equal(said.length, 1, said.join("\n"));
-  assert.match(said[0], /"sky": "gradient" isn't a control type — did you mean "color"\? It is skipped/);
+  assert.match(said[0], /"sky": "gradient" isn’t a control type — did you mean "color"\? It is skipped/);
   p.destroy();
 });

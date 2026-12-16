@@ -187,7 +187,7 @@ test("a picked paste tells a screen reader what it did, and a pasted key can't w
   assert.equal(said(), "Nothing to paste");
   await clipKey(head, "v", new Error("denied"));
   await wait(130);
-  assert.equal(said(), "Couldn't read the clipboard");
+  assert.equal(said(), "Couldn’t read the clipboard");
   p.destroy();
 });
 

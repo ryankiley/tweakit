@@ -441,7 +441,7 @@ test("authored springs survive: physics a host wrote come back as written, and a
   });
   assert.equal(p.params.s.visualDuration, 10);
   assert.equal(past.length, 1);
-  assert.match(past[0], /"s": a spring visualDuration of 20 s is past the editor's 0\.01–10 s, so it uses 10 s/);
+  assert.match(past[0], /"s": a spring visualDuration of 20 s is past the editor’s 0\.01–10 s, so it uses 10 s/);
   p.destroy();
   // An edit in the editor tunes from what it shows, dropping the kept physics.
   p = await mount({ m: { type: "motion", stiffness: 15, damping: 3 } });

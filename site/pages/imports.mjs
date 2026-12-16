@@ -32,7 +32,7 @@ export const examples = [
       schema needs lazy modules builds all of its controls when <code>panel.ready</code>
       resolves (until then the shell is an empty frame); on the single-file build,
       <code>ready</code> resolves immediately. On either build, a panel that persists an image
-      control builds without its stored images and resolves <code>ready</code> once they're back. This page runs the split build; the stamp
+      control builds without its stored images and resolves <code>ready</code> once they’re back. This page runs the split build; the stamp
       shows how long the lazy path took (the docs preload the chunks, so this is the
       import, not a network round trip).</p>`,
     target: `<code class="im-stamp">…</code>`,
@@ -56,7 +56,7 @@ export const examples = [
   {
     title: "What loads when",
     prose: `<p>On the split build, these schema types trigger a dynamic import the first
-      time any panel (or <code>[data-twk]</code> host) uses them; once loaded, they're
+      time any panel (or <code>[data-twk]</code> host) uses them; once loaded, they’re
       synchronous for the rest of the session:</p>
       <ul>
         <li><strong>color engine</strong>: <code>color</code>, one color or a gradient, and <code>shadow</code> (which builds on it)</li>

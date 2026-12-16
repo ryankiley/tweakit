@@ -129,7 +129,7 @@ const bind = (
     const inlined = swapRef(readPresets(), ref, v);
     if (!inlined || writePresets(inlined)) return;
     writePresets(swapRef(readPresets(), ref, ""));
-    console.warn("[tweaks] persist: an image a preset holds didn't fit in storage — the preset keeps the rest");
+    console.warn("[tweaks] persist: an image a preset holds didn’t fit in storage — the preset keeps the rest");
   };
   return {
     /** The data URL this panel holds for `ref`, if it holds it. */

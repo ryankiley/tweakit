@@ -159,7 +159,7 @@ test("what isn't a gradient this reads is refused: the schema warns and opens on
       p.destroy();
     }
     assert.equal(warned.length, 3);
-    assert.match(warned[0], /isn't a CSS gradient/);
+    assert.match(warned[0], /isn’t a CSS gradient/);
     warned.length = 0;
     const p = tweaks("Set", { g: "linear-gradient(90deg, red, blue)" });
     const before = p.params.g;

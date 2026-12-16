@@ -136,7 +136,7 @@ export function pasteInto(text: string | null, apply: (text: string) => number |
   r.announce(
     !n
       ? text === null
-        ? tr("clipboardUnread", "Couldn't read the clipboard")
+        ? tr("clipboardUnread", "Couldn’t read the clipboard")
         : tr("nothingToPaste", "Nothing to paste")
       : tr("pasted", (v) => `${v.n} value${v.n === 1 ? "" : "s"} pasted`, { n }),
   );

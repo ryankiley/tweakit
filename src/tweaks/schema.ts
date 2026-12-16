@@ -290,7 +290,7 @@ function baseMetaFor(key: string, value: any, depth = 0): Meta | null {
     const need = REQUIRED[value.type];
     if (hasOwn(value, need) || hasOwn(value, "value")) {
       console.error(
-        `[tweaks] malformed "${value.type}" schema value for "${key}" — ${hasOwn(value, need) ? `its ${need} can't be used` : `it needs ${need}${value.type === "point" ? " or a { x, y } value" : ""}`}; control skipped`,
+        `[tweaks] malformed "${value.type}" schema value for "${key}" — ${hasOwn(value, need) ? `its ${need} can’t be used` : `it needs ${need}${value.type === "point" ? " or a { x, y } value" : ""}`}; control skipped`,
       );
       return null;
     }

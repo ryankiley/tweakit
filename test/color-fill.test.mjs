@@ -205,7 +205,7 @@ test("gradient: false given a gradient as its value opens on a color, and says s
     }
   });
   assert.equal(said.length, 1);
-  assert.match(said[0], /"Ink": its value isn't a CSS gradient/);
+  assert.match(said[0], /"Ink": its value isn’t a CSS gradient/);
 });
 
 test("a set() takes either: a color onto a gradient, a gradient onto a color", async () => {
@@ -377,7 +377,7 @@ test("the picker's own type is not one to write, in a schema or in markup", asyn
     p.destroy();
   });
   assert.equal(said.length, 2);
-  assert.match(said[0], /"colorpicker" isn't a control type/);
+  assert.match(said[0], /"colorpicker" isn’t a control type/);
   assert.doesNotMatch(said[0], /colorpicker,/, "nor is it listed among them");
   assert.match(said[1], /color/, "a gradient is a color now, and the warning says so");
 });

@@ -7,7 +7,7 @@ export const meta = {
 };
 
 export const intro = `
-<p>The kit's entire appearance runs on <code>--twk-*</code> custom properties; a theme is
+<p>The kit’s entire appearance runs on <code>--twk-*</code> custom properties; a theme is
 just a bag of overrides. Every key is optional: a partial theme moves only what it
 names, and everything else keeps the default monochrome look.</p>`;
 
@@ -21,7 +21,7 @@ export const examples = [
       <code>"dark"</code> on any ancestor: forcing beats the OS preference, and portaled
       popovers carry the scheme with them. Flip the segmented control and the panel
       themes itself, whatever your system is set to.</p>
-      <p>Each color token is a <code>light-dark()</code> pair picked by the panel's
+      <p>Each color token is a <code>light-dark()</code> pair picked by the panel’s
       <code>color-scheme</code>, which needs Chrome and Edge 123, Firefox 120 or Safari 17.5.</p>`,
     run: ({ tweaks, mount }) => {
       const panel = tweaks("Scheme", {
@@ -109,14 +109,14 @@ export const examples = [
         <tr><td><code>--twk-shadow-dropdown</code>, <code>--twk-shadow-panel</code>, <code>--twk-shadow-panel-lifted</code></td><td>popover, panel and floating elevations</td></tr>
         <tr><td><code>--twk-font-sans</code>, <code>--twk-font-mono</code></td><td>font stacks</td></tr>
         <tr><td><code>--twk-radius</code>, <code>--twk-row-height</code></td><td>corner radius and row height</td></tr>
-        <tr><td><code>--twk-width</code></td><td>the panel's width, 280px by default</td></tr>
+        <tr><td><code>--twk-width</code></td><td>the panel’s width, 280px by default</td></tr>
       </table>`,
   },
   {
     id: "raw",
     title: "Any token, or plain CSS",
     prose: `<p>Any <code>--twk-*</code> key passes straight through as a custom
-      property, the ones the table leaves out too; a key that isn't a token is skipped
+      property, the ones the table leaves out too; a key that isn’t a token is skipped
       with a console warning. And because the whole kit renders from these variables,
       plain page CSS works as well: set them on <code>.twk-panel</code>, scoped by any ancestor.
       A panel built with <code>shadow: true</code> takes them from its host instead: set them on

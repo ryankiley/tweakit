@@ -398,7 +398,7 @@ test("a stored color that isn't one falls back to the schema's, as a stale list 
   });
   localStorage.removeItem("tw:t-badcolor");
   assert.ok(
-    warned.some((w) => /isn't a color/.test(w)),
+    warned.some((w) => /isn’t a color/.test(w)),
     "and says so",
   );
 });

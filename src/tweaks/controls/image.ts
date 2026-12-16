@@ -364,7 +364,7 @@ function createImage(meta: Meta, onChange: OnChange): Control {
         (u) => {
           if (gen === at) commit(u);
         },
-        () => say(tr("unreadable", "Couldn't read the file")),
+        () => say(tr("unreadable", "Couldn’t read the file")),
       );
     });
   };

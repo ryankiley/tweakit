@@ -847,7 +847,7 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
     // remode() first: it clears raw
     set: (v: string, keep?: boolean) => {
       if (!isColor(v)) {
-        console.warn(`[tweaks] color: "${String(v).slice(0, 40)}" isn't a color — kept ${colorStr()}`);
+        console.warn(`[tweaks] color: "${String(v).slice(0, 40)}" isn’t a color — kept ${colorStr()}`);
         return;
       }
       const ae = activeIn(root) as HTMLElement;
