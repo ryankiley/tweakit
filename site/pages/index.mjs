@@ -62,7 +62,7 @@ export const examples = [
        * full-width row under both. While it is open the top spacer is pinned at its closed size
        * (--row-top, set by the page's script) and the pane's slot gives up its first-screen
        * height, so the schema opens right under its toggle and nothing above it moves. */
-      #ex-specimen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(256px, auto); /* the panel's default --twk-width, or a theme's wider one */
+      #ex-specimen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, auto); /* the panel's default --twk-width, or a theme's wider one */
                      grid-template-rows: var(--row-top, minmax(0, 1fr)) auto auto minmax(0, 1fr) auto; /* zero floor on the spacers, or they pad themselves from the pane */
                      column-gap: clamp(40px, 6vw, 80px); margin: 0; }
       #ex-specimen .ex-live { display: contents; }
@@ -107,9 +107,8 @@ export const examples = [
         .sp-stage .ex-tabs { margin-inline: auto; }
         .sp-stage .ex-tablist { justify-content: center; }
       }`,
-    run: ({ tweaks, gradientCss, mount, target }) => {
+    run: ({ tweaks, mount, target }) => {
       const text = target.querySelector(".sp-text"), word = text.textContent;
-      const when = (style) => (get) => get("style") === style;   // show a row for one fill style
       const start = Math.max(48, Math.round(target.clientWidth / 3.4)); // most of the column
       const pageColor = () => getComputedStyle(target).color;          // the page's text color, per theme
       text.style.fontSize = `${start}px`;                               // the CSS size below, pinned
@@ -119,12 +118,7 @@ export const examples = [
           weight: [300, 100, 900, 10],
           tracking: { type: "slider", value: -0.04, min: -0.1, max: 0.25, step: 0.005, unit: "em" },
         },
-        fill: {
-          style: { type: "segmented", options: ["solid", "gradient"], value: "solid" },
-          color: { type: "color", value: pageColor(), render: when("solid") },
-          gradient: { type: "gradient", stops: [["oklch(0.78 0.19 30)", 0], ["oklch(0.68 0.22 295)", 1]], render: when("gradient") },
-          angle: { type: "slider", value: 90, min: 0, max: 360, step: 1, unit: "°", render: when("gradient") },
-        },
+        fill: { type: "color", value: pageColor() },   // one color, or a gradient from its picker's switch
         effects: {
           shadow: { type: "shadow", y: 6, blur: 20, color: "rgb(0 0 0 / 0.14)" },
           ripple: { type: "motion", visualDuration: 0.6, bounce: 0.5 },   // edit it and the word ripples on it
@@ -136,7 +130,7 @@ export const examples = [
       mount.append(panel.el);
 
       const apply = ({ text: { size, weight, tracking }, fill: f, effects: { shadow } }) => {
-        const s = text.style, gradient = f.style === "gradient";
+        const s = text.style, gradient = f.includes("gradient(");
         s.fontSize = `${size}px`;
         s.fontWeight = weight;
         s.letterSpacing = `${tracking}em`;
@@ -145,9 +139,9 @@ export const examples = [
         for (let i = 0, w; i < 4 && (w = widths([word])[0]) > text.clientWidth; i++) {
           s.fontSize = `${parseFloat(s.fontSize) * text.clientWidth / w}px`;
         }
-        fill = gradient && f.gradient ? gradientCss(f.gradient, f.angle) : "none";
+        fill = gradient ? f : "none";
         lay();                                             // letters mid-run take the new size and fill in flight
-        s.color = gradient ? "transparent" : fromPage.has(f.color) ? "" : f.color; // a color from the page follows its theme
+        s.color = gradient ? "transparent" : fromPage.has(f) ? "" : f; // a color from the page follows its theme
         // drop-shadow, not text-shadow: a text-shadow paints over the clipped gradient
         s.filter = shadow && !shadow.inset && (shadow.x || shadow.y || shadow.blur)   // a drop-shadow can't be inset
           ? `drop-shadow(${shadow.x}px ${shadow.y}px ${shadow.blur / 2}px ${shadow.color})`
@@ -240,16 +234,16 @@ export const examples = [
       };
       const fromPage = new Set();                                     // the page colors the panel has held
       panel.ready.then(() => {                                        // the values exist from here
-        fromPage.add(panel.params.fill.color);
+        fromPage.add(panel.params.fill);
         apply(panel.params); center(); ripple();
         setTimeout(center, 400);                                     // again once the folders finish opening
         window.addEventListener("resize", () => { apply(panel.params); center(); });
         // the device theme flips: a color still taken from the page moves to the new one;
         // a color you picked stays
         matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-          if (!fromPage.has(panel.params.fill.color)) return;
-          panel.set("fill.color", pageColor());
-          fromPage.add(panel.params.fill.color);
+          if (!fromPage.has(panel.params.fill)) return;
+          panel.set("fill", pageColor());
+          fromPage.add(panel.params.fill);
           apply(panel.params);
         });
       });

@@ -261,19 +261,17 @@ test("a markup bound that isn't a number counts as absent", async () => {
   }
 });
 
-test("a default gradient blends in oklch, the space new stops are interpolated in", () => {
+test("a gradient names the space it blends in: the one written, else its stops' notation's", async () => {
   const p = tweaks("G", {
-    g: { type: "gradient" },
-    h: {
-      type: "gradient",
-      value: [
-        ["#000", 0],
-        ["#fff", 1],
-      ],
-    },
+    g: "linear-gradient(90deg, #000, #fff)",
+    h: "linear-gradient(in oklch 90deg, #000, #fff)",
+    k: "linear-gradient(90deg, oklch(0.5 0.1 20), oklch(0.8 0.1 200))",
   });
-  assert.equal(p.params.g.interpolation, "oklch");
-  assert.equal(p.params.h.interpolation, "oklch");
+  await p.ready;
+  assert.match(p.params.g, /^linear-gradient\(in srgb 90deg, /);
+  assert.match(p.params.h, /^linear-gradient\(in oklch 90deg, /);
+  assert.match(p.params.k, /^linear-gradient\(in oklab 90deg, /);
+  p.destroy();
 });
 
 test("a step the range can't count in falls back to a sane grid", () => {
@@ -926,7 +924,7 @@ test("markup builds segmented as a schema does, leaves a tabs host untouched, an
   }
 });
 
-// The markup page's list of the types markup understands left out gradient and monitor, which bind like the rest.
+// The markup page's list of the types markup understands left out monitor, which binds like the rest.
 test("the markup page names every control type markup binds, and every one it names binds", async () => {
   const { enhance } = await loadSingle();
   const { examples } = await import("../site/pages/markup.mjs");

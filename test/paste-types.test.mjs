@@ -20,18 +20,9 @@ const all = (b) => ({
   text: b ? "bye" : "hello",
   multiline: { type: "text", value: b ? "x\ny" : "one\ntwo", rows: 3 },
   color: b ? "#00ff00" : "#7c5cff",
-  gradient: {
-    type: "gradient",
-    value: b
-      ? [
-          ["#ff0000", 0],
-          ["#0000ff", 1],
-        ]
-      : [
-          ["#000000", 0],
-          ["#ffffff", 1],
-        ],
-  },
+  // a color holding a gradient, and one kept to one color
+  gradient: b ? "linear-gradient(90deg, #ff0000, #0000ff)" : "radial-gradient(at 30% 70%, #000000, #ffffff)",
+  ink: { type: "color", value: b ? "#222222" : "#eeeeee", gradient: false },
   image: { type: "image", value: b ? "https://example.test/b.png" : "https://example.test/a.png" },
   pad: {
     type: "point",
@@ -143,17 +134,22 @@ test("a value pasted onto a row of another type is refused and moves nothing", a
     }
   }
   // A value crosses only to a row holding the same kind of value (a number to a number, a string to a free string, an
-  // object carrying every key the target holds); never into a color or gradient, nor onto a row with fixed options from
-  // anything but another option.
+  // object carrying every key the target holds); into a color only from a color, and a gradient never into one kept to
+  // one color; nor onto a row with fixed options from anything but another option.
   const kind = (v) => (Array.isArray(v) ? "array" : typeof v),
-    COLORED = new Set(["color", "gradient"]),
+    COLORED = new Set(["color", "gradient", "ink"]),
     OPTIONED = new Set(["segmented", "radiogrid", "list"]);
   const unexpected = landed
     .map((l) => l.split(" → "))
     .filter(
       ([f, t]) =>
-        kind(p.params.A[f]) !== kind(p.params.B[t]) || COLORED.has(t) || (OPTIONED.has(t) && !OPTIONED.has(f)),
+        kind(p.params.A[f]) !== kind(p.params.B[t]) ||
+        (COLORED.has(t) && !COLORED.has(f)) ||
+        (t === "ink" && f === "gradient") ||
+        (OPTIONED.has(t) && !OPTIONED.has(f)),
     );
+  for (const pair of ["color → gradient", "gradient → color", "color → ink", "ink → gradient"])
+    assert.ok(landed.includes(pair), `${pair}: one color control's value fits another's`);
   assert.deepEqual(
     unexpected,
     [],

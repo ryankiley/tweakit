@@ -8,8 +8,8 @@ export const meta = {
 
 export const intro = `
 <p>Four ways to edit a number, or two, or four of them at once. Sliders are built in;
-<code>number</code>, <code>interval</code> and <code>point</code> load on first use on the
-code-split build.</p>`;
+<code>number</code>, <code>interval</code> and <code>point</code> load on
+first use on the code-split build.</p>`;
 
 export const examples = [
   {
@@ -194,7 +194,10 @@ export const examples = [
       draggable 2D pad for the first two (on by default; <code>pad: false</code> opts
       out). The value is a plain map of component keys. Add a third component for 3D, a
       fourth for 4D; the pad stays 2D, the fields stack. The pad points +Y up;
-      <code>invertY: true</code> flips it for screen-space coordinates.</p>`,
+      <code>invertY: true</code> flips it for screen-space coordinates.</p>
+      <p><code>linked</code> puts a link beside the fields. While it's closed the components keep
+      their proportion, as a width and a height do: edit one and the rest follow, and the pad
+      runs along that one line. Open it to set a new proportion, close it to keep that one.</p>`,
     target: `<div class="num-field"><div class="num-dot"></div></div>`,
     css: `
       .num-field { position: relative; width: 220px; height: 220px; border-radius: 16px;
@@ -203,7 +206,7 @@ export const examples = [
                                      linear-gradient(90deg, var(--demo-grid) 1px, transparent 1px);
                    background-size: 22px 22px; }
       .num-dot { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px;
-                 border-radius: 50%; background: #7C5CFF; box-shadow: 0 0 24px #7C5CFF; }`,
+                 border-radius: 9px; background: #7C5CFF; box-shadow: 0 0 24px #7C5CFF; }`,
     run: ({ tweaks, mount, target }) => {
       const dot = target.querySelector(".num-dot");
       const panel = tweaks("Point", {
@@ -211,12 +214,19 @@ export const examples = [
           { key: "x", label: "X", value: 0, min: -1, max: 1, step: 0.01 },
           { key: "y", label: "Y", value: 0, min: -1, max: 1, step: 0.01 },
         ] },
+        size: { type: "point", linked: true, pad: false, components: [
+          { key: "w", label: "W", value: 36, min: 6, max: 120, step: 1 },
+          { key: "h", label: "H", value: 18, min: 6, max: 120, step: 1 },
+        ] },
       });
       mount.append(panel.el);
 
       const apply = (p) => {
         dot.style.left = `${50 + p.offset.x * 45}%`;
         dot.style.top = `${50 + p.offset.y * 45}%`;
+        dot.style.width = `${p.size.w}px`;
+        dot.style.height = `${p.size.h}px`;
+        dot.style.margin = `${-p.size.h / 2}px ${-p.size.w / 2}px`;
       };
       panel.on(apply);
       panel.ready.then(() => apply(panel.params)); // point loads lazily

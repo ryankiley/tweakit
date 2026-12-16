@@ -35,7 +35,7 @@
   --twk-dropdown-bg: light-dark(#f6f6f6, #292929);
   --twk-radius: 8px;
   --twk-row-height: 32px;
-  --twk-width: 256px; /* the panel's width (theme `width`) */
+  --twk-width: 280px; /* the panel's width (theme `width`): its rows, at 260px, are wider than a pane's least width, so a pane fits its row */
   /* A shadow isn't a color, so light-dark() goes on each layer's color. */
   --twk-shadow-dropdown: 0 12px 32px -8px light-dark(rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.6));
   /* Elevation — on dark a 1px rim-light, since a black shadow alone can't separate the
@@ -168,7 +168,7 @@
   border-bottom: 1px solid var(--twk-border); /* a surface film would read white on a light panel */
 }
 .twk-title {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   line-height: 17px; /* not normal: a toolbar-less header is 37px whatever the font (44 with the toolbar's 24px buttons) */
   color: var(--twk-text-root);
@@ -178,18 +178,18 @@
   display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0;
   background: none; border: none; padding: 0; margin: 0; cursor: pointer; color: inherit; font: inherit; text-align: left;
 }
-.twk-chevron { width: 15px; height: 15px; flex-shrink: 0; color: var(--twk-text-section); transition: transform 0.2s var(--twk-ease-out), color 0.15s; }
+.twk-chevron { width: 16px; height: 16px; flex-shrink: 0; color: var(--twk-text-section); transition: transform 0.2s var(--twk-ease-out), color 0.15s; }
 .twk-panel.is-collapsed .twk-chevron { transform: rotate(-90deg); }
 .twk-toolbar { display: flex; align-items: center; gap: 4px; }
 /* Hint marker. pointer-events:auto overrides the slider label's pointer-events:none. */
-.twk-hint { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; margin-left: 4px; padding: 0; vertical-align: -2px; flex: none; background: none; border: none; color: var(--twk-text-tertiary); cursor: help; pointer-events: auto; transition: color 0.15s, transform 0.18s var(--twk-ease-spring); }
+.twk-hint { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-left: 4px; padding: 0; vertical-align: -3px; flex: none; background: none; border: none; color: var(--twk-text-tertiary); cursor: help; pointer-events: auto; transition: color 0.15s, transform 0.18s var(--twk-ease-spring); }
 .twk-hint:focus-visible { color: var(--twk-text-secondary); transform: scale(1.2); }
 @media (hover: hover) and (pointer: fine) {
   .twk-hint:hover { color: var(--twk-text-secondary); transform: scale(1.2); }
 }
 .twk-hint:focus-visible { outline: 2px solid var(--twk-accent, var(--twk-text-focus)); outline-offset: 1px; border-radius: 999px; }
-.twk-hint svg { width: 13px; height: 13px; display: block; }
-.twk-tip { position: fixed; z-index: 100000; max-width: 220px; padding: 8px 12px; font-size: 12px; line-height: 1.4; color: var(--twk-text-primary); background: var(--twk-dropdown-bg); border: 1px solid var(--twk-border); border-radius: 8px; box-shadow: var(--twk-shadow-dropdown); pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity 0.12s, transform 0.12s; overflow-wrap: anywhere; }
+.twk-hint svg { width: 16px; height: 16px; display: block; }
+.twk-tip { position: fixed; z-index: 100000; max-width: 220px; padding: 8px 12px; font-size: 13px; line-height: 1.4; color: var(--twk-text-primary); background: var(--twk-dropdown-bg); border: 1px solid var(--twk-border); border-radius: 8px; box-shadow: var(--twk-shadow-dropdown); pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity 0.12s, transform 0.12s; overflow-wrap: anywhere; }
 /* A pointer passing over a marker shows nothing: the tip waits a beat. Moving on to the next marker within the hide's
  * grace keeps it open, so that one is instant. */
 .twk-tip.is-open { opacity: 1; transform: none; transition-delay: 0.25s; }
@@ -221,20 +221,20 @@
   transition: background 0.15s, color 0.15s, transform 0.24s var(--twk-ease-pop);
 }
 @media (hover: hover) and (pointer: fine) {
-  .twk-toolbar-btn:hover { background: var(--twk-surface-hover); color: var(--twk-text-primary); }
+  .twk-toolbar-btn:where(:not([aria-disabled="true"])):hover { background: var(--twk-surface-hover); color: var(--twk-text-primary); }
 }
 .twk-toolbar-btn:disabled { cursor: default; } /* the lazy window is "not yet", not "never" */
-/* Reset with nothing to reset: dimmed, no hover lift, no press dip. */
-.twk-toolbar > .twk-toolbar-btn[aria-disabled="true"] { cursor: default; opacity: 0.45; background: var(--twk-surface); color: var(--twk-text-label); transform: none; }
+/* Reset with nothing to reset: dimmed, and the hover lift, the press dip and the icon's wind all pass it by. */
+.twk-toolbar-btn[aria-disabled="true"] { cursor: default; opacity: 0.45; }
 /* The press dip shrinks the box, so a cursor near the edge would lose :hover mid-press;
  * ::after keeps the resting footprint hot ((24+4)·0.88 ≈ 24.6 ≥ 24). */
 .twk-toolbar-btn::after { content: ""; position: absolute; inset: -2px; }
-.twk-toolbar-btn:active { transform: scale(var(--twk-press-icon)); transition: transform 0.08s ease-out; }
-.twk-toolbar-btn svg { width: 14px; height: 14px; display: block; }
+.twk-toolbar-btn:where(:not([aria-disabled="true"])):active { transform: scale(var(--twk-press-icon)); transition: transform 0.08s ease-out; }
+.twk-toolbar-btn svg { width: 16px; height: 16px; display: block; }
 /* Copy ⇄ check cross-fade. Safari: will-change and a resting blur(0), never none —
  * WebKit demotes the layer when a transform/filter animation ends and re-snaps the
  * raster to device pixels, which read as a ~1px icon shift. */
-.twk-toolbar-btn__icons { position: relative; display: block; width: 14px; height: 14px; }
+.twk-toolbar-btn__icons { position: relative; display: block; width: 16px; height: 16px; }
 .twk-toolbar-btn__icons svg { position: absolute; inset: 0; will-change: transform, filter; filter: blur(0); transition: opacity 0.2s var(--twk-ease-out), transform 0.25s var(--twk-ease-spring), filter 0.2s var(--twk-ease-out); }
 .twk-toolbar-btn__check { opacity: 0; transform: scale(0.25); filter: blur(2px); color: var(--twk-success); }
 .twk-toolbar-btn--swap.is-copied .twk-toolbar-btn__copy { opacity: 0; transform: scale(0.25); filter: blur(2px); }
@@ -243,18 +243,9 @@
  * transition, not keyframes, so a second click mid-spin retargets from the current angle. */
 .twk-toolbar-btn--reset svg { --twk-spin: 0deg; --twk-wind: 0deg; will-change: transform; transform: rotate(calc(var(--twk-spin) + var(--twk-wind))); transition: transform 0.34s cubic-bezier(0.34, 1.55, 0.5, 1); }
 @media (hover: hover) and (pointer: fine) {
-  .twk-toolbar-btn--reset:not(:disabled):hover svg { --twk-wind: 22deg; }
+  .twk-toolbar-btn--reset:not(:disabled, [aria-disabled="true"]):hover svg { --twk-wind: 22deg; }
 }
 .twk-toolbar-btn--reset.is-spinning svg { transition-duration: 0.5s; transition-timing-function: var(--twk-ease-inout); }
-/* Icon parts move on hover (icons.ts): the button sets the distances, the parts read them. */
-.twk-copy-back { transform: translate(calc(-1 * var(--twk-fan, 0px)), calc(-1 * var(--twk-fan, 0px))); }
-.twk-copy-front { transform: translate(var(--twk-fan, 0px), var(--twk-fan, 0px)); }
-.twk-layer-top { transform: translateY(calc(-1 * var(--twk-lift, 0px))); }
-.twk-copy-back, .twk-copy-front, .twk-layer-top { transition: transform 0.3s var(--twk-ease-pop); }
-@media (hover: hover) and (pointer: fine) {
-  .twk-toolbar-btn:not(:disabled):hover { --twk-fan: 1px; --twk-lift: 1.75px; } /* a disabled button (the lazy window) holds still */
-}
-.twk-toolbar-btn[aria-expanded="true"] { --twk-lift: 1.75px; }
 
 /* Focus rings. Inset inside the controls stack, which clips for the collapse; outset
  * on the chips and handles. :focus-visible matches a clicked text field too, so
@@ -264,18 +255,19 @@
 .twk-slider:focus-visible, .twk-pad:focus-visible, .twk-motion-stage:focus-visible, .twk-sides-link:focus-visible, .twk-radiogrid-btn:focus-visible, .twk-buttongroup-btn:focus-visible, .twk-tabs-tab:focus-visible,
 .twk-image-clear:focus-visible,
 .twk-text:focus-visible:not(.twk-focus-quiet), .twk-num:focus-visible:not(.twk-focus-quiet),
-.twk-color-chan-input:focus-visible:not(.twk-focus-quiet), .twk-color-mode:focus-visible,
+.twk-color-chan-input:focus-visible:not(.twk-focus-quiet), .twk-color-text:focus-visible:not(.twk-focus-quiet), .twk-color-mode:focus-visible,
 .twk-presets-load:focus-visible, .twk-presets-savebtn:focus-visible, .twk-presets-del:focus-visible, .twk-presets-input:focus-visible:not(.twk-focus-quiet) {
   outline: 2px solid var(--twk-accent, var(--twk-text-focus)); outline-offset: -2px;
 }
 .twk-toolbar-btn:focus-visible { outline: 2px solid var(--twk-accent, var(--twk-text-focus)); outline-offset: 1px; }
-.twk-gradient-stop:focus-visible, .twk-gradient-add:focus-visible, .twk-bezier-handle:focus-visible { outline: 2px solid var(--twk-accent, var(--twk-text-focus)); outline-offset: 2px; }
+.twk-gradient-stop:focus-visible, .twk-gradient-tool:focus-visible, .twk-bezier-handle:focus-visible { outline: 2px solid var(--twk-accent, var(--twk-text-focus)); outline-offset: 2px; }
 
 /* ── Controls stack ── */
 .twk-controls { display: flex; flex-direction: column; gap: 6px; }
 /* A flex item's floor is its min-content width; one nowrap child would widen every row. */
 .twk-controls > * { min-width: 0; }
 .twk-cond-hidden { display: none !important; }
+:is(.twk-panel, .twk-portal) [hidden] { display: none !important; } /* a part's own display (a field's flex) would beat the hidden attribute */
 .is-disabled { opacity: 0.4; cursor: not-allowed; }
 .is-disabled * { pointer-events: none; } /* the row stays a target for the not-allowed cursor */
 /* Reset target (double-click). touch-action: manipulation drops double-tap-to-zoom. */
@@ -309,6 +301,9 @@
   transform: translateX(-50%); background: var(--twk-text-tertiary); opacity: 0; transition: opacity 0.2s;
 }
 .twk-slider.is-moved .twk-slider-default { opacity: 0.8; }
+/* The handle rides 9px inside the fill's edge, so just past the default it stands on the tick: the tick gives way
+ * while the handle shows. */
+.twk-slider.is-over:is(.is-hover, .is-active, :focus-within) .twk-slider-default { opacity: 0; }
 .twk-slider.is-active .twk-slider-value { color: var(--twk-text-focus); }
 .twk-slider-fill {
   position: absolute; top: 0; bottom: 0; left: 0; width: 0;
@@ -328,7 +323,7 @@
   .twk-slider:hover .twk-slider-handle { opacity: 0.5; transform: translateY(-50%) scaleX(1); }
 }
 .twk-slider.is-active .twk-slider-handle { opacity: 0.9; transform: translateY(-50%) scaleX(1); }
-.twk-interval.is-band { cursor: grabbing; } /* the band between the ends, dragged whole */
+.twk-interval { cursor: ew-resize; } /* over it and while dragging an end, or the band between them whole: the two-way arrow, for the way it moves */
 /* Interval handles are focusable; the single slider's are decorative. */
 .twk-slider-handle:focus-visible { opacity: 0.9; transform: translateY(-50%) scaleX(1); outline: 2px solid var(--twk-accent, var(--twk-text-focus)); outline-offset: 2px; }
 /* The dodge: the handle yields under the label or value text. */
@@ -342,13 +337,13 @@
 .twk-slider-label {
   position: absolute; left: 12px; top: 50%; transform: translateY(-50%); /* 12px = the row's left padding */
   max-width: calc(100% - 64px);
-  font-size: 12px; font-weight: 500; color: var(--twk-text-label); transition: color 0.15s;
+  font-size: 13px; font-weight: 500; color: var(--twk-text-label); transition: color 0.15s;
   pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .twk-interval .twk-slider-label { max-width: calc(100% - 112px); } /* the control tightens this inline on render */
 .twk-slider-value {
   position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-  font-size: 12px; font-weight: 500;
+  font-size: 13px; font-weight: 500;
   color: var(--twk-text-label); pointer-events: auto;
   transition: color 0.15s;
 }
@@ -370,7 +365,7 @@
 .twk-slider-input {
   position: absolute; right: 0; top: 0; height: calc(100% - 8px); box-sizing: content-box;
   max-width: 60%; /* the editor sizes its width: the readout's, or its text's once that's longer */
-  font-size: 12px; font-weight: 500; font-family: var(--twk-font-sans);
+  font-size: 13px; font-weight: 500; font-family: var(--twk-font-sans);
   color: var(--twk-text-label); background: color-mix(in srgb, var(--twk-surface-active) 60%, transparent) padding-box;
   border: 4px solid transparent; border-radius: calc(var(--twk-radius) + 2px); /* the pill's radius, outside the border */
   padding: 0 6px; outline: none; text-align: right;
@@ -384,7 +379,7 @@
   background: var(--twk-surface); border-radius: var(--twk-radius);
 }
 .twk-row-label {
-  font-size: 12px; font-weight: 500; line-height: 17px; color: var(--twk-text-label); transition: color 0.15s;
+  font-size: 13px; font-weight: 500; line-height: 17px; color: var(--twk-text-label); transition: color 0.15s;
   min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 /* Every row lights its label on hover, never its value. */
@@ -409,7 +404,7 @@
 .twk-seg.is-ready .twk-seg-pill { transition: left 0.24s var(--twk-ease-out), width 0.24s var(--twk-ease-out); }
 .twk-seg-btn {
   position: relative; z-index: 1; flex: 0 0 auto; min-width: 40px; padding: 6px 8px; text-align: center;
-  font: inherit; font-size: 12px; line-height: 14px; font-weight: 500; /* 14px, not normal: the same height whatever the font */
+  font: inherit; font-size: 13px; line-height: 14px; font-weight: 500; /* 14px, not normal: the same height whatever the font */
   background: transparent; border: none; cursor: pointer;
   color: var(--twk-text-label); transition: color 0.15s, transform 0.24s var(--twk-ease-pop);
 }
@@ -431,7 +426,7 @@
 }
 .twk-radiogrid-label {
   flex: 1 1 5ch; min-width: 5ch; line-height: 24px; /* a cell's height: its text lands 9px down */
-  font-size: 12px; font-weight: 500; color: var(--twk-text-label); transition: color 0.15s;
+  font-size: 13px; font-weight: 500; color: var(--twk-text-label); transition: color 0.15s;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 /* One row of choices: each cell hugs its word like the Off/On toggle's segments, and a tight row
@@ -448,7 +443,7 @@
 .twk-radiogrid:has(> .twk-radiogrid-label:empty) { padding-left: 4px; }
 .twk-radiogrid:has(> .twk-radiogrid-label:empty) .twk-radiogrid-grid { flex: 1 1 0; max-width: none; grid-template-columns: repeat(var(--twk-rg-cols, 3), minmax(0, 1fr)); }
 .twk-radiogrid-btn {
-  font: inherit; font-size: 12px; line-height: 14px; font-weight: 500; font-variant-numeric: tabular-nums; /* 14px, not normal: the pill is 24px whatever the font */
+  font: inherit; font-size: 13px; line-height: 14px; font-weight: 500; font-variant-numeric: tabular-nums; /* 14px, not normal: the pill is 24px whatever the font */
   min-width: 24px; padding: 5px; text-align: center; /* 5px, the 24px pill height shared with the toggle; at least as wide, so a glyph cell is square */
   position: relative; z-index: 1; /* over the pill */
   color: var(--twk-text-label); background: transparent;
@@ -473,7 +468,7 @@
 /* ── Button (action) ── */
 .twk-button {
   display: flex; align-items: center; justify-content: center;
-  width: 100%; height: var(--twk-row-height); padding: 0 16px; font: inherit; font-size: 12px; font-weight: 500;
+  width: 100%; height: var(--twk-row-height); padding: 0 16px; font: inherit; font-size: 13px; font-weight: 500;
   color: var(--twk-text-secondary); background: var(--twk-surface);
   border: none; border-radius: var(--twk-radius); cursor: pointer;
   transition: background 0.15s, color 0.15s, transform 0.24s var(--twk-ease-pop);
@@ -490,7 +485,7 @@
 .twk-buttongroup { height: auto; min-height: var(--twk-row-height); padding-top: 4px; padding-bottom: 4px; } /* 4px above and below a wrapped group too, not only a one-line one */
 .twk-buttongroup-btns { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 0; margin-right: -6px; }
 .twk-buttongroup:not(:has(> .twk-row-label)) { padding-left: 4px; } /* with no label, the left matches the other three sides */
-.twk-buttongroup-btn { flex: 1 1 0; min-width: min-content; padding: 5px 8px; font: inherit; font-size: 12px; line-height: 14px; font-weight: 500; color: var(--twk-text-label); background: var(--twk-surface-active); border: none; border-radius: calc(var(--twk-radius) - 2px); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.15s, color 0.15s, transform 0.24s var(--twk-ease-pop); }
+.twk-buttongroup-btn { flex: 1 1 0; min-width: min-content; padding: 5px 8px; font: inherit; font-size: 13px; line-height: 14px; font-weight: 500; color: var(--twk-text-label); background: var(--twk-surface-active); border: none; border-radius: calc(var(--twk-radius) - 2px); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.15s, color 0.15s, transform 0.24s var(--twk-ease-pop); }
 @media (hover: hover) and (pointer: fine) {
   .twk-buttongroup-btn:not(:disabled):hover { background: var(--twk-surface-hover); color: var(--twk-text-primary); }
 }
@@ -504,7 +499,7 @@
 .twk-tabs { display: flex; flex-direction: column; gap: 8px; }
 .twk-tabs-bar { position: relative; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; min-width: 0; /* the rows' 4px frame round 24px pills: a 32px row */ background: var(--twk-surface); border-radius: var(--twk-radius); }
 .twk-tabs-pill { position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; background: var(--twk-surface-active); border-radius: calc(var(--twk-radius) - 2px); z-index: 0; transition: left 0.24s var(--twk-ease-out), top 0.24s var(--twk-ease-out), width 0.24s var(--twk-ease-out), height 0.24s var(--twk-ease-out); } /* titles that wrap: a move between rows goes straight there, as a grid's pill does, never along the row it left */
-.twk-tabs-tab { position: relative; z-index: 1; flex: 1 0 auto; min-width: 0; max-width: 100%; /* titles wrap to a second row; one longer than the bar ellipsizes */ padding: 5px 8px; font: inherit; font-size: 12px; line-height: 14px; font-weight: 500; color: var(--twk-text-label); background: transparent; border: none; border-radius: calc(var(--twk-radius) - 2px); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 0.15s, transform 0.24s var(--twk-ease-pop); }
+.twk-tabs-tab { position: relative; z-index: 1; flex: 1 0 auto; min-width: 0; max-width: 100%; /* titles wrap to a second row; one longer than the bar ellipsizes */ padding: 5px 8px; font: inherit; font-size: 13px; line-height: 14px; font-weight: 500; color: var(--twk-text-label); background: transparent; border: none; border-radius: calc(var(--twk-radius) - 2px); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 0.15s, transform 0.24s var(--twk-ease-pop); }
 .twk-tabs-tab[data-active="true"] { color: var(--twk-text-primary); }
 .twk-tabs-tab:active { transform: scale(var(--twk-press-chip)); transition: color 0.15s, transform 0.08s ease-out; }
 .twk-tabs-page { display: none; flex-direction: column; gap: 6px; }
@@ -516,7 +511,7 @@
 /* Its row button, label and right cluster are the trigger row's (below), shared by selector. */
 .twk-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The folder's 15px chevron; the glyph sits 3.75px inside its box, so pull it out by that side-bearing. */
-.twk-select-chevron { width: 15px; height: 15px; flex-shrink: 0; color: var(--twk-text-section); opacity: 0.6; margin-right: -3.75px; transition: transform 0.2s var(--twk-ease-out), color 0.15s; }
+.twk-select-chevron { width: 16px; height: 16px; flex-shrink: 0; color: var(--twk-text-section); opacity: 0.6; margin-right: -4px; transition: transform 0.2s var(--twk-ease-out), color 0.15s; }
 .twk-select.is-open .twk-select-chevron { transform: rotate(180deg); }
 /* The three portaled panes' shell (list dropdown, presets menu, color pop): fixed on <body> and placed by JS, the dropdown
  * surface, and the entrance. Each one's own rule below sets its size, radius and origin. */
@@ -536,7 +531,7 @@
 /* Opened above the trigger: grow up from it. */
 :is(.twk-select-dropdown, .twk-color-pop)[data-side="above"] { transform-origin: bottom; transform: translateY(6px) scale(var(--twk-pop-s)); }
 .twk-select-option {
-  display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; font: inherit; font-size: 12px; font-weight: 500;
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; font: inherit; font-size: 13px; font-weight: 500;
   line-height: 14px; /* not normal: a 30px option whatever the font, the chips' 14px */
   color: var(--twk-text-label); background: transparent; border: none; border-radius: calc(var(--twk-radius) - 2px);
   cursor: pointer; text-align: left; transition: background 0.15s, color 0.15s;
@@ -574,17 +569,17 @@
 /* Open: after every pane's [data-side] origin, which it must beat at the same specificity. */
 :is(.twk-select-dropdown, .twk-presets-menu, .twk-color-pop).is-open { opacity: 1; transform: none; pointer-events: auto; }
 .twk-presets-save { display: flex; gap: 6px; }
-.twk-presets-input { flex: 1; min-width: 0; font: inherit; font-size: 12px; font-weight: 500; color: var(--twk-text-primary); background: var(--twk-surface); border: 1px solid var(--twk-border); border-radius: calc(var(--twk-radius) - 2px); padding: 6px 8px; outline: none; }
+.twk-presets-input { flex: 1; min-width: 0; font: inherit; font-size: 13px; font-weight: 500; color: var(--twk-text-primary); background: var(--twk-surface); border: 1px solid var(--twk-border); border-radius: calc(var(--twk-radius) - 2px); padding: 6px 8px; outline: none; }
 .twk-presets-input:focus { border-color: var(--twk-border-hover); }
 .twk-presets-input::placeholder { color: var(--twk-text-tertiary); }
-.twk-presets-savebtn { flex-shrink: 0; font: inherit; font-size: 12px; font-weight: 500; color: var(--twk-text-primary); background: var(--twk-surface); border: none; border-radius: calc(var(--twk-radius) - 2px); padding: 6px 10px; cursor: pointer; transition: background 0.15s, transform 0.24s var(--twk-ease-pop); }
+.twk-presets-savebtn { flex-shrink: 0; font: inherit; font-size: 13px; font-weight: 500; color: var(--twk-text-primary); background: var(--twk-surface); border: none; border-radius: calc(var(--twk-radius) - 2px); padding: 6px 10px; cursor: pointer; transition: background 0.15s, transform 0.24s var(--twk-ease-pop); }
 @media (hover: hover) and (pointer: fine) {
   .twk-presets-savebtn:hover { background: var(--twk-surface-hover); }
 }
 .twk-presets-list { display: flex; flex-direction: column; gap: 2px; max-height: 200px; overflow-y: auto; overscroll-behavior: contain; }
-.twk-presets-empty { padding: 8px; font-size: 12px; font-weight: 500; color: var(--twk-text-tertiary); text-align: center; }
+.twk-presets-empty { padding: 8px; font-size: 13px; font-weight: 500; color: var(--twk-text-tertiary); text-align: center; }
 .twk-presets-row { display: flex; align-items: center; gap: 2px; }
-.twk-presets-load { flex: 1; min-width: 0; text-align: left; font: inherit; font-size: 12px; font-weight: 500; color: var(--twk-text-label); background: transparent; border: none; border-radius: calc(var(--twk-radius) - 2px); padding: 6px 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.15s, color 0.15s; }
+.twk-presets-load { flex: 1; min-width: 0; text-align: left; font: inherit; font-size: 13px; font-weight: 500; color: var(--twk-text-label); background: transparent; border: none; border-radius: calc(var(--twk-radius) - 2px); padding: 6px 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.15s, color 0.15s; }
 @media (hover: hover) and (pointer: fine) {
   .twk-presets-load:hover { background: var(--twk-surface-hover); color: var(--twk-text-primary); }
 }
@@ -594,9 +589,9 @@
 }
 .twk-presets-del:active { transform: scale(var(--twk-press-icon)); transition: background 0.15s, color 0.15s, transform 0.08s ease-out; }
 .twk-presets-savebtn:active { transform: scale(var(--twk-press-chip)); transition: background 0.15s, transform 0.08s ease-out; }
-.twk-presets-del svg { width: 12px; height: 12px; display: block; }
+.twk-presets-del svg { width: 16px; height: 16px; display: block; }
 /* Clear, in the gallery's head: a small text button the label's size, quiet until hovered; its text ends 10px in, as a row's value. */
-.twk-image-clear { flex-shrink: 0; height: 24px; padding: 0 6px; font: inherit; font-size: 12px; font-weight: 500; color: var(--twk-text-tertiary); background: transparent; border: none; border-radius: calc(var(--twk-radius) - 2px); cursor: pointer; transition: background 0.15s, color 0.15s, transform 0.24s var(--twk-ease-pop); }
+.twk-image-clear { flex-shrink: 0; height: 24px; padding: 0 6px; font: inherit; font-size: 13px; font-weight: 500; color: var(--twk-text-tertiary); background: transparent; border: none; border-radius: calc(var(--twk-radius) - 2px); cursor: pointer; transition: background 0.15s, color 0.15s, transform 0.24s var(--twk-ease-pop); }
 @media (hover: hover) and (pointer: fine) {
   .twk-image-clear:hover { background: var(--twk-surface-hover); color: var(--twk-text-primary); }
 }
@@ -606,7 +601,7 @@
 .twk-trigger, .twk-select-trigger {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; /* the gap holds once the value can shrink to the label */
   height: var(--twk-row-height); padding: 0 10px 0 12px; /* the row idiom: 12 left, 10 right */
-  font: inherit; font-size: 12px; font-weight: 500; color: var(--twk-text-label); cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 500; color: var(--twk-text-label); cursor: pointer;
   background: var(--twk-surface); border: none; border-radius: var(--twk-radius); transition: background 0.15s, transform 0.24s var(--twk-ease-pop);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -627,7 +622,26 @@
 .is-open > .twk-trigger .twk-trigger-chip { transform: scale(1.07); } /* 1.14 read as a jump on the wider chips */
 
 /* ── Color — a trigger row that opens the picker ── */
-.twk-color { position: relative; }
+/* The color row is two parts on one surface: the button (label and swatch) opens the pane, the value is a text
+ * field. The surface is the row's, so the button carries none of its own. */
+.twk-color { position: relative; display: flex; align-items: center; background: var(--twk-surface); border-radius: var(--twk-radius); transition: background 0.15s, transform 0.24s var(--twk-ease-pop); }
+.twk-color.is-open { background: var(--twk-surface-active); }
+.twk-color:has(> .twk-trigger:active) { transform: scale(var(--twk-press-row)); transition: background 0.15s, transform 0.08s ease-out; } /* the row presses whole, as a trigger row does */
+.twk-color > .twk-trigger { flex: 1 1 0; width: auto; padding-right: 0; background: none; transform: none; } /* no narrower than a short label and the swatch */
+.twk-color > .twk-trigger .twk-trigger-right { max-width: none; flex: none; }
+.twk-color .twk-trigger-right > .twk-trigger-value { margin: 0 10px 0 2px; } /* a gradient's kind, where one color's text field stands */
+/* The text is a pill, as a slider's readout is: drawn on a hover, 0.12s in so a sweep down the panel doesn't flash
+ * each row's, and held while the field has focus. The pill is the padding box, in the row's 4px frame, 6px past the
+ * text; the 4px around it is a clear border, so the field takes a press across the row's height. */
+.twk-color-text { flex: 0 1 auto; min-width: 0; box-sizing: content-box; width: calc(var(--ch, 7) * 1ch + 2px); height: calc(var(--twk-row-height) - 8px); padding: 0 6px; font: inherit; font-size: 13px; font-weight: 500; color: var(--twk-text-label); background: none padding-box; border: 4px solid transparent; border-radius: calc(var(--twk-radius) + 2px); outline: 0; cursor: text; transition: background-color 0.15s, color 0.15s; }
+.twk-color-text:focus { max-width: none; color: var(--twk-text-focus); background-color: color-mix(in srgb, var(--twk-surface-active) 60%, transparent); } /* a gradient's CSS takes the row, up to the swatch */
+@supports (field-sizing: content) { .twk-color-text { width: auto; field-sizing: content; } }
+@media (hover: hover) and (pointer: fine) {
+  .twk-color:hover { background: var(--twk-surface-hover); }
+  .twk-color-text:hover { color: var(--twk-text-focus); background-color: color-mix(in srgb, var(--twk-surface-active) 60%, transparent); transition-delay: 0.12s, 0s; }
+}
+/* Hex is typed in the row, the color or the gradient's CSS, so the pane shows no field for it. */
+.twk-color-pop--typed .twk-color-channels--hex { display: none; } /* only there: a shadow's color pane keeps its hex field */
 .twk-color-swatch { width: 18px; }
 
 /* Portaled surfaces open on <body>, escaping any ancestor that becomes a containing block
@@ -639,7 +653,7 @@
 
 /* the color dropdown */
 .twk-color-pop {
-  min-width: 236px; /* the default panel's row width */
+  min-width: max(256px, calc(var(--twk-width) - 20px)); /* a panel's own rows, so a narrower row's pane (a folder's) lines up with them; never under 256px, room for the fill switch's four labels */
   display: flex; flex-direction: column; gap: 8px; padding: 10px;
   border-radius: calc(var(--twk-radius) + 10px); /* concentric: inner radius + padding 10 */
   max-height: calc(100dvh - 16px); overflow-y: auto; overflow-x: clip; overscroll-behavior: contain; /* a short viewport scrolls the picker */
@@ -647,18 +661,18 @@
 }
 /* The picker body as one column, so the gradient pop can mount it under the stop bar. */
 .twk-color-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.twk-color-mode-row { display: flex; align-items: center; gap: 8px; }
-.twk-color-mode { appearance: none; font: inherit; font-size: 12px; font-weight: 500; color: var(--twk-text-primary); background-color: var(--twk-surface); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 6.25px center; border: 1px solid var(--twk-border); border-radius: calc(var(--twk-radius) - 2px); padding: 4px 26px 4px 10px; line-height: 14px; cursor: pointer; outline: none; } /* 14px, not normal: 24px tall whatever the font, the chips' 14px. The folder's 15px chevron: right 6.25px + its 3.75px side-bearing = 10 */
+.twk-color-mode-row { display: flex; align-items: center; gap: 4px; }
+.twk-color-mode { appearance: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--twk-text-primary); background-color: var(--twk-surface); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23888888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.33l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 2px center; border: 1px solid var(--twk-border); border-radius: calc(var(--twk-radius) - 2px); padding: 6px 20px 6px 6px; line-height: 14px; cursor: pointer; outline: none; } /* 14px, not normal: 28px tall whatever the font, a number field's box. Close-set, the one way in every pane: a gradient's easing menu shares the row, and the two fit a 256px pane only so. The folder's 15px chevron: right 2.25px + its 3.75px side-bearing = the 6 the text has on the left */
 @media (hover: hover) and (pointer: fine) {
   .twk-color-mode:hover { background-color: var(--twk-surface-hover); }
 }
 .twk-color-mode:focus-visible { border-color: var(--twk-border-hover); } /* match the channel inputs' focus cue */
-.twk-color-gamut { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--twk-text-tertiary); }
+.twk-color-gamut { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--twk-text-tertiary); }
 .twk-color-channels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .twk-color-channels--hex { grid-template-columns: 1fr; }
 .twk-color-chan { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.twk-color-chan-label { font-size: 10px; font-weight: 600; letter-spacing: 0.03em; color: var(--twk-text-tertiary); text-transform: uppercase; }
-.twk-color-chan-input { width: 100%; min-width: 0; font: inherit; font-size: 12px; font-weight: 500; color: var(--twk-text-label); background: var(--twk-surface); border: 1px solid var(--twk-border); border-radius: calc(var(--twk-radius) - 2px); padding: 5px 6px; outline: none; text-transform: uppercase; }
+.twk-color-chan-label { font-size: 11px; line-height: 12px; font-weight: 600; letter-spacing: 0.03em; color: var(--twk-text-tertiary); text-transform: uppercase; }
+.twk-color-chan-input { width: 100%; min-width: 0; font: inherit; font-size: 13px; font-weight: 500; color: var(--twk-text-label); background: var(--twk-surface); border: 1px solid var(--twk-border); border-radius: calc(var(--twk-radius) - 2px); height: 28px; padding: 0 6px; outline: none; text-transform: uppercase; } /* a number field's height, whatever the font */
 .twk-color-chan-input:focus { color: var(--twk-text-focus); border-color: var(--twk-border-hover); }
 
 /* The plane and strips: no overflow:hidden, since the thumbs ride the edges. */
@@ -672,38 +686,48 @@
 .twk-wg-area.is-grabbing .twk-wg-thumb, .twk-wg-hue.is-grabbing .twk-wg-hue-thumb, .twk-wg-alpha.is-grabbing .twk-wg-hue-thumb { transform: translate(-50%, -50%) scale(1.3); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.45); }
 .twk-wg-alpha-grad { position: absolute; inset: 0; border-radius: inherit; }
 
-/* ── Gradient — a trigger row that opens a stop bar + picker body ── */
-.twk-gradient { position: relative; }
-.twk-gradient-preview { width: 72px; background: var(--twk-checker); }
+/* ── Color as a gradient: the pane's switch, Solid or a kind of gradient, then a stop bar over the picker body ── */
+.twk-color-pop > .twk-seg { gap: 4px; padding: 4px; background: var(--twk-surface); } /* as a tabs bar: the rows' 4px frame round 24px pills */
+.twk-color-pop > .twk-seg .twk-seg-pill { top: 4px; bottom: 4px; }
+.twk-color-pop > .twk-seg .twk-seg-btn { flex: 1 1 auto; min-width: 0; padding: 5px; } /* each its label's width, the spare shared: equal cells squeeze the longest */
 
-/* Native selects size to their widest option, so two in one row need tight padding to fit the 236px floor. */
-.twk-gradient-pop .twk-color-mode-row { gap: 4px; }
-.twk-gradient-pop .twk-color-mode { padding-left: 6px; padding-right: 20px; }
 .twk-gradient-bar-row { display: flex; align-items: stretch; gap: 6px; }
 .twk-gradient-bar-row > .twk-gradient-bar { flex: 1; min-width: 0; }
-.twk-gradient-bar { position: relative; width: 100%; height: 28px; border-radius: var(--twk-radius); box-shadow: inset 0 0 0 1px var(--twk-border); background: var(--twk-checker); }
-.twk-gradient-grad { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
-.twk-gradient-rail { position: absolute; left: 0; right: 0; bottom: -5px; height: 14px; pointer-events: none; }
-.twk-gradient-stop { position: absolute; top: 0; width: 13px; height: 13px; padding: 0; transform: translateX(-50%); border-radius: calc(var(--twk-radius) - 4px); background: var(--stop); border: 2px solid var(--twk-dropdown-bg); box-shadow: 0 0 0 1px var(--twk-border-hover), 0 1px 3px rgba(0, 0, 0, 0.4); cursor: ew-resize; touch-action: none; pointer-events: auto; transition: opacity 0.12s ease, transform 0.16s var(--twk-ease-spring), box-shadow 0.16s; }
-.twk-gradient-stop[data-sel="true"] { box-shadow: 0 0 0 2px var(--twk-accent, var(--twk-text-focus)), 0 1px 3px rgba(0, 0, 0, 0.4); z-index: 1; }
+/* A gradient's own rows, the bar above the picker and the fields under it, fold in and out as the fill changes, so the picker slides a row's height to make room and nothing jumps. Each clips to its box, drawn 6px out all round: room for a focus ring. Where display can't be transitioned they show and hide at once. */
+.twk-gradient-bar-row, .twk-gradient-foot { overflow: clip; padding: 6px; margin: -6px; transition: height 0.24s var(--twk-ease-fold), padding 0.24s var(--twk-ease-fold), margin 0.24s var(--twk-ease-fold), opacity 0.24s var(--twk-ease-fold), display 0.24s allow-discrete; } /* the fill switch's own 0.24s: its pill and the rows land together */
+.twk-gradient-bar-row { height: 40px; } /* its 28px and the 6px each side */
+.twk-gradient-foot { height: 56px; margin-top: 2px; } /* a label over its field, 44px; the pane's 8px under the picker, less its own 6 */
+:is(.twk-gradient-bar-row, .twk-gradient-foot)[hidden] { height: 0; padding-block: 0; margin-block: 0; opacity: 0; pointer-events: none; }
+.twk-gradient-bar-row[hidden] { margin-bottom: -8px; } /* an item of the pane: its gap goes with it */
+@starting-style { /* only in an open pane: one that opens on a gradient shows it whole */
+  .twk-color-pop.is-open :is(.twk-gradient-bar-row, .twk-gradient-foot) { height: 0; padding-block: 0; margin-block: 0; opacity: 0; }
+  .twk-color-pop.is-open .twk-gradient-bar-row { margin-bottom: -8px; }
+}
+.twk-gradient-bar { position: relative; width: 100%; height: 28px; } /* the row's box, a tool's height. The ramp is a slimmer track across its middle and each stop a swatch standing taller than it; the track stops half a picked stop short of each end, so a stop at 0% or 100% stays inside the box */
+.twk-gradient-bar::before, .twk-gradient-grad { position: absolute; inset: 6px 8px; border-radius: 999px; pointer-events: none; } /* round-ended, as the hue and opacity tracks under it are */
+.twk-gradient-bar::before { content: ""; box-shadow: inset 0 0 0 1px var(--twk-border); background: var(--twk-checker); }
+.twk-gradient-rail { position: absolute; inset: 0 8px; pointer-events: none; }
+.twk-gradient-stop { position: absolute; top: 50%; width: 12px; height: 20px; padding: 0; transform: translate(-50%, -50%); border-radius: 999px; background: linear-gradient(var(--stop), var(--stop)), var(--twk-checker); border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.4); cursor: ew-resize; touch-action: none; pointer-events: auto; transition: opacity 0.12s ease, transform 0.16s var(--twk-ease-spring), width 0.16s var(--twk-ease-spring), height 0.16s var(--twk-ease-spring); } /* a pill, white with a dark hairline: the picker's round thumbs, stood up. It reads on any color and either scheme */
+.twk-gradient-stop[data-sel="true"] { width: 16px; height: 24px; border-width: 2px; z-index: 1; } /* the picked one is the bigger one */
 /* Hit targets: an invisible padded pseudo-element takes the press from ~21px around. */
 .twk-gradient-stop::before, .twk-bezier-handle::before { content: ""; position: absolute; inset: -4px; border-radius: inherit; }
 @media (hover: hover) and (pointer: fine) {
-  .twk-gradient-stop:hover { transform: translateX(-50%) scale(1.2); }
+  .twk-gradient-stop:hover { transform: translate(-50%, -50%) scale(1.08); } /* 1.2 on a swatch this size read as a jump */
 }
 /* A stop dragged clear of the bar: release to remove. */
-.twk-gradient-stop[data-removing="true"] { opacity: 0.3; transform: translateX(-50%) scale(0.7); }
-.twk-gradient-add { display: flex; align-items: center; justify-content: center; flex: none; width: 28px; padding: 0; border: none; border-radius: var(--twk-radius); background: var(--twk-surface); color: var(--twk-text-primary); cursor: pointer; will-change: transform; transition: background 0.15s, transform 0.24s var(--twk-ease-pop); } /* will-change: the Safari pixel-snap fix */
-.twk-gradient-add:active { transform: scale(var(--twk-press-icon)); transition: background 0.15s, transform 0.08s ease-out; }
-.twk-gradient-add svg { width: 16px; height: 16px; display: block; will-change: transform; transition: transform 0.2s var(--twk-ease-pop); }
+.twk-gradient-stop[data-removing="true"] { opacity: 0.3; transform: translate(-50%, -50%) scale(0.7); }
+.twk-gradient-tool { display: flex; align-items: center; justify-content: center; flex: none; width: 28px; padding: 0; border: none; border-radius: var(--twk-radius); background: var(--twk-surface); color: var(--twk-text-primary); cursor: pointer; will-change: transform; transition: background 0.15s, transform 0.24s var(--twk-ease-pop); } /* will-change: the Safari pixel-snap fix */
+.twk-gradient-tool:enabled:active { transform: scale(var(--twk-press-icon)); transition: background 0.15s, transform 0.08s ease-out; }
+.twk-gradient-tool:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
+.twk-gradient-tool svg { width: 16px; height: 16px; display: block; will-change: transform; transition: transform 0.2s var(--twk-ease-pop); }
 @media (hover: hover) and (pointer: fine) {
-  .twk-gradient-add:hover { background: var(--twk-surface-hover); }
-  .twk-gradient-add:hover svg { transform: scale(1.2); }
+  .twk-gradient-tool:enabled:hover { background: var(--twk-surface-hover); }
+  .twk-gradient-tool:enabled:hover svg { transform: scale(1.2); }
 }
 
 /* ── Text + number rows (string / number blades) ── */
 .twk-text, .twk-num {
-  flex: 1; min-width: 0; font: inherit; font-size: 12px; font-weight: 500;
+  flex: 1; min-width: 0; font: inherit; font-size: 13px; font-weight: 500;
   color: var(--twk-text-label); background: transparent; border: none; outline: none;
   text-align: right; cursor: text; padding: 0;
   border-radius: calc(var(--twk-radius) - 4px); /* rounds the focus ring (outline follows radius) */
@@ -722,7 +746,7 @@
 .twk-row-multiline::after {
   content: ""; position: absolute; right: 8px; bottom: 8px; width: 11px; height: 11px;
   pointer-events: none; background-color: var(--twk-text-tertiary);
-  --twk-grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M11 3 3 11M11 7 7 11' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  --twk-grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3Cpath d='M10.25.92.92 10.25m5.33 0 4-4' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
   -webkit-mask: var(--twk-grip) right bottom / contain no-repeat; mask: var(--twk-grip) right bottom / contain no-repeat;
 }
 
@@ -766,7 +790,7 @@
  * forced colors drop shadows. */
 .twk-image-tile:focus-visible { outline: 2px solid var(--twk-accent, var(--twk-text-focus)); outline-offset: -2px; }
 .twk-image-upload { gap: 6px; } /* a .twk-button, plus the icon's gap */
-.twk-image-upload svg { width: 14px; height: 14px; flex: none; }
+.twk-image-upload svg { width: 16px; height: 16px; flex: none; }
 @media (hover: hover) and (pointer: fine) {
   .twk-image-tile:hover { box-shadow: inset 0 0 0 1px var(--twk-text-tertiary); } /* the hairline lights, nothing moves; the chosen tile too: on, and about to be pressed, are two states */
 }
@@ -780,10 +804,10 @@
   background: var(--twk-surface); border-radius: var(--twk-radius);
 }
 .twk-fps-label {
-  font-size: 12px; font-weight: 500; line-height: 17px; color: var(--twk-text-label);
+  font-size: 13px; font-weight: 500; line-height: 17px; color: var(--twk-text-label);
   min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.twk-fps-val { flex-shrink: 0; font-size: 12px; line-height: 17px; color: var(--twk-text-primary); text-align: right; }
+.twk-fps-val { flex-shrink: 0; font-size: 13px; line-height: 17px; color: var(--twk-text-primary); text-align: right; }
 .twk-monitor-graph { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 .twk-monitor-area { fill: var(--twk-surface-active); }
 .twk-monitor-line { fill: none; stroke: var(--twk-text-tertiary); stroke-opacity: 0.75; stroke-width: 1.25px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -795,11 +819,11 @@
 .twk-num-wrap { display: flex; align-items: center; gap: 4px; }
 .twk-slider-unit { color: var(--twk-text-tertiary); } /* the slider readout's unit ("24 px") */
 /* The unit shares the input's size and line box, so centering lands both on one baseline. */
-.twk-num-unit { flex-shrink: 0; font-size: 12px; line-height: normal; color: var(--twk-text-tertiary); padding-right: 2px; user-select: none; -webkit-user-select: none; }
+.twk-num-unit { flex-shrink: 0; font-size: 13px; line-height: normal; color: var(--twk-text-tertiary); padding-right: 2px; user-select: none; -webkit-user-select: none; }
 .twk-num-wrap .twk-num { flex: 0 0 auto; width: 6ch; text-overflow: ellipsis; } /* a wide value shows it is cut */
 .twk-row > .twk-num-wrap .twk-num { width: 9ch; } /* the Number row has room a field grid lacks */
 .twk-num-grab { display: flex; align-items: center; justify-content: center; width: 12px; height: 18px; flex-shrink: 0; color: var(--twk-text-tertiary); cursor: ew-resize; touch-action: none; transition: color 0.15s, transform 0.18s var(--twk-ease-spring); }
-.twk-num-grab svg { width: 12px; height: 12px; display: block; }
+.twk-num-grab svg { width: 16px; height: 16px; flex: none; display: block; } /* wider than its handle: the bars are its middle 5px */
 .twk-num-grab.is-dragging { color: var(--twk-text-primary); transform: scale(1.2); }
 @media (hover: hover) and (pointer: fine) {
   .twk-num-grab:hover { color: var(--twk-text-primary); transform: scale(1.2); }
@@ -821,14 +845,14 @@
 .twk-controls > .twk-folder:first-child { border-top: none; }
 .twk-folder:last-child { border-bottom: none; }
 .twk-folder-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: var(--twk-row-height); padding: 0; background: none; border: none; cursor: pointer; color: inherit; font: inherit; text-align: left; }
-.twk-folder-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 600; color: var(--twk-text-section); letter-spacing: -0.01em; transition: color 0.15s; }
+.twk-folder-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 600; color: var(--twk-text-section); letter-spacing: -0.01em; transition: color 0.15s; }
 @media (hover: hover) and (pointer: fine) {
   .twk-folder-header:hover .twk-folder-title { color: var(--twk-text-primary); }
   .twk-folder-header:hover .twk-chevron { color: var(--twk-text-primary); }
 }
 /* The 15px box carries 3.75px of side-bearing; pull it out so the glyph lands 2px in. The
  * caret rides the body's 0.35s --fold clock so it turns in step with the fade. */
-.twk-folder-header .twk-chevron { color: var(--twk-text-section); opacity: 0.6; margin-right: -1.75px; transition: transform 0.35s var(--twk-ease-fold), color 0.15s; }
+.twk-folder-header .twk-chevron { color: var(--twk-text-section); opacity: 0.6; margin-right: -2px; transition: transform 0.35s var(--twk-ease-fold), color 0.15s; }
 .twk-folder.is-collapsed .twk-folder-header .twk-chevron { transform: rotate(180deg); }
 /* contain: layout isolates the fold's per-frame re-layout from the rest of the panel. */
 .twk-folder-body { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.35s var(--twk-ease-fold); contain: layout; }
@@ -850,15 +874,10 @@
 .twk-shadow-chip-tile { border-radius: 2px; background: var(--twk-dropdown-bg); } /* sized by shadow.ts, as the card is: the shadow's subject, scaled */
 .twk-shadow-stage { display: flex; align-items: center; justify-content: center; height: 84px; border-radius: var(--twk-radius); background: var(--twk-base); overflow: hidden; }
 .twk-shadow-card { border-radius: 9px; background: var(--twk-dropdown-bg); }
-.twk-shadow-color { width: 100%; } /* the color row in the pop discloses the picker body */
-.twk-shadow-color .twk-trigger-right, .twk-shadow-color .twk-trigger-value { max-width: none; } /* the row has the pop's full width */
-.twk-shadow-pop .twk-color-body[hidden] { display: none; } /* display: flex would beat the hidden attribute */
-.twk-shadow-chevron { flex-shrink: 0; width: 12px; height: 12px; color: var(--twk-text-tertiary); transition: transform 0.2s var(--twk-ease-pop); }
-.twk-shadow-color[aria-expanded="true"] .twk-shadow-chevron { transform: rotate(180deg); }
-.twk-shadow-pop .twk-color-body { margin-top: 2px; }
+.twk-shadow-color .twk-trigger-right, .twk-shadow-color .twk-trigger-value { max-width: none; } /* the color's row has the pop's full width */
 /* The sides control (sides.ts). */
 .twk-sides-link { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; color: var(--twk-text-tertiary); background: transparent; border: none; border-radius: calc(var(--twk-radius) - 3px); cursor: pointer; transition: color 0.15s, background 0.15s, transform 0.24s var(--twk-ease-pop); }
-.twk-sides-link svg { width: 14px; height: 14px; }
+.twk-sides-link svg { width: 16px; height: 16px; }
 .twk-sides-link[aria-pressed="true"] { color: var(--twk-accent, var(--twk-text-primary)); }
 @media (hover: hover) and (pointer: fine) {
   .twk-sides-link:hover { background: var(--twk-surface-hover); color: var(--twk-text-primary); }
@@ -873,16 +892,16 @@
 .twk-sides-head { display: flex; align-items: center; gap: 12px; height: var(--twk-row-height); }
 .twk-fields.twk-shadow-fields { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } /* 2×2: four across left one digit showing */
 .twk-sides-multi .twk-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; direction: ltr; } /* the places are physical; an rtl host must not mirror them */
-.twk-sides-multi .twk-field .twk-num-wrap { padding: 3px 5px; }
+.twk-sides-multi .twk-field .twk-num-wrap { padding: 4px 5px; }
 .twk-sides-multi .twk-field .twk-num-unit { display: none; }
 .twk-sides-glyph { display: flex; align-items: center; height: 12px; } /* the glyph sits in a text label's line */
-.twk-sides-glyph svg { width: 12px; height: 12px; }
+.twk-sides-glyph svg { width: 16px; height: 16px; flex: none; }
 .twk-sides-glyph[data-at="top-right"] svg, .twk-sides-glyph[data-at="right"] svg { transform: rotate(90deg); }
 .twk-sides-glyph[data-at="bottom-right"] svg, .twk-sides-glyph[data-at="bottom"] svg { transform: rotate(180deg); }
 .twk-sides-glyph[data-at="bottom-left"] svg, .twk-sides-glyph[data-at="left"] svg { transform: rotate(270deg); }
 /* The readout is set like the row's field — the digits' tone and weight, the unit's 4px gap, weight and inset — so a
  * toggle swaps one for the other without a glyph moving or changing tone. */
-.twk-sides-sum { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--twk-text-label); word-spacing: 0.1em; }
+.twk-sides-sum { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--twk-text-label); word-spacing: 0.1em; }
 .twk-sides-unit { margin-left: 4px; padding-right: 2px; font-weight: 400; color: var(--twk-text-tertiary); }
 /* The motion control (motion.ts). */
 .twk-motion-chip { position: relative; }
@@ -909,6 +928,10 @@
 .twk-point-preview { position: relative; width: 18px; border-radius: 2.5px; background: var(--twk-base); overflow: hidden; }
 .twk-point-preview-dot { position: absolute; width: 5px; height: 5px; border-radius: 999px; background: var(--twk-accent, var(--twk-text-primary)); transform: translate(-50%, -50%); }
 .twk-point-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+/* fields with a button beside them: the point's link, the gradient's flip */
+.twk-point-foot, .twk-gradient-foot { display: flex; align-items: flex-end; gap: 4px; }
+:is(.twk-point-foot, .twk-gradient-foot) > .twk-fields { flex: 1; min-width: 0; }
+.twk-point-link, .twk-gradient-flip { width: 28px; height: 28px; } /* a field's box, beside it, and square */
 .twk-point-pop .twk-pad { max-width: 240px; margin: 0 auto; } /* fill the pane, square, up to 240px */
 /* ── 2D point pad — overflow:visible so the thumb may overhang at the extremes ── */
 .twk-pad { position: relative; width: 100%; max-width: 176px; aspect-ratio: 1; margin: 0 auto 8px; border-radius: var(--twk-radius); background: var(--twk-base); box-shadow: inset 0 0 0 1px var(--twk-border); cursor: crosshair; touch-action: none; overflow: visible; }
@@ -920,9 +943,9 @@
 .twk-pad-thumb { position: absolute; width: 14px; height: 14px; border-radius: 999px; background: var(--twk-accent, var(--twk-text-primary)); border: 2px solid var(--twk-base); box-shadow: 0 0 0 1px var(--twk-border-hover), 0 1px 3px rgba(0, 0, 0, 0.3); transform: translate(-50%, -50%); pointer-events: none; transition: transform 0.18s var(--twk-ease-spring), box-shadow 0.18s; }
 .twk-pad.is-grabbing .twk-pad-thumb { transform: translate(-50%, -50%) scale(1.3); box-shadow: 0 0 0 1px var(--twk-border-hover), 0 3px 9px rgba(0, 0, 0, 0.4); }
 .twk-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.twk-field-label { font-size: 10px; line-height: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--twk-text-tertiary); text-transform: uppercase; }
-.twk-field .twk-num-wrap { background: var(--twk-base); border: 1px solid var(--twk-border); border-radius: calc(var(--twk-radius) - 2px); padding: 3px 4px; gap: 2px; line-height: 15px; transition: border-color 0.15s; }
-.twk-field .twk-num-unit { line-height: inherit; } /* the input's 15px line box; with the label's 12px, a field is 42px whatever the font */
+.twk-field-label { font-size: 11px; line-height: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--twk-text-tertiary); text-transform: uppercase; }
+.twk-field .twk-num-wrap { background: var(--twk-base); border: 1px solid var(--twk-border); border-radius: calc(var(--twk-radius) - 2px); padding: 4px; gap: 2px; line-height: 15px; transition: border-color 0.15s; } /* 28px: the grab's 18, 4 each side and the border, on the kit's 4px step as a gradient's tools are */
+.twk-field .twk-num-unit { line-height: inherit; } /* the input's 15px line box; with the label's 12px, a field is 44px whatever the font */
 .twk-field .twk-num-wrap:focus-within { border-color: var(--twk-border-hover); }
 /* Keyboard focus rings the whole boxed field, not the input alone inside it. */
 .twk-field .twk-num-wrap:has(> .twk-num:focus-visible:not(.twk-focus-quiet)) { outline: 2px solid var(--twk-accent, var(--twk-text-focus)); outline-offset: -1px; }
@@ -937,7 +960,7 @@
 /* ── Cubic bezier — interactive curve editor ── */
 .twk-bezier { display: flex; flex-direction: column; gap: 6px; }
 .twk-bezier-graph { position: relative; width: 100%; height: 96px; background: var(--twk-surface); border-radius: var(--twk-radius); overflow: hidden; touch-action: none; }
-.twk-bezier-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.twk-bezier-svg, .twk-plot-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .twk-bezier-guide { stroke: var(--twk-border); stroke-width: 1; }
 .twk-bezier-diag { stroke: var(--twk-surface-active); stroke-width: 1; stroke-dasharray: 2 3; }
 .twk-bezier-ctl { stroke: var(--twk-text-tertiary); stroke-width: 1.5; }
@@ -957,7 +980,7 @@
 
 /* Plot — a function graph with an editable, safely-parsed expression. */
 .twk-plot { display: flex; flex-direction: column; gap: 6px; }
-.twk-plot-label, .twk-spring-label, .twk-bezier-label { font-size: 12px; font-weight: 500; color: var(--twk-text-label); padding: 0; transition: color 0.15s; } /* flush with the full-width graph below */
+.twk-plot-label, .twk-spring-label, .twk-bezier-label { font-size: 13px; font-weight: 500; color: var(--twk-text-label); padding: 0; transition: color 0.15s; } /* flush with the full-width graph below */
 /* As a panel row, a graph sits in a row's frame, as a radio grid does: 4px round the graph, the label
  * 12px in like every row's. (The motion pane's editors aren't rows, and stay flush.) */
 :is(.twk-controls, .twk-controls > [data-twk]) > :is(.twk-spring, .twk-bezier, .twk-plot) { padding: 4px; background: var(--twk-surface); border-radius: var(--twk-radius); } /* a markup panel's control sits in its host */
@@ -965,13 +988,12 @@
  * 32px row's centered label does. */
 :is(.twk-controls, .twk-controls > [data-twk]) > :is(.twk-spring, .twk-bezier, .twk-plot) > :is(.twk-spring-label, .twk-bezier-label, .twk-plot-label) { padding-left: 8px; line-height: 24px; }
 .twk-plot-graph { position: relative; width: 100%; height: 140px; background: var(--twk-surface); border-radius: var(--twk-radius); overflow: hidden; box-shadow: inset 0 0 0 1px var(--twk-border); }
-.twk-plot-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .twk-plot-axis { stroke: var(--twk-border); stroke-width: 1; }
 .twk-plot-curve { fill: none; stroke: var(--twk-accent, var(--twk-text-primary)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .twk-plot-field { display: flex; align-items: center; gap: 7px; height: var(--twk-row-height); padding: 0 10px 0 12px; background: var(--twk-surface); border-radius: var(--twk-radius); box-shadow: inset 0 0 0 1px transparent; transition: box-shadow 0.15s; } /* the row idiom: 12 left, 10 right */
 .twk-plot-field:focus-within { box-shadow: inset 0 0 0 1px var(--twk-border-hover); }
-.twk-plot-fx { flex: none; font-size: 12px; color: var(--twk-text-tertiary); font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; }
-.twk-plot-input { flex: 1; min-width: 0; padding: 0; background: none; border: none; outline: none; color: var(--twk-text-primary); font-family: var(--twk-font-mono); font-size: 12px; }
+.twk-plot-fx { flex: none; font-size: 13px; color: var(--twk-text-tertiary); font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; }
+.twk-plot-input { flex: 1; min-width: 0; padding: 0; background: none; border: none; outline: none; color: var(--twk-text-primary); font-family: var(--twk-font-mono); font-size: 13px; }
 .twk-plot-input::placeholder { color: var(--twk-text-tertiary); }
 .twk-plot.is-invalid .twk-plot-curve { opacity: 0.25; }
 .twk-plot.is-invalid .twk-plot-field { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--twk-danger) 60%, transparent); }
@@ -1020,7 +1042,7 @@
   .twk-gradient-stop[data-sel="true"] { border-color: Highlight; }
   .twk-select-option:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; } /* the roving focus is a background, flattened here */
   /* Where the color is the content, keep it: a swatch, strip, bar or thumb flattened to Canvas shows nothing. */
-  .twk-color-swatch, .twk-option-swatch, .twk-image-thumb, .twk-gradient-preview, .twk-gradient-bar, .twk-gradient-stop, .twk-wg-area, .twk-wg-hue, .twk-wg-alpha, .twk-pad-thumb { forced-color-adjust: none; }
+  .twk-color-swatch, .twk-option-swatch, .twk-image-thumb, .twk-gradient-bar, .twk-gradient-stop, .twk-wg-area, .twk-wg-hue, .twk-wg-alpha, .twk-pad-thumb { forced-color-adjust: none; }
   /* …but their focus ring is still the system's: opting out would leave it in the accent, which may match the flattened background. */
   .twk-gradient-stop:focus-visible, .twk-wg-area:focus-visible, .twk-wg-hue:focus-visible, .twk-wg-alpha:focus-visible { outline-color: Highlight; }
 }

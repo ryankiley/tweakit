@@ -315,7 +315,7 @@ a { color: inherit; text-decoration: none; }
   display: flex; align-items: center; justify-content: center; padding: 8px;
   border-radius: 10px;
 }
-.ex-mount { flex: none; align-self: flex-start; } /* sizes to the panel's own width (--twk-width, 256px by default) */
+.ex-mount { flex: none; align-self: flex-start; } /* sizes to the panel's own width (--twk-width, 280px by default) */
 .ex-live-solo { justify-content: center; }
 .ex-live-solo .ex-mount { align-self: center; } /* row: vertical center · column: horizontal center */
 .ex-live-markup { display: block; }
@@ -363,9 +363,9 @@ a { color: inherit; text-decoration: none; }
     box-shadow: inset 0 0 0 1px var(--site-border-soft);
   }
 }
-.ex-copy-icons { position: relative; display: block; width: 15px; height: 15px; }
+.ex-copy-icons { position: relative; display: block; width: 16px; height: 16px; } /* the kit's icons, on their own grid */
 .ex-copy-icons svg {
-  position: absolute; inset: 0; display: block; width: 15px; height: 15px;
+  position: absolute; inset: 0; display: block; width: 16px; height: 16px;
   transition: opacity var(--site-dur-base) var(--site-ease-out),
               transform var(--site-dur-base) var(--site-ease-out),
               filter var(--site-dur-base) var(--site-ease-out);

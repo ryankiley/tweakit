@@ -1,11 +1,11 @@
 /* The shadow control — offset, blur, spread, inset and a color from the kit's picker,
- * mounted inline; the value is structured and carries its box-shadow CSS, built only from
+ * in a pane of its own beside the shadow's; the value is structured and carries its box-shadow CSS, built only from
  * the numbers and the picker's own color notation. Runs against the built single-file
  * bundle under jsdom. */
 import test from "node:test";
 import assert from "node:assert/strict";
 import "./_setup-dom.mjs";
-import { loadSingle, wait, mounter, distCss } from "./_helpers.mjs";
+import { loadSingle, wait, mounter, distCss, ptr, key } from "./_helpers.mjs";
 
 const { tweaks, enhance } = await loadSingle();
 const mount = mounter(tweaks, "S");
@@ -93,7 +93,7 @@ test("hostile input never reaches the CSS: extra layers, url(), named colors, ca
   p.destroy();
 });
 
-test("the popover: one editor surface with the picker inline, the position switch emits, changes() and reset see it", async () => {
+test("the popover: the position switch emits, changes() and reset see it; the picker isn't in it", async () => {
   const p = await mount({ s: { type: "shadow" } });
   const trigger = p.el.querySelector(".twk-shadow .twk-trigger");
   trigger.focus();
@@ -101,8 +101,8 @@ test("the popover: one editor surface with the picker inline, the position switc
   await wait(40);
   const pop = document.body.querySelector(".twk-shadow-pop.is-open");
   assert.ok(pop, "the popover is open");
-  assert.ok(pop.querySelector(".twk-color-body"), "the picker body sits inside it");
-  assert.equal(document.body.querySelectorAll(".twk-color-pop.is-open").length, 1, "no nested popover");
+  assert.equal(pop.querySelector(".twk-color-body"), null, "the picker waits for the color's row");
+  assert.equal(document.body.querySelectorAll(".twk-color-pop.is-open").length, 1, "one pane open");
   [...pop.querySelectorAll(".twk-seg-btn")].find((b) => b.textContent.trim() === "Inner").click();
   assert.equal(p.params.s.inset, true);
   assert.deepEqual(Object.keys(p.changes()), ["s"]);
@@ -139,31 +139,103 @@ test("review follow-up: a fractional length is emitted as the field fitted it, s
   p.destroy();
 });
 
-test("the color is a row that discloses the picker; the row reads the picker's color", async () => {
-  const p = tweaks("S", { lift: { type: "shadow", color: "#ff0000" } });
-  document.body.append(p.el);
-  await p.ready;
-  const root = p.el.querySelector(".twk-shadow"),
-    pop = root.querySelector(".twk-shadow-pop"),
-    row = pop.querySelector(".twk-shadow-color"),
-    body = pop.querySelector(".twk-color-body");
-  assert.ok(row && body, "a color row and the picker body are in the pop");
-  assert.equal(body.hidden, true, "the picker starts disclosed away");
-  assert.equal(row.getAttribute("aria-expanded"), "false");
+// The color's row opens the picker in a second pane; the shadow's pane stays open under it.
+const openBoth = async (schema, opts) => {
+  const p = await mount(schema, opts);
+  const trigger = p.el.querySelector(".twk-shadow .twk-trigger");
+  trigger.focus();
+  trigger.click();
+  await wait(40);
+  const pop = document.body.querySelector(".twk-shadow-pop.is-open"),
+    row = pop.querySelector(".twk-shadow-color");
+  row.focus();
+  row.click();
+  await wait(40);
+  const panes = () => [...document.body.querySelectorAll(".twk-color-pop.is-open")];
+  return { p, trigger, pop, row, panes, picker: panes().find((n) => n !== pop) };
+};
+
+test("the color is a row of the pane that opens the picker in a pane of its own; the row reads the picker's color", async () => {
+  const { p, trigger, pop, row, panes, picker } = await openBoth({ lift: { type: "shadow", color: "#ff0000" } });
+  assert.equal(panes().length, 2, "the shadow's pane and the color's are both open");
+  assert.ok(picker.querySelector(".twk-color-body"), "the picker is in the second pane");
+  assert.equal(pop.contains(picker), false, "which is a pane of its own, not a part of the first");
+  assert.equal(row.getAttribute("aria-expanded"), "true");
+  assert.equal(trigger.getAttribute("aria-expanded"), "true");
+  assert.equal(row.querySelector(".twk-shadow-chevron"), null, "a row that opens a pane has no chevron");
   assert.ok(
     row.querySelector(".twk-color-swatch").compareDocumentPosition(row.querySelector(".twk-trigger-value")) & 4,
     "swatch before the readout",
   );
-  assert.match(row.querySelector(".twk-trigger-value").textContent, /\S/, "the row shows a readout");
-  row.click();
-  assert.equal(body.hidden, false);
-  assert.equal(row.getAttribute("aria-expanded"), "true");
   const before = row.querySelector(".twk-trigger-value").textContent;
+  assert.match(before, /\S/, "the row shows a readout");
   p.set("lift", { color: "#00ff00" });
   assert.notEqual(row.querySelector(".twk-trigger-value").textContent, before, "set() repaints the row");
+  assert.equal(panes().length, 2, "and leaves both panes open");
   row.click();
-  assert.equal(body.hidden, true);
+  assert.deepEqual(panes(), [pop], "the row closes its pane, and only its own");
+  trigger.click();
+  await wait(220);
   p.destroy();
+});
+
+test("two panes: Escape closes the top one, a press in either keeps the shadow's, and the shadow's takes the color's with it", async () => {
+  let { p, trigger, pop, row, panes, picker } = await openBoth({ s: { type: "shadow" }, tint: "#7c5cff" });
+  // a press in the picker is inside both
+  picker.dispatchEvent(ptr("pointerdown"));
+  assert.equal(panes().length, 2, "a press in the color's pane closes neither");
+  // a press in the shadow's pane, off the color's row, is outside the color's only
+  pop.querySelector(".twk-shadow-stage").dispatchEvent(ptr("pointerdown"));
+  assert.deepEqual(panes(), [pop], "a press in the shadow's pane closes the color's alone");
+  row.click();
+  await wait(40);
+  assert.equal(panes().length, 2);
+  // Escape: the top pane first, focus back on its row; then the shadow's
+  key(document.activeElement, { key: "Escape" });
+  assert.deepEqual(panes(), [pop], "Escape closes the color's pane");
+  assert.equal(document.activeElement, row, "and hands focus back to its row");
+  key(document.activeElement, { key: "Escape" });
+  assert.deepEqual(panes(), [], "a second Escape closes the shadow's");
+  assert.equal(document.activeElement, trigger);
+  await wait(220);
+  // the shadow's row closes both
+  trigger.click();
+  await wait(40);
+  row.click();
+  await wait(40);
+  assert.equal(panes().length, 2);
+  trigger.click();
+  assert.deepEqual(panes(), [], "closing the shadow's pane closes the color's with it");
+  assert.equal(row.getAttribute("aria-expanded"), "false");
+  await wait(220);
+  // another row's pane replaces both
+  trigger.click();
+  await wait(40);
+  row.click();
+  await wait(40);
+  p.el.querySelector(".twk-color .twk-trigger").click();
+  await wait(40);
+  assert.equal(panes().length, 1, "another row's pane is the one open");
+  assert.equal(panes()[0].classList.contains("twk-shadow-pop"), false);
+  // a press outside closes it all
+  document.body.dispatchEvent(ptr("pointerdown"));
+  assert.deepEqual(panes(), []);
+  await wait(220);
+  p.destroy();
+});
+
+test("the color's pane wears the panel's theme, which it takes from the shadow's pane", async () => {
+  const { p, pop, picker } = await openBoth({ s: { type: "shadow" } }, { theme: { "--twk-accent": "#ff0066" } });
+  assert.equal(pop.style.getPropertyValue("--twk-accent"), "#ff0066");
+  assert.equal(
+    picker.style.getPropertyValue("--twk-accent"),
+    "#ff0066",
+    "a pane opened from a pane is themed as it is",
+  );
+  p.setTheme({ "--twk-accent": "#00aa88" });
+  assert.equal(picker.style.getPropertyValue("--twk-accent"), "#00aa88", "and follows a theme set while open");
+  p.destroy();
+  await wait(220);
 });
 
 test("the four length fields sit two by two (X Y / Blur Spread), not four across the popover", async () => {
@@ -349,4 +421,21 @@ test("markup: data-size is the width, or the width and height", async () => {
     "the default shadow, scaled to a 440px subject",
   );
   holder.remove();
+});
+
+test("a shadow's color pane keeps the picker's hex field: only the color control hides it, its row being where hex is typed", async () => {
+  const hides = distCss()
+    .match(/[^{}]*\{[^{}]*\}/g)
+    .filter((r) => r.includes("twk-color-channels--hex") && /display:\s*none/.test(r));
+  assert.equal(hides.length, 1, "one rule hides the field");
+  assert.match(
+    hides[0],
+    /\.twk-color-pop--typed \.twk-color-channels--hex\s*\{/,
+    "and it names the color control's pane",
+  );
+  const { p, picker } = await openBoth({ s: { type: "shadow", color: "#0000004d" }, c: "#7C5CFF" });
+  assert.ok(p.el.querySelector(".twk-color-pop--typed"), "the color control's pane is the typed one");
+  assert.ok(!picker.classList.contains("twk-color-pop--typed"), "a shadow's color pane is not");
+  assert.ok(picker.querySelector(".twk-color-channels--hex"), "so the hex field in it shows");
+  p.destroy();
 });

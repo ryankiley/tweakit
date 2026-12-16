@@ -175,6 +175,6 @@ export function createColorPicker(opts: ColorPickerOptions = {}): ColorPicker {
     },
     ready: null,
   };
-  picker.ready = whenLoaded([{ type: "color" }], build, picker, iso.dressed);
+  picker.ready = whenLoaded([{ type: "colorpicker" }], build, picker, iso.dressed);
   return picker;
 }

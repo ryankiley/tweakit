@@ -1,26 +1,31 @@
-/* Color & gradient: color picker, gradient editor, image input. */
+/* Color & gradient: the color control (one color or a gradient), the shadow editor, the image input. */
 
 export const meta = {
   slug: "color-and-gradient",
   title: "Color & gradient",
   nav: "Color & gradient",
-  description: "The wide-gamut OKLCH color picker, the gradient editor, the shadow editor, and the image picker, live.",
+  description: "The color control (a color or a gradient), the shadow editor and the image picker, live.",
 };
 
 export const intro = `
 <p>The color engine is the deepest part of the kit: a wide-gamut <strong>OKLCH</strong>
-picker with CSS Color 4 gamut mapping, shared by the color control and the gradient
-editor. All four controls on this page are lazy: on the code-split build their
-modules load the first time a schema asks for them.</p>`;
+picker with CSS Color 4 gamut mapping, behind the color control, whether it holds one color
+or a gradient, and the shadow editor. Every control on this page is lazy: on the code-split
+build its module loads the first time a schema asks for it.</p>`;
 
 export const examples = [
   {
     id: "color",
     title: "Color",
-    prose: `<p>Any hex or CSS color-function string is recognized as a shorthand. Hex in, but the picker
-      works in OKLCH and can emit hex, <code>rgb()</code>, <code>hsl()</code>, <code>oklch()</code>
-      and the other wide-gamut notations (switch the format inside the picker). P3-only colors
-      survive instead of clipping. The param is always a CSS-ready string.</p>
+    prose: `<p>Any hex or CSS color-function string builds one. The row has two parts: its value is a text
+      field, to type or paste a color into, and its swatch, with the label, opens the picker. (A gradient is
+      too long for a field: its row is one target, and reads the gradient's kind.) Hex in, but
+      the picker works in OKLCH and can emit hex, <code>rgb()</code>, <code>hsl()</code>,
+      <code>oklch()</code> and the other wide-gamut notations (switch the format inside the picker).
+      P3-only colors survive instead of clipping. The param is always a CSS-ready string.</p>
+      <p>At the top of the picker, <strong>Solid</strong>, <strong>Linear</strong>, <strong>Radial</strong>
+      or <strong>Angular</strong>: one color, or a <a href="#ex-gradient">gradient</a> made from it.
+      <code>gradient: false</code> keeps a control to one color, with no switch.</p>
       <p>Everything in the picker takes the keyboard: Tab to the plane and arrow it
       (↑/↓ lightness, ←/→ chroma, ⇧ for ×10, Page Up / Page Down for ten lightness steps), the hue
       and alpha strips are sliders (the arrow keys, Home/End), and the channel fields type or
@@ -42,42 +47,44 @@ export const examples = [
   {
     id: "gradient",
     title: "Gradient",
-    prose: `<p>A stop editor: drag stops along the bar, past one another if you like (or Tab to one
-      and nudge it with the arrow keys, as far as its neighbours), double-click the bar (or the + button) to add, select a stop
-      to recolor it with the full picker, Delete (or Backspace) to remove it, down to two. The value is
-      <code>{ stops: [{ color, pos }], interpolation, easing }</code>; hand it to
-      <code>gradientCss(value, angle?)</code> for the CSS. Stops can be authored in
-      <code>oklch()</code> for wide-gamut ramps.</p>
-      <p>The ramp blends in whichever color space you pick in the stop editor: switch the mode
+    prose: `<p>A gradient is a color's other form, not a control of its own. Pick <strong>Linear</strong>,
+      <strong>Radial</strong> or <strong>Angular</strong> (CSS's conic) in a color's picker and a gradient is made from the
+      color, fading to clear; or write one in the schema as CSS,
+      <code>"linear-gradient(135deg, #f97316, #7c3aed)"</code>, which builds the same control. The value is
+      that CSS string, ready for <code>background</code>, whichever it holds.</p>
+      <p>Drag stops along the bar, past one another if you like (or Tab to one and nudge it with the arrow
+      keys, as far as its neighbours). Double-click the bar or press + to add one, select a stop to recolor
+      it with the full picker, and press − (or Delete, or drag it off the bar) to remove it, down to two. A
+      linear gradient takes an angle, an angular one an angle and a center, a radial one a
+      center. The ⇄ beside those fields flips the gradient end for end.</p>
+      <p>It reads CSS too. Type or paste a gradient from Figma or devtools into a color's field, or
+      <a href="panel-api.html#ex-copy-paste">pick the row</a> and paste one onto it, and that is the value:
+      stops, angle, center and blend space. Pick the row and copy to take its CSS out.
+      <code>panel.set()</code> takes the same string. Back on <strong>Solid</strong> the selected stop's
+      color is left, and the gradient is kept: it returns as it was, unless the color has changed since,
+      when it is made afresh.</p>
+      <p>The ramp blends in whichever color space the picker's mode names: switch the mode
       to RGB and the blend goes through sRGB (muddier; that's what <code>rgb()</code> blends
-      look like); OKLCH stays perceptually even. That chosen space rides along as
-      <code>interpolation</code>, so dropping it into <code>linear-gradient(in …)</code> makes
-      your CSS match the preview exactly.</p>
+      look like); OKLCH stays perceptually even. The space is written into the value,
+      <code>linear-gradient(in oklch …)</code>, so the CSS matches the preview exactly.</p>
       <p>Beside the mode, <strong>easing</strong>. A gradient blends in a straight line between
       stops, and the eye reads where a straight blend starts and stops as an edge, most
-      visibly in a fade to transparent. Pick <code>ease-in-out</code> (or any CSS easing) and
-      the ramp eases between each pair of stops instead; it rides along as <code>easing</code>.
-      No browser eases a gradient natively, so <code>gradientCss()</code> samples the curve
-      into 16 stops per segment, each a <code>color-mix()</code> in the ramp's own blend
-      space. <code>gradientStops(value)</code> is the stop list alone, for a conic or radial
-      gradient.</p>`,
+      visibly in a fade to transparent. Pick <code>ease-in-out</code> and the ramp eases between
+      each pair of stops instead. No browser eases a gradient natively, so the value carries the
+      curve as 16 stops per segment, each a <code>color-mix()</code> in the ramp's own blend
+      space; read back, those stops are the easing again.</p>`,
     css: `
       #ex-gradient .ex-live { min-height: 200px; transition: background 0.15s; }`,
-    run: ({ tweaks, gradientCss, mount }) => {
+    run: ({ tweaks, mount }) => {
       const panel = tweaks("Gradient", {
-        ramp: { type: "gradient", value: { stops: [
-          { color: "oklch(0.72 0.19 25)", pos: 0 },
-          { color: "oklch(0.86 0.17 95)", pos: 0.5 },
-          { color: "oklch(0.72 0.16 280)", pos: 1 },
-        ] } },
-        angle: [90, 0, 360, 1],
+        ramp: "linear-gradient(135deg, oklch(0.72 0.19 25), oklch(0.86 0.17 95) 50%, oklch(0.72 0.16 280))",
       });
       mount.append(panel.el);
 
-      // gradientCss honors the editor's blend space and expands its easing, so the box
-      // behind the panel is the picker's preview at the chosen angle.
+      // The value is the gradient as the editor draws it: its kind and angle, its blend space, its
+      // easing expanded. The box behind the panel is the picker's preview.
       const stage = mount.parentElement;
-      const apply = (p) => { stage.style.background = gradientCss(p.ramp, p.angle); };
+      const apply = (p) => { stage.style.background = p.ramp; };
       panel.on(apply);
       panel.ready.then(() => apply(panel.params));
     },

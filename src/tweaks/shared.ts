@@ -59,7 +59,6 @@ interface Popover {
   open(): void;
   close(): void;
   isOpen(): boolean;
-  reflow(): void;
 }
 /** A control constructor: normalized meta in, handle out. The registry holds every one under
  *  the loose form; a lookup names the shape it expects — `getControl<TabsControl>("tabs")`. */
@@ -84,10 +83,12 @@ const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === "obj
 // A number, or a numeric string: not null, "", " ", true or [], each of which `+x` reads as 0 or 1.
 const numeric = (x: unknown) =>
   typeof x === "number" ? Number.isFinite(x) : typeof x === "string" && x.trim() !== "" && Number.isFinite(+x);
-// Hex or any CSS color function: routes a schema string to the color control.
+// Hex, any CSS color function, or a CSS gradient: routes a schema string to the color control.
 const isColorStr = (v: unknown) =>
   typeof v === "string" &&
-  /^(#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$|(oklch|oklab|rgba?|hsla?|hwb|lab|lch|color)\()/i.test(v.trim());
+  /^(#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$|(oklch|oklab|rgba?|hsla?|hwb|lab|lch|color|(linear|radial|conic)-gradient)\()/i.test(
+    v.trim(),
+  );
 // toFixed() throws past 100 digits, and a readout past 20 decimals is noise.
 const MAX_FIXED = 20;
 const stepPrecision = (step: number) => {
@@ -414,19 +415,22 @@ const onScreen = (): [number, number, number, number] => {
     : [0, 0, window.innerWidth, window.innerHeight];
 };
 /** Place a portaled popover under its trigger, flipping above when it won't fit, clamped into
- *  the part of the page on screen. width:"match" sizes it to the trigger; align:"end" lines up the right edges. */
+ *  the part of the page on screen. width:"match" sizes it to the trigger; align:"end" lines up the right edges.
+ *  `tall` is the tallest it grows while open: the side it opens on has room for that. */
 export const placeBelow = (
   trigger: Element,
   pop: HTMLElement,
   {
     width,
     fallbackH = 300,
+    tall = 0,
     gap = 6,
     align = "start",
     prefer = "below",
   }: {
     width?: number | "match";
     fallbackH?: number;
+    tall?: number;
     gap?: number;
     align?: "start" | "end" | "center";
     prefer?: "above" | "below";
@@ -445,7 +449,7 @@ export const placeBelow = (
   const h = pop.offsetHeight || fallbackH;
   const below = sb - r.bottom,
     above = r.top - st,
-    need = h + 12;
+    need = Math.max(h, tall) + 12;
   // The preferred side if it fits, else the other if it fits, else whichever has more room.
   const fitsBelow = below >= need,
     fitsAbove = above >= need;
@@ -500,7 +504,11 @@ const carryScheme = (portal: Element, anchor: Element | null | undefined) => {
 // …and the anchor panel's live theme (read at carry time — setTheme() swaps the object).
 // A shadow panel's portal host (shadow-root.ts) also takes the panel's tokens, which page CSS set on the panel's host.
 const carrySkin = (portal: HTMLElement, anchor: Element | null | undefined) => {
-  applyThemeVars(portal, anchor?.closest<PanelEl>(".twk-panel")?._twTheme);
+  // a pane keeps the theme it took, for a pane opened from a row inside it
+  applyThemeVars(
+    portal,
+    ((portal as PanelEl)._twTheme = anchor?.closest<PanelEl>(".twk-panel, .twk-portal")?._twTheme),
+  );
   carryScheme(portal, anchor);
   ((anchor?.getRootNode() as ShadowRoot | undefined)?.host as any)?._twSync?.();
 };
@@ -556,13 +564,12 @@ const portalTo = (n: HTMLElement, from: Node) => {
 // ── Popover — the portal-to-<body> shell behind every transient surface. Opens under its
 // trigger at its width (unless opts.width), carries the host theme, closes on outside-press / Esc / scroll-out.
 // Globally
-// single-open. onOpen runs once it's placed at real size; onReflow on resize while open. ──
-let activePopoverClose: null | (() => void) = null,
-  activePopoverTrigger: HTMLElement | null = null;
+// single-open, but for a pane opened from a row inside the open one (a shadow's color): that one stays open under it,
+// and closes it when it goes. onOpen runs once it's placed at real size; onReflow on resize while open. ──
+// The open panes, outermost first.
+const openPops: { close: () => void; trigger: HTMLElement; pop: HTMLElement }[] = [];
 // Closes the open popover when its trigger lives inside `owner`.
-const closeActivePopover = (owner: Element) => {
-  if (activePopoverClose && owner.contains(activePopoverTrigger)) activePopoverClose();
-};
+const closeActivePopover = (owner: Element) => openPops.find((p) => owner.contains(p.trigger))?.close();
 function popover(
   root: HTMLElement,
   trigger: HTMLButtonElement,
@@ -570,7 +577,12 @@ function popover(
   opts: {
     width?: number | "match";
     fallbackH?: number;
+    tall?: number;
     align?: "start" | "end";
+    /** What it is placed against, when that isn't the trigger: a row whose trigger is only part of it. */
+    anchor?: Element;
+    /** Places it, in placeBelow's stead. */
+    place?: typeof placeBelow;
     movable?: boolean;
     onOpen?: () => void;
     onReflow?: () => void;
@@ -582,6 +594,10 @@ function popover(
     removeTimer: ReturnType<typeof setTimeout> | undefined,
     byPointer = false,
     sizeObs: ResizeObserver | null = null;
+  const anchor = opts.anchor || trigger;
+  const me = { trigger, pop, close: () => close() };
+  // Whether `has` holds for this pane or one opened from inside it, which counts as part of it.
+  const mine = (has: (p: HTMLElement) => boolean) => openPops.slice(openPops.indexOf(me)).some((p) => has(p.pop));
   // Focus goes back to the row as the pane was opened: quietly after a click, even when an Escape closes it.
   const refocus = () => trigger.focus({ focusVisible: !byPointer });
   pop.classList.add("twk-portal"); // portal-wide CSS rules key off this
@@ -596,16 +612,18 @@ function popover(
   // A movable pane drags by its edge (heavy.ts dragPane, bound on the first open); `st` is the state the two share.
   const st = { open: false, moved: false };
   let dragBound = false;
-  const keepInView = () => {
+  const keepInView = (m = 8) => {
     const [sl, st, sr, sb] = onScreen();
     // its top-left corner stays on screen when it's bigger than the room, as placeBelow keeps it
     pop.style.left = Math.max(sl + 8, Math.min(parseFloat(pop.style.left), sr - pop.offsetWidth - 8)) + "px";
-    pop.style.top = Math.max(st + 8, Math.min(parseFloat(pop.style.top), sb - pop.offsetHeight - 8)) + "px";
+    pop.style.top = Math.max(st + m, Math.min(parseFloat(pop.style.top), sb - pop.offsetHeight - m)) + "px";
   };
-  const place = () => {
+  // `hold` keeps it where it is, on screen (placeBelow's 6px from the edge), instead of placing it against its row.
+  const place = (hold?: boolean) => {
     if (st.moved) keepInView();
-    else placeBelow(trigger, pop, { width: opts.width ?? "match", fallbackH: opts.fallbackH, align: opts.align });
-    const r = trigger.getBoundingClientRect();
+    else if (hold) keepInView(6);
+    else (opts.place || placeBelow)(anchor, pop, { ...opts, width: opts.width ?? "match" });
+    const r = anchor.getBoundingClientRect();
     dx = parseFloat(pop.style.left) - r.left;
     dy = parseFloat(pop.style.top) - r.top;
   };
@@ -620,9 +638,9 @@ function popover(
   const follow = () => {
     if (!open) return;
     if (!root.isConnected) return close();
-    const r = trigger.getBoundingClientRect();
+    const r = anchor.getBoundingClientRect();
     // a floating panel scrolls, and clips its rows (an inline one holds them all)
-    const sr = trigger.closest(".twk-panel")?.getBoundingClientRect();
+    const sr = trigger.closest(".twk-panel, .twk-portal")?.getBoundingClientRect();
     // hidden, or scrolled out
     if (
       !(r.width || r.height) ||
@@ -639,11 +657,11 @@ function popover(
   // the path, as a shadow host retargets e.target
   const onOutside = (e: PointerEvent) => {
     const p = e.composedPath();
-    if (!p.includes(root) && !p.includes(pop)) close();
+    if (!p.includes(root) && !mine((n) => p.includes(n))) close();
   };
   // Escape closes and stops propagation, so a host dialog doesn't close too. A field reverting an edit stops it first.
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && open && !e.defaultPrevented) {
+    if (e.key === "Escape" && open && !e.defaultPrevented && openPops[openPops.length - 1] == me) {
       e.preventDefault();
       e.stopPropagation();
       close();
@@ -657,7 +675,7 @@ function popover(
     if (!open) return;
     const t = e.relatedTarget as Node | null;
     if (!t && !document.hasFocus()) return; // the window lost focus (a file dialog, another app): the pane waits for it
-    if (t ? root.contains(t) || pop.contains(t) : pointerModality) return;
+    if (t ? root.contains(t) || mine((n) => n.contains(t)) : pointerModality) return;
     // Focus crossing between a shadow panel's root and its portals' root reads as their host: look where it landed.
     if (t && (holds(root, t) || holds(pop, t))) {
       setTimeout(() => {
@@ -666,7 +684,7 @@ function popover(
       return;
     }
     close();
-    if (t && !trigger.closest(".twk-panel")?.contains(t))
+    if (t && !trigger.closest(".twk-panel, .twk-portal")?.contains(t))
       setTimeout(() => {
         if (!open && activeIn(t) === t) trigger.focus();
       }, 0);
@@ -685,9 +703,9 @@ function popover(
   };
   const openPop = () => {
     if (open) return; // a second open would stack a second set of observers that close() can't reach
-    if (activePopoverClose && activePopoverClose !== close) activePopoverClose(); // close any other open popover first
-    activePopoverClose = close;
-    activePopoverTrigger = trigger;
+    // close any other open popover first: all but one this trigger sits in
+    for (let p; (p = openPops[openPops.length - 1]) && !p.pop.contains(trigger);) p.close();
+    openPops.push(me);
     open = st.open = true;
     root.classList.add("is-open");
     trigger.setAttribute("aria-expanded", "true");
@@ -718,10 +736,12 @@ function popover(
       void pop.offsetWidth;
       pop.style.transition = "";
     }
-    // A pane that changes size while open (a mode switch, a disclosed picker) stays on its row and inside the window.
+    // A pane that changes size while open (a mode switch, a gradient's rows) holds its top edge, so the switch just
+    // pressed stays under the pointer: it grows down, over its row if it opened above, and moves only to stay on
+    // screen.
     if (typeof ResizeObserver === "function") {
       sizeObs = new ResizeObserver(() => {
-        if (open) place();
+        if (open) place(true);
       });
       sizeObs.observe(pop);
     }
@@ -739,15 +759,21 @@ function popover(
     });
     // Unmount watchdog: a host removing the panel while open (an SPA route change) would
     // otherwise strand the portaled pop on screen. It also keeps the pane on its row when the row moves with no scroll
-    // (a folder above it folding, the page's layout shifting), following once the row's spot has changed.
-    let at: string | undefined;
+    // (a folder above it folding, the page's layout shifting), following once the row's spot has changed. A press
+    // is no move: it scales the row a touch, and its rect with it, so the watch waits out the press and its release.
+    let at: string | undefined,
+      pressed = 0;
     requestAnimationFrame(function watch() {
       if (!open) return;
       if (!root.isConnected) return close();
-      const r = trigger.getBoundingClientRect(),
-        k = r.left + " " + r.top + " " + r.width;
-      if (at && k !== at) follow();
-      at = k;
+      const now = performance.now();
+      if (trigger.matches(":active")) pressed = now;
+      if (now - pressed > 300) {
+        const r = anchor.getBoundingClientRect(),
+          k = r.left + " " + r.top + " " + r.width;
+        if (at && k !== at) follow();
+        at = k;
+      }
       requestAnimationFrame(watch);
     });
     // Capture phase: the panel's own stopPointerLeak would swallow the event before it bubbles.
@@ -761,10 +787,9 @@ function popover(
     window.addEventListener("resize", reflow);
   };
   const close = () => {
-    if (activePopoverClose === close) {
-      activePopoverClose = null;
-      activePopoverTrigger = null;
-    }
+    // a pane opened from inside this one goes first, handing focus back to its row here
+    const i = openPops.indexOf(me);
+    if (i >= 0) for (const p of openPops.splice(i).reverse()) p != me && p.close();
     // Focus stranded inside the pop returns to the trigger before the node is removed.
     if (pop.contains(activeIn(pop))) refocus();
     open = st.open = false;
@@ -790,7 +815,7 @@ function popover(
     if (trigger.disabled) return;
     open ? close() : openPop();
   });
-  return { open: openPop, close, isOpen: () => open, reflow };
+  return { open: openPop, close, isOpen: () => open };
 }
 
 const REDUCE_MOTION: { matches: boolean } =
@@ -1197,6 +1222,7 @@ export {
   requestReflow,
   wireHoverClass,
   popover,
+  onScreen,
   closeActivePopover,
   resolveTheme,
   applyThemeVars,
@@ -1234,7 +1260,3 @@ export {
   SPRING_KEYS,
 };
 export type { OnChange, ThemeVars, PanelEl, RadioBtn, Built, NumSpec, NumField, Popover, ControlCtor, Words, Tr };
-// Re-exported for the chunking: core and the gradient control both import easing.ts, and a
-// module only those two reach would become a chunk of its own (test/chunks.test.mjs holds it
-// to three). Core exports from easing.ts directly so the .d.ts prune skips shared.ts internals.
-export { gradientCss, gradientStops } from "./easing.js";

@@ -59,7 +59,7 @@ export const examples = [
       time any panel (or <code>[data-twk]</code> host) uses them; once loaded, they're
       synchronous for the rest of the session:</p>
       <ul>
-        <li><strong>color engine</strong>: <code>color</code>, and <code>gradient</code> and <code>shadow</code> (which build on it)</li>
+        <li><strong>color engine</strong>: <code>color</code>, one color or a gradient, and <code>shadow</code> (which builds on it)</li>
         <li><strong>numeric field engine</strong>: <code>number</code> (the boxed fields of spring, point, cubicbezier, motion, shadow and the color channels reuse it)</li>
         <li><strong>one module each</strong>: <code>interval</code>, <code>sides</code>, <code>spring</code>, <code>cubicbezier</code>,
           <code>point</code>, <code>plot</code>, <code>image</code>, <code>tabs</code></li>
@@ -75,11 +75,11 @@ export const examples = [
     prose: `<p>Everything the package ships, by import path. Types ride along with every
       entry.</p>`,
     code: `
-      import { tweaks, enhance, mountControl, createColorPicker, gradientCss, gradientStops } from "tweakit";          // code-split
-      import { tweaks, enhance, mountControl, createColorPicker, gradientCss, gradientStops } from "tweakit/single";   // single-file build
-      import { tweaks, enhance, mountControl, createColorPicker, gradientCss, gradientStops } from "tweakit/auto";     // code-split, binds [data-twk] on load
+      import { tweaks, enhance, mountControl, createColorPicker } from "tweakit";          // code-split
+      import { tweaks, enhance, mountControl, createColorPicker } from "tweakit/single";   // single-file build
+      import { tweaks, enhance, mountControl, createColorPicker } from "tweakit/auto";     // code-split, binds [data-twk] on load
       import "tweakit/css";                                                                                          // panel styles
 
-      import type { Schema, Panel, PanelState, Theme, TweaksOptions, GradientValue, MotionValue, ShadowValue } from "tweakit";`,
+      import type { Schema, Panel, PanelState, Theme, TweaksOptions, MotionValue, ShadowValue } from "tweakit";`,
   },
 ];

@@ -61,78 +61,60 @@ const ONE_TOKEN = /^(#[0-9a-f]{3,8}|[a-z][a-z-]*(?:\([\w\s.,%+\-\/]*\))?)$/i;
 const HOSTILE_STOP = "red 0%), url(https://x/p.png), linear-gradient(red";
 const gradCss = (p) => String(p.el.querySelector(".twk-gradient-grad").style.background);
 
-test("a gradient stop that isn't a single color token never reaches the preview's CSS", () => {
-  // Pre-fix: the stop's text was concatenated as-is, and the preview's background became
-  // three layers — the gradient, a url() fetch, and a second gradient. Params carried it too.
-  const p = tweaks("G1", {
-    g: {
-      type: "gradient",
-      value: [
-        ["#ff0000", 0],
-        [HOSTILE_STOP, 0.5],
-        ["#0000ff", 1],
-      ],
-    },
-  });
-  assert.ok(p.params.g, "the control built");
-  for (const s of p.params.g.stops) assert.match(s.color, ONE_TOKEN, `stop reached params: ${s.color}`);
-  assert.equal(p.params.g.stops.length, 2, "the hostile stop is dropped, the two good ones stay");
-  assert.doesNotMatch(gradCss(p), /url\(/, "no url() layer in the preview");
-  assert.equal(gradCss(p).split("linear-gradient(").length - 1, 1, "exactly one gradient layer");
+test("text spliced into a gradient's stop never reaches the value or the bar's CSS", () => {
+  // A stop's text once went into the CSS as it was, and the bar's background became three layers: the gradient, a
+  // url() fetch, and a second gradient. Read as CSS, the first function is the gradient and what follows it isn't.
+  const clean = (p, why) => {
+    const v = p.params.g;
+    assert.doesNotMatch(v + gradCss(p), /url\(/, `${why}: no url() layer`);
+    assert.equal(v.split("gradient(").length - 1, 1, `${why}: exactly one gradient`);
+    for (const stop of v.slice(v.indexOf(", ") + 2, -1).split(", "))
+      assert.match(stop, /^\S+ [\d.]+%$/, `${why}: a stop is one color token and its place: ${stop}`);
+    for (const stop of v.slice(v.indexOf(", ") + 2, -1).split(", ")) assert.match(stop.split(" ")[0], ONE_TOKEN);
+  };
+  const p = tweaks("G1", { g: `linear-gradient(90deg, #ff0000, ${HOSTILE_STOP} 50%, #0000ff)` });
+  assert.equal(
+    p.params.g,
+    "linear-gradient(in srgb 90deg, #ff0000 0%, red 0%)",
+    "the control built, on the first function",
+  );
+  clean(p, "schema");
 
-  // The same through set() and fromJSON() (the persisted-state and preset paths).
-  p.set("g", {
-    stops: [
-      { color: "#00ff00", pos: 0 },
-      { color: HOSTILE_STOP, pos: 0.3 },
-      { color: "#000000", pos: 1 },
-    ],
-    interpolation: "srgb",
-  });
-  assert.equal(p.params.g.stops.length, 2);
-  assert.doesNotMatch(gradCss(p), /url\(/);
-  p.fromJSON({
-    values: {
-      g: [
-        ["oklch(0.7 0.1 20)", 0],
-        ["url(https://x/p.png)", 0.5],
-        ["#fff", 1],
+  // The same through set() and fromJSON() (the persisted-state and preset paths): a gradient holding what isn't a
+  // color is refused whole, and so is a color carrying more than a color.
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const before = p.params.g;
+    p.set("g", "linear-gradient(#00ff00, url(https://x/p.png) 30%, #000000)");
+    p.fromJSON({ values: { g: "linear-gradient(oklch(0.7 0.1 20), url(https://x/p.png) 50%, #fff)" } });
+    p.set("g", "#fff) , url(https://x/q.png");
+    // the shape a gradient's value once had
+    p.set("g", {
+      stops: [
+        { color: HOSTILE_STOP, pos: 0 },
+        { color: "#000000", pos: 1 },
       ],
-    },
-  });
-  assert.equal(p.params.g.stops.length, 2);
-  assert.doesNotMatch(gradCss(p), /url\(/);
-
-  // Fewer than two usable stops falls back to the default pair, never to an empty ramp.
-  p.set("g", [
-    [HOSTILE_STOP, 0],
-    ["#fff) , url(https://x/q.png", 1],
-  ]);
-  assert.equal(p.params.g.stops.length, 2);
-  for (const s of p.params.g.stops) assert.match(s.color, ONE_TOKEN);
-  assert.doesNotMatch(gradCss(p), /url\(/);
+      interpolation: "srgb",
+    });
+    p.set("g", [
+      [HOSTILE_STOP, 0],
+      ["#fff) , url(https://x/q.png", 1],
+    ]);
+    assert.equal(p.params.g, before, "nothing moved");
+    p.set("g", `radial-gradient(#00ff00, ${HOSTILE_STOP})`);
+    assert.equal(p.params.g, "radial-gradient(in srgb at 50% 50%, #00ff00 0%, red 0%)");
+    clean(p, "set");
+  } finally {
+    console.warn = warn;
+  }
 });
 
-test("a hostile first stop is dropped too, and a keyword stop still builds without a canvas", () => {
-  // Pre-fix: the first stop seeds the picker body, whose sRGB-family parse ran into
-  // jsdom's missing 2D context and threw — the whole control was skipped (params.g
-  // undefined), so under jsdom the injection hid behind a TypeError.
-  const p = tweaks("G0", {
-    g: {
-      type: "gradient",
-      value: [
-        [HOSTILE_STOP, 0],
-        ["#0000ff", 1],
-        ["red", 0.5],
-      ],
-    },
-  });
-  assert.ok(p.params.g, "the control built");
-  assert.deepEqual(
-    p.params.g.stops.map((s) => s.color),
-    ["red", "#0000ff"],
-    "sorted by position, the hostile stop gone",
-  );
+test("a hostile first stop is cut off too, and a keyword stop still builds without a canvas", () => {
+  // The first stop seeds the picker body, whose sRGB-family parse once ran into jsdom's missing 2D context and threw:
+  // the whole control was skipped (params.g undefined), so under jsdom the injection hid behind a TypeError.
+  const p = tweaks("G0", { g: `linear-gradient(${HOSTILE_STOP}, #0000ff, red 50%)` });
+  assert.equal(p.params.g, "linear-gradient(in srgb 180deg, red 0%, red 0%)", "one stop is a solid fill");
   assert.doesNotMatch(gradCss(p), /url\(/);
 });
 

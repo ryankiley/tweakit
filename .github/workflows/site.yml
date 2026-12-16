@@ -56,6 +56,28 @@ jobs:
       - run: npx playwright install --with-deps chromium # a cached browser skips the download; the system deps install either way
       - run: npm run test:browser # builds first
 
+  # The same layout tests in WebKit, Safari's engine. Not a required check and not in deploy's needs: it reports, and
+  # a failure here doesn't block a merge, until it has a record of passing.
+  browser-webkit:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-webkit-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: playwright-webkit-${{ runner.os }}-
+      - run: npx playwright install --with-deps webkit
+      - run: npm run test:browser
+        env:
+          TW_BROWSER: webkit
+
   deploy:
     needs: [build, browser] # a layout regression never deploys
     if: ${{ github.event_name != 'pull_request' && !github.event.repository.private }}

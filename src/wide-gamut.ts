@@ -1,6 +1,6 @@
 /* Wide-gamut color engine and mode model for the OKLCH color picker: CSS Color 4
  * conversions hubbed through CIE XYZ, gamut mapping, and the channel/mode tables. */
-import type { ColorMode, GradientInterpolation } from "./tweaks/types.js";
+import type { ColorMode } from "./tweaks/types.js";
 
 /** Three channels in some space — RGB, XYZ, OKLab/OKLCH, Lab/LCH, HSL/HWB. */
 export type Vec3 = [number, number, number];
@@ -446,7 +446,7 @@ export function hexToOklch(hex: string): Vec3 {
 
 // ── mode model ──
 export const MODE_LABELS: Record<ColorMode, string> = {
-  hex: "HEX",
+  hex: "Hex",
   srgb: "RGB",
   css: "CSS",
   hsl: "HSL",
@@ -461,15 +461,11 @@ export const MODE_LABELS: Record<ColorMode, string> = {
 export const EDIT_MODES = Object.keys(MODE_LABELS) as readonly ColorMode[];
 const SRGB_BOUND: readonly ColorMode[] = ["srgb", "css", "hsl", "hwb", "hex"];
 export const showsGamutBoundary = (mode: ColorMode) => !SRGB_BOUND.includes(mode);
-const modeSpaceId = (mode: ColorMode): Space => (mode === "hex" || mode === "css" ? "srgb" : mode);
+export const modeSpaceId = (mode: ColorMode): Space => (mode === "hex" || mode === "css" ? "srgb" : mode);
 // The CSS <color-interpolation-method> a gradient authored in each mode blends through: the mode's own space, P3 under
 // its CSS name. Anything that isn't a mode (a stored "bogus", "constructor") falls to the default.
-export const modeInterpolation = (mode: string): GradientInterpolation =>
-  !EDIT_MODES.includes(mode as ColorMode)
-    ? "oklch"
-    : mode === "p3"
-      ? "display-p3"
-      : (modeSpaceId(mode as ColorMode) as GradientInterpolation);
+export const modeInterpolation = (mode: string): string =>
+  !EDIT_MODES.includes(mode as ColorMode) ? "oklch" : mode === "p3" ? "display-p3" : modeSpaceId(mode as ColorMode);
 // The reverse: the mode that produced a stored gradient's blend; unknown falls to OKLCH.
 export const interpolationMode = (interp: string): ColorMode =>
   interp === "display-p3" ? "p3" : modeInterpolation(interp) === interp ? (interp as ColorMode) : "oklch";

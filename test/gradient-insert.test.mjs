@@ -5,8 +5,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import "./_setup-dom.mjs";
 import { loadSingle } from "./_helpers.mjs";
+import { bundle } from "./_bundle.mjs";
 
 const { tweaks } = await loadSingle();
+const { parseGradient } = await bundle("src/tweaks/gradient-css.ts");
 
 // sRGB (0–1, gamma-encoded) to OKLCH, by the published OKLab matrices.
 const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -26,14 +28,14 @@ const read = (c) => {
   return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
 };
 // Insert midway between the two stops, by double-clicking the bar's middle.
-const insertMid = (value) => {
-  const p = tweaks("GI", { g: { type: "gradient", value } });
+const insertMid = (space, from, to) => {
+  const p = tweaks("GI", { g: `linear-gradient(in ${space} 90deg, ${from}, ${to})` });
   document.body.append(p.el);
   const bar = p.el.querySelector(".twk-gradient-bar");
   bar.getBoundingClientRect = () => ({ left: 0, width: 100, top: 0, bottom: 28, right: 100, height: 28 });
   p.el.querySelector(".twk-gradient-rail").getBoundingClientRect = bar.getBoundingClientRect;
   bar.dispatchEvent(new window.MouseEvent("dblclick", { bubbles: true, clientX: 50, clientY: 14 }));
-  const stops = p.params.g.stops;
+  const stops = parseGradient(p.params.g).stops;
   p.destroy();
   assert.equal(stops.length, 3);
   return read(stops[1].color);
@@ -41,19 +43,16 @@ const insertMid = (value) => {
 const near = (got, want, eps, what) =>
   got.forEach((v, i) => assert.ok(Math.abs(v - want[i]) < eps[i], `${what}: [${got}] vs [${want}]`));
 
-const RB = [
-  { color: "#ff0000", pos: 0 },
-  { color: "#0000ff", pos: 1 },
-];
+const RB = ["#ff0000", "#0000ff"];
 
 test("red to blue blending in sRGB: the new stop is the sRGB midpoint, purple", () => {
-  const got = insertMid({ stops: RB, interpolation: "srgb" });
+  const got = insertMid("srgb", ...RB);
   near(got.slice(0, 3), toOklch(0.5, 0, 0.5), [2e-3, 2e-3, 0.2], "rgb(50% 0 50%)");
 });
 
 test("red to blue blending in OKLCH still mixes there, the shorter way round the hue", () => {
   const [r, b] = [toOklch(1, 0, 0), toOklch(0, 0, 1)];
-  const got = insertMid({ stops: RB, interpolation: "oklch" });
+  const got = insertMid("oklch", ...RB);
   let dh = b[2] - r[2];
   if (dh > 180) dh -= 360;
   near(
@@ -66,24 +65,12 @@ test("red to blue blending in OKLCH still mixes there, the shorter way round the
 
 test("red to transparent: premultiplied, the new stop is red at half alpha, not a darker red", () => {
   const red = toOklch(1, 0, 0);
-  const got = insertMid({
-    stops: [
-      { color: "#ff0000", pos: 0 },
-      { color: "#00000000", pos: 1 },
-    ],
-    interpolation: "oklch",
-  });
+  const got = insertMid("oklch", "#ff0000", "#00000000");
   near(got, [red[0], red[1], red[2], 0.5], [2e-3, 2e-3, 0.2, 1e-3], "half-clear red");
 });
 
 test("white to red in HSL keeps red's hue, as a gray stop has none of its own", () => {
-  const got = insertMid({
-    stops: [
-      { color: "#ffffff", pos: 0 },
-      { color: "#ff0000", pos: 1 },
-    ],
-    interpolation: "hsl",
-  });
+  const got = insertMid("hsl", "#ffffff", "#ff0000");
   // hsl(0 50% 75%) is rgb(87.5% 62.5% 62.5%)
   near(got.slice(0, 3), toOklch(0.875, 0.625, 0.625), [2e-3, 2e-3, 0.3], "pink");
 });

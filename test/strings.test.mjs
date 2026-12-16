@@ -41,7 +41,7 @@ test("the catalog and the source agree: every key the source asks for is in Stri
       n,
     );
   // a plural function or a ternary
-  for (const k of ["copiedChanged", "pasted", "stops", "stopAt", "stopAtSelected"]) asked.set(k, KEYS.get(k));
+  for (const k of ["copiedChanged", "pasted", "stopAt", "stopAtSelected"]) asked.set(k, KEYS.get(k));
   for (const [k, d] of asked) {
     assert.ok(KEYS.has(k), `"${k}" is asked for but missing from Strings`);
     assert.equal(KEYS.get(k), d, `"${k}"'s default`);
@@ -66,13 +66,7 @@ const schema = {
   k8: { type: "radiogrid", options: ["o1", "o2", "o3"] },
   k9: { type: "image", options: ["/a.png", "/b.png"] },
   k10: { type: "image" },
-  k11: {
-    type: "gradient",
-    stops: [
-      ["#000", 0],
-      ["#fff", 1],
-    ],
-  },
+  k11: "linear-gradient(#000, #fff)",
   k12: { type: "shadow" },
   k13: { type: "sides", value: 8 },
   k14: { type: "sides", corners: true, value: 4 },
@@ -104,7 +98,7 @@ const shown = (roots) =>
 
 // Words a panel shows that aren't English to translate: color notations, CSS keywords a value is written in, and units.
 const NAMES = new Set([
-  "HEX",
+  "Hex",
   "RGB",
   "CSS",
   "HSL",
@@ -126,7 +120,12 @@ const NAMES = new Set([
 test("with every word replaced, every control and pane, in every state the review found, shows no English", async () => {
   const p = tweaks(
     "",
-    { ...schema, k30: { type: "shadow", inset: true }, t10: { type: "tabs", pages: { " ": { k31: 1 } } } },
+    {
+      ...schema,
+      k30: { type: "shadow", inset: true },
+      k32: { type: "point", value: { x: 1, y: 1 }, linked: true },
+      t10: { type: "tabs", pages: { " ": { k31: 1 } } },
+    },
     { strings: marks, persist: "t-strings" },
   );
   document.body.append(p.el);
@@ -175,10 +174,8 @@ test("with every word replaced, every control and pane, in every state the revie
       "fps",
       "plot",
       "point",
-      "gradient",
       "motion",
       "shadow",
-      "custom",
       "imageN",
       "copied",
       "copiedChanged",

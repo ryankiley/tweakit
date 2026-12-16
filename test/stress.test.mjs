@@ -225,7 +225,6 @@ const VALUE_TYPES = [
   "spring",
   "cubicbezier",
   "point",
-  "gradient",
   "plot",
   "image",
 ];
@@ -242,6 +241,10 @@ const COLORS = [
   "color(display-p3 1 0 0)",
   "red",
   "transparent",
+  // a color control takes a gradient too
+  "linear-gradient(90deg, #ff0000, #0000ff)",
+  "radial-gradient(circle at 30% 70%, #fff, #000 60%, red)",
+  "conic-gradient(from 45deg in oklch, red, gold 90deg, blue)",
 ];
 const HOSTILE_COLORS = [
   123,
@@ -255,6 +258,10 @@ const HOSTILE_COLORS = [
   [255, 0, 0],
   "rgb(",
   "oklch(NaN 0 0)",
+  "linear-gradient(",
+  "linear-gradient(var(--a), blue)",
+  "conic-gradient(from NaNdeg at 200% -50%, red 0%, blue 0%)",
+  "repeating-linear-gradient(red, blue)",
 ];
 const num = (r) => r.pick([0, 1, 2, 5, 10, 0.5, 0.25, 100, -1, -10, 3.14159, 1e6]);
 const hostileNum = (r) =>
@@ -444,43 +451,6 @@ function genControl(r, type, hostile) {
             ]);
       return { type: "point", components: comps, pad: r.chance(0.5), invertY: r.chance(0.3) };
     }
-    case "gradient": {
-      const v =
-        hostile && r.chance(0.6)
-          ? r.pick([
-              { stops: [] },
-              { stops: [{ color: 5, pos: "a" }] },
-              "red",
-              [["nope", NaN]],
-              { stops: null },
-              {
-                stops: [
-                  { color: "#f00", pos: -5 },
-                  { color: "#00f", pos: 7 },
-                ],
-                interpolation: "bogus",
-              },
-              [],
-              [{ color: "#f00" }],
-              42,
-            ])
-          : r.pick([
-              {
-                stops: [
-                  { color: "#ff0000", pos: 0 },
-                  { color: "#0000ff", pos: 1 },
-                ],
-                interpolation: "oklch",
-              },
-              [
-                ["#f00", 0],
-                ["#0f0", 0.5],
-                ["#00f", 1],
-              ],
-              undefined,
-            ]);
-      return { type: "gradient", value: v };
-    }
     case "plot": {
       const base = r.chance(0.3) ? { fn: fn(r) } : { expr: expr(r, hostile) };
       const extra =
@@ -666,19 +636,6 @@ function fittingValue(r, type) {
       ]);
     case "point":
       return r.pick([{ x: 3, y: 4 }, { x: 0 }, { x: -1, y: 2, z: 3 }]);
-    case "gradient":
-      return r.pick([
-        {
-          stops: [
-            { color: "#000", pos: 0 },
-            { color: "#fff", pos: 1 },
-          ],
-        },
-        [
-          ["#f00", 0],
-          ["#00f", 1],
-        ],
-      ]);
     case "plot":
       return r.pick(["cos(x)", "x", "tan(x)"]);
     case "image":

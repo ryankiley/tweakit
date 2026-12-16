@@ -5,7 +5,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import "./_setup-dom.mjs";
+import { readFile } from "node:fs/promises";
 import { loadSingle } from "./_helpers.mjs";
+
+const css = await readFile(new URL("../src/tweaks.css", import.meta.url), "utf8");
 
 const observers = [];
 globalThis.ResizeObserver = class {
@@ -76,6 +79,33 @@ test("a slider measures when a box changes size, and a move reads no layout", as
     assert.equal(label.style.maxWidth, "110px", "re-measured when the readout grew");
     p.set("size", 70); // at 131: now under the wider readout (130 to 190)
     assert.ok(track.classList.contains("is-dodge"));
+  } finally {
+    p.destroy();
+  }
+});
+
+// The handle rides 9px inside the fill's edge, so a value just past the default puts it on the default's tick: the row
+// is marked then, and the stylesheet drops the tick while the handle shows.
+test("a slider knows when its handle stands on the default's tick", async () => {
+  const p = tweaks("MT", { size: [50, 0, 100, 1] }); // 200px wide: the tick at 100
+  document.body.append(p.el);
+  await p.ready;
+  try {
+    const track = p.el.querySelector(".twk-slider"),
+      { ro } = laidOut(p.el);
+    ro.cb();
+    assert.ok(!track.classList.contains("is-over"), "at the default the handle is at 91, short of the tick");
+    p.set("size", 54); // the handle from 99 to 102
+    assert.ok(track.classList.contains("is-over") && track.classList.contains("is-moved"));
+    p.set("size", 60); // from 111
+    assert.ok(!track.classList.contains("is-over") && track.classList.contains("is-moved"), "clear of it");
+    p.set("size", 46); // from 83
+    assert.ok(!track.classList.contains("is-over"));
+    assert.match(
+      css,
+      /\.twk-slider\.is-over:is\(\.is-hover, \.is-active, :focus-within\) \.twk-slider-default \{ opacity: 0; \}/,
+      "the tick gives way while the handle shows",
+    );
   } finally {
     p.destroy();
   }

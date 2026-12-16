@@ -192,16 +192,7 @@ test("Alt+Backspace / Alt+Delete with focus inside a control resets it; plain Ba
 
 test("gradient: focusing a stop selects it, and its label carries position + selection", async () => {
   const p = mount({
-    ramp: {
-      type: "gradient",
-      value: {
-        stops: [
-          { color: "#ff0000", pos: 0 },
-          { color: "#00ff00", pos: 0.5 },
-          { color: "#0000ff", pos: 1 },
-        ],
-      },
-    },
+    ramp: "linear-gradient(90deg, #ff0000, #00ff00, #0000ff)",
   });
   const stops = p.el.querySelectorAll(".twk-gradient-stop");
   assert.equal(stops.length, 3);
@@ -214,10 +205,10 @@ test("gradient: focusing a stop selects it, and its label carries position + sel
   assert.match(stops[1].getAttribute("aria-label"), /selected/i, "and the label says so");
   // Delete now removes the focused stop (it acts on the selected one).
   key(stops[1], { key: "Delete" });
-  assert.equal(p.params.ramp.stops.length, 2, "Delete removed the focused stop");
-  assert.deepEqual(
-    p.params.ramp.stops.map((s) => s.pos),
-    [0, 1],
+  assert.equal(
+    p.params.ramp,
+    "linear-gradient(in srgb 90deg, #ff0000 0%, #0000ff 100%)",
+    "Delete removed the focused stop",
   );
   p.destroy();
 });

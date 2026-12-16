@@ -30,13 +30,8 @@ const p = tweaks("Card", {
   wobble: { type: "spring" },
   curve: { type: "cubicbezier", value: [0.2, 0, 0, 1] },
   on: { type: "checkbox", value: true },
-  ramp: {
-    type: "gradient",
-    stops: [
-      ["#000", 0],
-      ["#fff", 1],
-    ],
-  },
+  ramp: "linear-gradient(90deg, #000, #fff)",
+  ink: { type: "color", value: "#fff", gradient: false },
   at: { type: "point", components: [{ key: "x" }, { key: "y", value: 4 }] },
   mode: { type: "segmented", options: ["a", "b"] },
   count: { type: "number", value: 3, label: "Count" },
@@ -62,7 +57,8 @@ expect<Equal<typeof p.params.ease.easing, string>>();
 expect<Equal<typeof p.params.wobble.stiffness, number>>();
 expect<Equal<typeof p.params.curve, [number, number, number, number]>>();
 expect<Equal<typeof p.params.on, boolean>>();
-expect<Equal<(typeof p.params.ramp.stops)[number]["pos"], number>>();
+expect<Equal<typeof p.params.ramp, string>>();
+expect<Equal<typeof p.params.ink, string>>();
 expect<Equal<typeof p.params.at, { x: number; y: number }>>();
 expect<Equal<typeof p.params.mode, "a" | "b">>();
 expect<Equal<typeof p.params.count, number>>();

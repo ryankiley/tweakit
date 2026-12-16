@@ -1,8 +1,9 @@
 /* Layout in a real browser — what jsdom can't see: row heights, label insets, content that spills out of the panel,
  * page
- * overflow on a phone, and a header drag. Runs Playwright's Chromium against the built dist/ and the docs site;
- * `npm run test:browser` builds first, and CI runs it as its own job. Geometry, not pixels: a design change that keeps
- * the frame passes, one that breaks it fails. */
+ * overflow on a phone, and a header drag. Runs Playwright's Chromium against the built dist/ and the docs site, or the
+ * engine TW_BROWSER names (webkit, firefox); `npm run test:browser` builds first, and CI runs it as its own job, once
+ * in Chromium and once in WebKit. Geometry, not pixels: a design change that keeps the frame passes, one that breaks
+ * it fails. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -10,7 +11,11 @@ import { readdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import * as playwright from "playwright";
+
+const ENGINE = process.env.TW_BROWSER || "chromium";
+const engine = playwright[ENGINE];
+if (!engine?.launch) throw new Error(`TW_BROWSER="${ENGINE}" names no Playwright engine (chromium, webkit, firefox)`);
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const TYPES = {
@@ -26,9 +31,9 @@ const server = createServer(async (req, res) => {
   if (p.endsWith("/")) p += "index.html";
   const file = p.startsWith("/fixture/") ? path.join(ROOT, "test/browser", p.slice(9)) : path.join(ROOT, "dist", p);
   try {
-    res
-      .writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" })
-      .end(await readFile(file));
+    // read before answering: a missing file (a fixture page's favicon) is then a 404, not a request left hanging
+    const body = await readFile(file);
+    res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" }).end(body);
   } catch {
     res.writeHead(404).end();
   }
@@ -37,7 +42,7 @@ let browser, base;
 before(async () => {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${server.address().port}`;
-  browser = await chromium.launch();
+  browser = await engine.launch();
 });
 after(async () => {
   await browser?.close();
@@ -85,7 +90,7 @@ const rows = (page) =>
 // itself fits are caught too. Sideways only: the draggable header reaches up into the padding by design. An element
 // under an ancestor that clips sideways, or clipped itself (the 1px screen-reader regions), is skipped, as clipped
 // overflow is fine; so is a portaled pop, which sits on the page, not in the panel. An icon may hang its side-bearing
-// out (a folder's chevron is pulled 1.75px past the edge so its glyph lines up), up to the 15px chevron's 3.75px.
+// out (a folder's chevron is pulled 2px past the edge so its glyph lines up), up to the select chevron's 4px.
 const spills = (page) =>
   page.evaluate(() =>
     [...document.querySelectorAll(".twk-panel")].flatMap((p) => {
@@ -108,7 +113,7 @@ const spills = (page) =>
         if (
           !b.width ||
           !b.height ||
-          out <= (e instanceof SVGSVGElement ? 3.75 : 0.5) ||
+          out <= (e instanceof SVGSVGElement ? 4 : 0.5) ||
           e.closest(".twk-portal") ||
           clipped(e)
         )
@@ -199,9 +204,9 @@ test("headers, a graphless monitor, list options, the color mode select and nume
   await page.waitForSelector(".twk-select-dropdown.is-open .twk-select-option");
   pinned(await boxes(page, ".twk-select-dropdown.is-open .twk-select-option"), 30);
   await page.keyboard.press("Escape");
-  await panelOf(page, "Rows").locator(".twk-color .twk-trigger").click();
+  await panelOf(page, "Rows").locator(".twk-color .twk-trigger").first().click();
   await page.waitForSelector(".twk-color-pop.is-open .twk-color-mode");
-  pinned(await boxes(page, ".twk-color-pop.is-open .twk-color-mode"), 24);
+  pinned(await boxes(page, ".twk-color-pop.is-open .twk-color-mode"), 28);
   const fields = await page.evaluate(() =>
     [...document.querySelectorAll(".twk-color-pop.is-open .twk-field")]
       .filter((f) => f.querySelector(".twk-field-label").offsetHeight)
@@ -215,17 +220,17 @@ test("headers, a graphless monitor, list options, the color mode select and nume
       })),
   );
   assert.ok(fields.length >= 3, `found ${fields.length} labeled fields`);
-  pinned(fields, 42);
+  pinned(fields, 44);
   assert.deepEqual(errors, []);
   await page.close();
 });
 
-test("long options, long tab titles, a wide button group and a long label stay inside a 256px panel", async () => {
+test("long options, long tab titles, a wide button group and a long label stay inside a 280px panel", async () => {
   const { page, errors } = await fixture();
   const width = await page.evaluate(() =>
     [...document.querySelectorAll(".twk-panel")].map((p) => p.getBoundingClientRect().width),
   );
-  assert.deepEqual(width, [256, 256, 256, 256]);
+  assert.deepEqual(width, [280, 280, 280, 280]);
   assert.ok(
     await page.evaluate(() =>
       [...document.querySelectorAll(".twk-tabs-page")].some((t) => t.offsetWidth && t.querySelector(".twk-slider")),
@@ -315,6 +320,43 @@ test("a radio grid's pill lands on the picked cell, along a row and down the gri
     });
   });
   for (const d of revealed) assert.ok(d <= 0.5, `a pill is ${d}px off its pick as the page shows: ${revealed}`);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("every icon button is at least as wide as it is tall, with its icon in its middle", async () => {
+  const { page, errors } = await fixture();
+  await build(page, "Icons", {
+    size: { type: "point", value: { x: 4, y: 4 }, linked: true },
+    pad: { type: "sides", value: 8 },
+    fill: "linear-gradient(90deg, #000000, #ff0000 50%, #ffffff)",
+  });
+  await panelOf(page, "Icons").locator(".twk-color .twk-trigger").click();
+  await page.waitForSelector(".twk-color-pop.is-open .twk-gradient-tool");
+  await page.waitForTimeout(400); // the pane's scale-in, which would shrink every box in it
+  const btns = await page.evaluate(() =>
+    [...document.querySelectorAll(".twk-panel button, .twk-portal.is-open button")]
+      .filter((b) => b.children.length === 1 && b.firstElementChild instanceof SVGSVGElement && !b.textContent.trim())
+      .filter((b) => b.offsetWidth && !b.classList.contains("twk-hint"))
+      .map((b) => {
+        const r = b.getBoundingClientRect(),
+          s = b.firstElementChild.getBoundingClientRect();
+        return {
+          cls: b.classList[0],
+          w: r.width,
+          h: r.height,
+          dx: s.left + s.width / 2 - (r.left + r.width / 2),
+          dy: s.top + s.height / 2 - (r.top + r.height / 2),
+        };
+      }),
+  );
+  const kinds = new Set(btns.map((b) => b.cls));
+  for (const k of ["twk-toolbar-btn", "twk-sides-link", "twk-gradient-tool"])
+    assert.ok(kinds.has(k), `measured a ${k}`);
+  for (const b of btns) {
+    assert.ok(b.w >= b.h - 0.01, `${b.cls} is ${b.w}px wide and ${b.h}px tall`);
+    assert.ok(Math.abs(b.dx) <= 0.5 && Math.abs(b.dy) <= 0.5, `${b.cls}'s icon sits ${b.dx}, ${b.dy}px off its middle`);
+  }
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -762,14 +804,7 @@ test("a gradient stop dragged off the bar stays when its pane closes or its pane
   await page.evaluate(async () => {
     const { tweaks } = await import("/tweaks/core.js");
     const p = (window.grad = tweaks("Ramp", {
-      ramp: {
-        type: "gradient",
-        stops: [
-          ["#000000", 0],
-          ["#ff0000", 0.5],
-          ["#ffffff", 1],
-        ],
-      },
+      ramp: "linear-gradient(90deg, #000000, #ff0000 50%, #ffffff)",
     }));
     window.gradChanges = 0;
     p.on(() => window.gradChanges++);
@@ -777,7 +812,7 @@ test("a gradient stop dragged off the bar stays when its pane closes or its pane
     await p.ready;
   });
   const panel = panelOf(page, "Ramp"),
-    stops = () => page.evaluate(() => window.grad.params.ramp.stops.length),
+    stops = () => page.evaluate(() => window.grad.params.ramp.match(/%/g).length), // each stop is written with one
     middle = page.locator(".twk-portal.is-open .twk-gradient-stop").nth(1);
   const open = async () => {
     await panel.locator(".twk-trigger").click();
@@ -801,7 +836,7 @@ test("a gradient stop dragged off the bar stays when its pane closes or its pane
   await page.mouse.up();
   assert.equal(await stops(), 3, "Escape mid-drag keeps the stop");
   assert.equal(await middle.getAttribute("data-removing"), "false", "back on the bar");
-  assert.equal(await page.evaluate(() => window.grad.params.ramp.stops[1].pos), 0.5, "where it began");
+  assert.match(await page.evaluate(() => window.grad.params.ramp), /#ff0000 50%/, "where it began");
   // The pane closing under the drag (a click on its row, as a host's code might) ends it too.
   await dragOff();
   const seen = await changes();
@@ -815,10 +850,7 @@ test("a gradient stop dragged off the bar stays when its pane closes or its pane
   await dragOff();
   await page.mouse.up();
   assert.equal(await stops(), 2, "a stop dropped off the bar still goes");
-  await page.evaluate(() => {
-    const [a, b] = window.grad.params.ramp.stops;
-    window.grad.set("ramp", { ...window.grad.params.ramp, stops: [a, { color: "#ff0000", pos: 0.5 }, b] });
-  });
+  await page.evaluate(() => window.grad.set("ramp", "linear-gradient(90deg, #000000, #ff0000 50%, #ffffff)"));
   await page.waitForTimeout(50);
   await dragOff();
   await page.evaluate(() => window.grad.destroy());

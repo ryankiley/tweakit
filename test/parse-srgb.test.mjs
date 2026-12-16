@@ -88,17 +88,11 @@ test("the stop gate follows CSS's grammar: shape alone no longer passes", () => 
     "rgb(1\t2\n3)",
   ])
     assert.ok(isColor(s), `accepted: ${s}`);
-  const p = tweaks("G", {
-    g: {
-      type: "gradient",
-      value: [
-        ["rgb(a b c)", 0],
-        ["#000", 0.5],
-        ["#fff", 1],
-      ],
-    },
-  });
-  assert.equal(p.params.g.stops.length, 2, "the invalid stop never reaches the gradient");
+  const warn = console.warn;
+  console.warn = () => {};
+  const p = tweaks("G", { g: "linear-gradient(rgb(a b c), #000 50%, #fff)" });
+  console.warn = warn;
+  assert.doesNotMatch(p.params.g, /gradient|rgb\(a/, "a gradient with an invalid stop isn't taken");
   p.destroy();
 });
 
@@ -188,42 +182,24 @@ test("the stop gate holds oklch()/oklab()/lch()/lab()/color() to CSS Color 4's g
     assert.ok(!isColor(s), `refused: ${JSON.stringify(s)}`);
 });
 test("an invalid oklch() stop never reaches the gradient", () => {
-  const p = tweaks("R7A", {
-    g: {
-      type: "gradient",
-      value: [
-        ["oklch(a b c)", 0],
-        ["#000", 0.5],
-        ["#fff", 1],
-      ],
-    },
-  });
+  const p = tweaks("R7A", { g: "linear-gradient(#000, #fff)" });
   document.body.append(p.el);
+  const warn = console.warn;
+  console.warn = () => {};
   try {
-    assert.deepEqual(
-      p.params.g.stops.map((s) => s.color),
-      ["#000", "#fff"],
-    );
+    const before = p.params.g;
+    p.set("g", "linear-gradient(oklch(a b c), #000 50%, #fff)");
+    assert.equal(p.params.g, before, "a gradient holding one is refused whole");
   } finally {
+    console.warn = warn;
     p.destroy();
   }
 });
 test("a stop's stored text is trimmed, so a non-ASCII space can't ride into the gradient", () => {
-  const p = tweaks("R7B", {
-    g: {
-      type: "gradient",
-      value: [
-        [" red ", 0],
-        [" #fff\n", 1],
-      ],
-    },
-  });
+  const p = tweaks("R7B", { g: "linear-gradient(\u00a0red\u00a0,\t#fff\n)" });
   document.body.append(p.el);
   try {
-    assert.deepEqual(
-      p.params.g.stops.map((s) => s.color),
-      ["red", "#fff"],
-    );
+    assert.equal(p.params.g, "linear-gradient(in srgb 180deg, red 0%, #fff 100%)");
   } finally {
     p.destroy();
   }

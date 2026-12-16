@@ -98,21 +98,15 @@ test("a restore reads only a snapshot's own keys: a control named for an Object.
   }
 });
 
-test("gradient normalizes its value: default pair, clamped positions, tuple stops", () => {
+test("a gradient normalizes its value: a space named, stops in percent, positions clamped", async () => {
   const p = tweaks("G", {
-    def: { type: "gradient" },
-    tup: {
-      type: "gradient",
-      value: [
-        ["#ff0000", -0.5],
-        ["#0000ff", 2],
-      ],
-    },
+    tup: "linear-gradient(90deg, #ff0000 -50%, #0000ff 200%)",
+    bare: "radial-gradient(#000000, #ffffff)",
   });
-  assert.equal(p.params.def.stops.length, 2);
-  assert.ok(typeof p.params.def.interpolation === "string");
-  const pos = p.params.tup.stops.map((s) => s.pos);
-  assert.deepEqual(pos, [0, 1]); // out-of-range positions clamp into [0,1]
+  await p.ready;
+  assert.equal(p.params.tup, "linear-gradient(in srgb 90deg, #ff0000 0%, #0000ff 100%)");
+  assert.equal(p.params.bare, "radial-gradient(in srgb at 50% 50%, #000000 0%, #ffffff 100%)");
+  p.destroy();
 });
 
 // IndexedDB in memory (on globalThis, where the bundle looks): an uploaded image persists there, and storage holds its

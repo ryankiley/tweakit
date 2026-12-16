@@ -1,7 +1,7 @@
 // ── Color — wide-gamut OKLCH picker. Lazy: dynamic-imported on first use, and
 // the only module that loads wide-gamut.js (so basic panels never pay for it).
-import { el, txt, clamp, rangeStep, popover, quietFocus, activeIn, registerControl, words, using } from "../shared.js";
-import { escapeReverts, numField, grabSurface, boxFrac, arrowStep, sayWhenKeysStop, triggerRow } from "../heavy.js";
+import { el, txt, clamp, rangeStep, quietFocus, activeIn, registerControl, words, using } from "../shared.js";
+import { escapeReverts, numField, grabSurface, boxFrac, arrowStep, sayWhenKeysStop } from "../heavy.js";
 import {
   oklchGamutProbe,
   chromaCeil,
@@ -23,8 +23,7 @@ import {
   num,
 } from "../../wide-gamut.js";
 import type { Vec3, Space, Gamut } from "../../wide-gamut.js";
-import type { OnChange, NumField } from "../shared.js";
-import type { Meta } from "../schema.js";
+import type { NumField } from "../shared.js";
 import type { Control, ColorMode } from "../types.js";
 
 /** A parsed color: OKLCH plus alpha. */
@@ -38,8 +37,11 @@ export interface PickerOptions {
 /** The picker body's handle — a Control plus the mode and trigger-painting surface. */
 export interface PickerBody extends Control {
   el: HTMLDivElement;
-  set(v: string): void;
+  /** `keep` holds the notation it is in, as a seeded mode does: a gradient's stops are edited in its blend space. */
+  set(v: string, keep?: boolean): void;
   get(): string;
+  /** The color at another alpha, in the notation it writes. */
+  at(alpha: number): string;
   mode(): ColorMode;
   setMode(m: ColorMode): void;
   reflow(): void;
@@ -422,14 +424,15 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
   // The plane's per-lightness chroma ceiling at a hue, in the gamut the plane stretches to; the last one is kept, so a
   // hue drag builds one per move and the plane, its keys and the thumbs all read the same one, painted or not.
   const plane = () => (showsGamutBoundary(mode) ? "p3" : "srgb");
-  const ceilAt = (l: number) => {
+  const curveNow = () => {
     const k = H + plane();
     if (k !== curveKey) {
       curveKey = k;
       chromaCurve = gamutCurve(H, plane());
     }
-    return sampleCurve(chromaCurve, l);
+    return chromaCurve;
   };
+  const ceilAt = (l: number) => sampleCurve(curveNow(), l);
   // A gray's hue is noise (#808080 reads 89.9°), so a color with no chroma keeps the hue it had: chroma dragged to
   // nothing and back comes back the same hue, and the strip's thumb doesn't jump.
   const keepHue = (c: Oklcha | Vec3) => {
@@ -492,7 +495,7 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
   root.append(area, hueBar, alphaBar, modeRow, channels);
 
   const actx = areaCanvas.getContext("2d", CANVAS_CS);
-  const hctx = hueCanvas.getContext("2d");
+  const hctx = hueCanvas.getContext("2d", CANVAS_CS);
 
   // One offscreen raster per body: a hue drag repaints every move.
   const off = document.createElement("canvas");
@@ -504,9 +507,8 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
       cssH = area.clientHeight;
     if (cssW < 2) return;
     const dpr = window.devicePixelRatio || 1;
-    const stretch = plane();
-    ceilAt(0);
-    const curve = chromaCurve;
+    const stretch = plane(),
+      curve = curveNow();
     const backingW = Math.round(cssW * dpr),
       backingH = Math.round(cssH * dpr);
     // gradient rasterized at 1/4 res
@@ -584,26 +586,23 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
   let hueKey = "",
     hueImg: ImageData | null = null;
   const renderHue = () => {
-    // layout size, as above
-    const w = Math.max(1, hueBar.clientWidth),
-      h = Math.max(1, hueBar.clientHeight),
+    // One row at a quarter of the layout width, stretched over the bar as the plane's raster is: a plane drag repaints
+    // it on every move, and each column is a gamut search.
+    const n = Math.ceil(hueBar.clientWidth / 4),
       lc = stripLC(),
-      k = [w, h, plane(), ...lc.map((v) => v.toFixed(3))].join();
-    if (w < 2 || k === hueKey) return;
+      k = [n, plane(), ...lc.map((v) => v.toFixed(3))].join();
+    if (n < 2 || k === hueKey) return;
     hueKey = k;
-    if (hueCanvas.width !== w || hueCanvas.height !== h || !hueImg) {
-      hueCanvas.width = w;
-      hueCanvas.height = h;
-      hueImg = new ImageData(w, h, CANVAS_CS);
+    if (hueCanvas.width !== n || !hueImg) {
+      hueCanvas.width = n;
+      hueCanvas.height = 1;
+      hueImg = new ImageData(n, 1, CANVAS_CS);
     }
     const d = hueImg.data;
-    for (let x = 0; x < w; x++) {
-      const rgb = convert(stripAt((x / (w - 1)) * 360, lc), "oklch", ENGINE_GAMUT);
-      for (let y = 0; y < h; y++) {
-        const o = (y * w + x) * 4;
-        for (let i = 0; i < 3; i++) d[o + i] = Math.round(clamp(rgb[i], 0, 1) * 255);
-        d[o + 3] = 255;
-      }
+    for (let x = 0; x < n; x++) {
+      const rgb = convert(stripAt((x / (n - 1)) * 360, lc), "oklch", ENGINE_GAMUT);
+      for (let i = 0; i < 3; i++) d[x * 4 + i] = Math.round(clamp(rgb[i], 0, 1) * 255);
+      d[x * 4 + 3] = 255;
     }
     hctx.putImageData(hueImg, 0, 0);
   };
@@ -704,7 +703,7 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
         if (e.key === "Enter") inp.blur();
       });
       escapeReverts(inp, hexText);
-      wrap.append(txt("span", "twk-color-chan-label", "HEX"), inp);
+      wrap.append(txt("span", "twk-color-chan-label", "Hex"), inp);
       channels.append(wrap);
     } else {
       // The same field as Point/Spring, so the grab handle works for color values too.
@@ -841,7 +840,7 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
     // the OLD state, so stop-hopping can't land stop A's text on stop B. Only text fields: blurring the plane reads as
     // focus leaving the popover, which closes it.
     // remode() first: it clears raw
-    set: (v: string) => {
+    set: (v: string, keep?: boolean) => {
       if (!isColor(v)) {
         console.warn(`[tweaks] color: "${String(v).slice(0, 40)}" isn't a color — kept ${colorStr()}`);
         return;
@@ -849,7 +848,7 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
       const ae = activeIn(root) as HTMLElement;
       if (ae && root.contains(ae) && ae.matches("input")) ae.blur();
       [L, C, H, A] = keepHue(parseColor(v));
-      const m = seeded ? null : notationOf(v);
+      const m = seeded || keep ? null : notationOf(v);
       if (m && m !== mode) remode(m);
       flavor = m ? flavorOf(v) : null;
       showMode();
@@ -857,6 +856,7 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
       sync(true);
     },
     get: () => colorStr(),
+    at: (a: number) => flavored(serialize([L, C, H], mode, a), flavor, [L, C, H], a),
     // The gradient reads the mode to choose its blend space and re-points it on a stored ramp.
     mode: () => mode,
     setMode: (m: ColorMode) => {
@@ -870,51 +870,12 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
   };
 }
 
-// ── Color control — a trigger row (label + swatch + value readout) that opens a picker body in a popover. ──
-function createColor(meta: Meta, onChange: OnChange): Control {
-  // ??: an explicit "" label renders none
-  const {
-    root,
-    trigger,
-    chip: swatch,
-    valueEl,
-  } = triggerRow("twk-color", meta.label ?? words()("color", "Color"), "twk-color-swatch");
-
-  const pop = el("div", "twk-color-pop");
-  const paintTrigger = () => {
-    swatch.style.background = body.swatchCss();
-    valueEl.textContent = body.valueText();
-  };
-  const body = createPickerBody(
-    { value: meta.value, mode: meta.mode as ColorMode, onMode: () => paintTrigger() },
-    (c) => {
-      paintTrigger();
-      onChange(c);
-    },
-  );
-  pop.append(body.el);
-  root.append(pop);
-
-  popover(root, trigger, pop, { fallbackH: 340, onOpen: body.reflow, onReflow: body.reflow });
-  paintTrigger();
-
-  return {
-    el: root,
-    set: (v: string) => {
-      if (v == null) return;
-      body.set(v);
-      paintTrigger();
-    },
-    get: () => body.get(),
-  };
-}
-
 /** An oklch() string at display precision, alpha appended only when translucent. */
 const oklchStr = (L: number, C: number, H: number, A: number) =>
   `oklch(${+L.toFixed(4)} ${+C.toFixed(4)} ${+H.toFixed(2)}${A < 0.999 ? ` / ${+A.toFixed(3)}` : ""})`;
 
-export { createPickerBody, parseColor, oklchStr, CHECKER };
-registerControl("color", createColor);
-// Registered beside its control so createColorPicker() (standalone.ts) reaches it through the
-// registry without a static import that would pull the color engine into the basic bundle.
+export { createPickerBody, parseColor, oklchStr, selectAllOnFocus, CHECKER };
+// The color control is gradient.ts, which builds on this. The picker is registered so createColorPicker()
+// (standalone.ts) reaches it through the registry, without a static import that would pull the color engine into the
+// basic bundle.
 registerControl("colorpicker", createPickerBody);

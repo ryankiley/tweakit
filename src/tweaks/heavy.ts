@@ -24,9 +24,11 @@ import {
   onLive,
   sayNow,
   numeric,
+  optValue,
 } from "./shared.js";
 import type { Built, NumSpec, NumField, OnChange } from "./shared.js";
 import type { Meta } from "./schema.js";
+import type { Entry } from "./panel.js";
 
 const svgNS = "http://www.w3.org/2000/svg";
 // The SVG twin of shared.ts's el().
@@ -77,6 +79,14 @@ const escapeReverts = (input: HTMLInputElement, kept: () => string) =>
     e.stopPropagation();
     input.value = kept();
   });
+// A button that is only an icon: `name` is its accessible name and its tooltip.
+const iconBtn = (cls: string, svg: string, name: string, act: () => void) => {
+  const b = btn(cls, svg);
+  b.setAttribute("aria-label", name);
+  b.title = name;
+  b.addEventListener("click", act);
+  return b;
+};
 // Drag a pane by its edge (padding, or a gap between parts) to uncover what's beneath; it keeps that offset from its
 // row while open (st.moved), and the next open resets it. Bound by popover() on a movable pane's first open.
 const dragPane = (pop: HTMLElement, st: { open: boolean; moved: boolean }, place: () => void) =>
@@ -270,7 +280,7 @@ const triggerRow = (cls: string, label: string, chipCls?: string) => {
 };
 
 // A 2-bar drag handle (the icon sets' grips are dots).
-const ICON_GRIP = icon('<path d="M6 4v8M10 4v8"/>', "", 2, 16); // 1.5px bars at the 12px it is drawn at
+const ICON_GRIP = icon('<path d="M6.25 5v6m3.5-6v6"/>', "", 1.5, 16); // two bars, on the kit's 16px grid (icons.ts)
 
 // Grab guide — a dotted line from the grab point to the cursor plus a value bubble, portaled
 // to <body> for a drag. Its four spans (line, dot, arrow, bubble) are addressed by index.
@@ -554,6 +564,7 @@ const SYNONYMS: Record<string, string> = Object.assign(Object.create(null), {
   bezier: "cubicbezier",
   "cubic-bezier": "cubicbezier",
   easing: "motion",
+  gradient: "color",
   toggle: "checkbox",
   switch: "checkbox",
   bool: "checkbox",
@@ -634,30 +645,55 @@ function hideHint() {
     hintTimer = setTimeout(hideHintNow, 80);
   }
 }
-const warned = new Set<string>(); // the gradient faults, refused writes and refused saves already said
+const warned = new Set<string>(); // the refused writes and refused saves already said
 // A message the first time its tag comes up, nothing after.
 const once = (tag: string, msg: string) => (warned.has(tag) ? undefined : (warned.add(tag), msg));
 // The words for the core's notices (shared.ts notice()): what went wrong and the way out, downloaded only when one
-// fires. One that returns nothing has been said before, or is the hint tip, which comes through the same door.
-const NOTICES: Record<string, (...a: any[]) => string | void> = {
-  tip: (anchor: Element, text: string) => showHint(anchor, text),
-  tipOff: () => hideHint(),
-  tipNow: (owner?: Element) => hideHintNow(owner),
+// fires. One that returns nothing has been said before.
+// ── panel.randomize() — a value for each control with a range or a choice to draw from: a slider, number,
+// interval or point in its range, a checkbox, a list, segmented or radio grid among its options, a color in the
+// notation it's written in. What has neither is left alone (text, an image, a color showing a gradient, a shadow, a
+// curve, a number with no bounds), as is a row that's disabled or hidden by its condition. `write` takes them all at once. ──
+const between = ([lo, hi]: number[]) => lo + Math.random() * (hi - lo);
+const bounded = (r: unknown): r is [number, number] => Array.isArray(r) && r.every(Number.isFinite);
+const DRAW: Record<string, (e: Entry) => unknown> = {
+  slider: (e) => (bounded(e.range) ? between(e.range) : undefined),
+  interval: (e) => (bounded(e.range) ? [between(e.range), between(e.range)].sort((a, b) => a - b) : undefined),
+  checkbox: () => Math.random() < 0.5,
+  list: (e) => optValue((e.m.options || [])[Math.floor(Math.random() * (e.m.options || []).length)]), // none: undefined
+  // hex stays hex; any other notation takes an oklch() the picker writes on in its own; a gradient is left as it is
+  color: (e) =>
+    /^#/.test(String(e.get()))
+      ? "#" +
+        Math.floor(Math.random() * 0x1000000)
+          .toString(16)
+          .padStart(6, "0")
+      : /gradient\(/.test(String(e.get()))
+        ? undefined
+        : `oklch(${between([0.45, 0.9]).toFixed(2)} ${between([0.05, 0.25]).toFixed(2)} ${Math.round(between([0, 360]))})`,
+  point: (e) => {
+    const all = Object.entries(e.range as Record<string, number[]>);
+    return all.every(([, r]) => bounded(r)) ? Object.fromEntries(all.map(([k, r]) => [k, between(r)])) : undefined;
+  },
+};
+DRAW.number = DRAW.slider;
+DRAW.segmented = DRAW.radiogrid = DRAW.list;
+function random(entries: Entry[], write: (values: Record<string, unknown>) => void) {
+  const out: Record<string, unknown> = {};
+  for (const e of entries) {
+    const v = e.el.closest(".is-disabled, .twk-cond-hidden") ? undefined : DRAW[e.m.type]?.(e);
+    if (v !== undefined) out[e.id] = v;
+  }
+  write(out);
+}
+
+const NOTICES: Record<string, (...a: any[]) => string | undefined> = {
   unknownType: (where: string, type: string, known: string[], then: "control" | "folder" | "markup") => {
     const names = [...new Set(known)].filter((t) => t !== "folder" && t !== "colorpicker").sort(),
       near = nearest(type, names);
     return `${where}: "${type}" isn't a control type${near ? ` — did you mean "${near}"?` : "."} It ${THEN[then]}. Types: ${names.join(", ")}`;
   },
-  badGradient: (fn: string, value: unknown, all: unknown, n: number) => {
-    const why = !Array.isArray(all)
-      ? `expected { stops: [{ color, pos }] }, got ${value === null ? "null" : typeof value === "object" ? "an object without a stops array" : typeof value}`
-      : n < all.length
-        ? `skipped ${all.length - n} of ${all.length} stops without a CSS color and a numeric pos`
-        : "the gradient has no stops";
-    if (warned.has(fn + why)) return;
-    warned.add(fn + why);
-    return `${fn}(): ${why}`;
-  },
+  gradientText: (label: string) => `"${label}": its value isn't a CSS gradient this can read; it opens on the default`,
   clamp: (key, v, min, max, type) =>
     `set("${key}", ${JSON.stringify(v)}) clamped to ${min > -Infinity ? min : "−∞"}–${max < Infinity ? max : "∞"}; widen min/max${type === "slider" || type === "number" ? ", or set soft: true to allow it" : ""}`,
   sharedKey: (k) =>
@@ -682,7 +718,7 @@ const NOTICES: Record<string, (...a: any[]) => string | void> = {
   ambiguousPath: (key, n) =>
     `set("${key}") is ambiguous — ${n} controls read as that path (a key holding "." beside a folder); rename one`,
   noPath: (key) => `set("${key}") — no control at that path`,
-  resetPath: (key) => `reset("${key}") — no control, folder or tab page at that path; nothing reset`,
+  noneAt: (fn, key) => `${fn}("${key}") — no control, folder or tab page at that path; nothing changed`,
   noValue: (key, type) => `set("${key}") ignored — a ${type} holds no value to set`,
   ambiguousKey: (key, n, eg) =>
     `set("${key}") is ambiguous — ${n} controls share that key; use a dotted path (e.g. "${eg}")`,
@@ -695,14 +731,22 @@ const NOTICES: Record<string, (...a: any[]) => string | void> = {
       ? `set("${key}") ignored — it's a folder/tabs group; set its children instead`
       : `set("${key}") ignored — no control has that key`,
 };
+// What else comes through the notices' door, so the core carries none of it: the hint tip and panel.randomize().
+const WORK: Record<string, (...a: any[]) => void> = { tip: showHint, tipOff: hideHint, tipNow: hideHintNow, random };
 const notice = (kind: string, args: unknown[]) => {
+  if (WORK[kind]) return WORK[kind](...args);
   const msg = NOTICES[kind]?.(...args);
   if (msg) console.warn(`[tweaks] ${msg}`);
 };
 sayNow(notice);
 
+// The easing curves, through here so they share this chunk: the bezier, motion and color controls all read them, and a
+// module only lazy controls reach would otherwise become a chunk of its own (test/chunks.test.mjs holds it to three).
+export { KEYWORDS, parseEasing, easingSamples } from "./easing.js";
+export type { Bez } from "./easing.js";
 export {
   escapeReverts,
+  iconBtn,
   dragPane,
   notice,
   decimalStep,

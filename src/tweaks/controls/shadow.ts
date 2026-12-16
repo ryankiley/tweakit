@@ -1,7 +1,7 @@
-// ── Shadow — a box-shadow editor with the kit's own picker mounted inline (popover() is single-open). The value carries
+// ── Shadow — a box-shadow editor; its color row opens the kit's own picker in a pane beside it. The value carries
 // the CSS as `css`, built only from the numbers and a color the picker accepted as one color token (isColor) — a host
 // string reaching a `style` sink could splice in a url(). Lazy. ──
-import { el, txt, popover, createSegmented, registerControl, icon, isObj, words } from "../shared.js";
+import { el, txt, popover, placeBelow, onScreen, createSegmented, registerControl, isObj, words } from "../shared.js";
 import { numField, triggerRow } from "../heavy.js";
 import { createPickerBody, isColor } from "./color.js";
 import type { OnChange, NumField } from "../shared.js";
@@ -26,8 +26,6 @@ const parseShadow = (s: string): ShadowInput | null => {
   return { inset, x: n[0], y: n[1], blur: n[2] ?? 0, spread: n[3] ?? 0, color: m[0] };
 };
 
-// the kit's chevron; importing icons.ts splits a 4th chunk
-const CHEVRON = icon('<path d="M18 9s-4.4 6-6 6-6-6-6-6"/>', "twk-shadow-chevron", 2.5);
 function createShadow(meta: Meta, onChange: OnChange): Control {
   const tr = words();
   const read = (v: unknown): ShadowInput | null => (typeof v === "string" ? parseShadow(v) : isObj(v) ? v : null);
@@ -44,7 +42,7 @@ function createShadow(meta: Meta, onChange: OnChange): Control {
   const chipTile = el("span", "twk-shadow-chip-tile");
   chip.append(chipTile);
 
-  // ── Popover — a preview card, the position switch, the four lengths, the picker. ──
+  // ── Popover — a preview card, the position switch, the four lengths, the color's row. ──
   const pop = el("div", "twk-color-pop twk-shadow-pop");
   const stage = el("div", "twk-shadow-stage"),
     card = el("div", "twk-shadow-card");
@@ -107,15 +105,14 @@ function createShadow(meta: Meta, onChange: OnChange): Control {
     }
     k = Math.min(1, 64 / w, 40 / h);
   };
-  // The color row discloses the picker, so the pop opens compact.
+  // The color is a row of the pane, as a color is a row of a panel: it opens the picker in a pane of its own.
   const {
+    root: colorRoot,
     trigger: colorRow,
-    right: cRight,
     chip: cSwatch,
     valueEl: cText,
   } = triggerRow("", tr("color", "Color"), "twk-color-swatch");
   colorRow.classList.add("twk-shadow-color");
-  cRight.insertAdjacentHTML("beforeend", CHEVRON);
   const body = createPickerBody(
     { value: typeof init.color === "string" && isColor(init.color) ? init.color : DEF.color, onMode: () => update() },
     () => {
@@ -123,15 +120,23 @@ function createShadow(meta: Meta, onChange: OnChange): Control {
       emit();
     },
   );
-  body.el.hidden = true;
-  // re-place for the new height; the picker lays out now
-  colorRow.addEventListener("click", () => {
-    const show = body.el.hidden;
-    body.el.hidden = !show;
-    colorRow.setAttribute("aria-expanded", String(show));
-    pop_.reflow();
-  });
-  pop.append(stage, insetRow, fields, colorRow, body.el);
+  const colorPop = el("div", "twk-color-pop");
+  colorPop.append(body.el);
+  // Beside the shadow's pane and level with it, on the side with the room, the right first: the preview stays in view
+  // as the color changes. With room on neither side it goes against its row, as any pane.
+  const beside: typeof placeBelow = (row, cp, o) => {
+    placeBelow(row, cp, o);
+    const r = pop.getBoundingClientRect(),
+      [sl, st, sr, sb] = onScreen(),
+      w = cp.offsetWidth,
+      x = r.right + w + 14 <= sr ? r.right + 6 : r.left - w - 14 >= sl ? r.left - w - 6 : NaN;
+    if (x != x) return;
+    cp.style.left = x + "px";
+    cp.style.top = Math.max(st + 6, Math.min(r.top, sb - cp.offsetHeight - 6)) + "px";
+    cp.dataset.side = "below"; // it drops in, whichever side its row would have had it
+  };
+  popover(colorRoot, colorRow, colorPop, { place: beside, fallbackH: 282, onOpen: body.reflow, onReflow: body.reflow });
+  pop.append(stage, insetRow, fields, colorRoot);
   root.append(pop);
 
   const cssAt = (s: number) =>
@@ -167,14 +172,7 @@ function createShadow(meta: Meta, onChange: OnChange): Control {
     fit();
     update();
   };
-  const pop_ = popover(root, trigger, pop, {
-    fallbackH: 300,
-    onOpen: () => {
-      refit();
-      body.reflow();
-    },
-    onReflow: body.reflow,
-  });
+  popover(root, trigger, pop, { fallbackH: 300, onOpen: refit });
   refit();
 
   // Set/restore: the object form or a strict box-shadow string; `css` is ignored, and the color goes through the

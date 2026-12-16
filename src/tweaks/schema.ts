@@ -69,8 +69,9 @@ interface Meta {
   components?: PointComponent[];
   pad?: boolean;
   invertY?: boolean;
-  // Gradient: the verbose form may say `stops` for `value`.
-  stops?: unknown;
+  linked?: boolean;
+  // Color: false keeps it one color, with no switch to a gradient.
+  gradient?: boolean;
   // Plot.
   expr?: string;
   fn?: ((x: number) => number) | null;
@@ -224,6 +225,7 @@ const TYPED_META: Partial<Record<SchemaObject["type"], (v: any, depth: number, k
       components,
       pad: v.pad,
       invertY: v.invertY,
+      linked: v.linked,
       value: Object.fromEntries(components.map((c: PointComponent) => [c.key, c.value ?? 0])),
     };
   },

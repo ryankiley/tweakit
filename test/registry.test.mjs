@@ -33,7 +33,6 @@ const FIXTURES = {
   sides: { type: "sides" },
   motion: { type: "motion" },
   point: { type: "point", components: [{ key: "x" }, { key: "y" }] },
-  gradient: { type: "gradient" },
   plot: { type: "plot", expr: "x" },
   fpsgraph: { type: "fpsgraph" },
   monitor: { type: "monitor", value: 1 },
@@ -44,13 +43,11 @@ const FIXTURES = {
   tabs: { type: "tabs", pages: { A: { x: 1 } } },
 };
 
+// The chunk map's control types. "colorpicker" is the one key that isn't one: the picker alone, which
+// createColorPicker() loads without the color control's gradient editor, and which a schema can't name.
+const LAZY_TYPES = Object.keys(LAZY_IMPORT).filter((t) => t !== "colorpicker");
 // a lazy control may have no table entry: its verbose form passes through
-const declared = new Set([
-  ...Object.keys(TYPED_META),
-  ...Object.keys(DATA_VALUE),
-  ...Object.keys(LAZY_IMPORT),
-  "button",
-]);
+const declared = new Set([...Object.keys(TYPED_META), ...Object.keys(DATA_VALUE), ...LAZY_TYPES, "button"]);
 
 test("every declared control type has a fixture here", () => {
   for (const t of declared) assert.ok(t in FIXTURES, `add a minimal fixture for new control type "${t}"`);
@@ -70,8 +67,7 @@ test("every declared type derives a meta whose control is registered or lazily l
 });
 
 test("every LAZY_IMPORT key is a declared control type (no orphan chunks)", () => {
-  for (const t of Object.keys(LAZY_IMPORT))
-    assert.ok(declared.has(t), `LAZY_IMPORT["${t}"] has no TYPED_META/DATA_VALUE entry`);
+  for (const t of LAZY_TYPES) assert.ok(declared.has(t), `LAZY_IMPORT["${t}"] has no TYPED_META/DATA_VALUE entry`);
 });
 
 test("VALUELESS names only declared types", () => {

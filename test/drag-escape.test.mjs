@@ -133,17 +133,11 @@ test("a point's pad, an interval and a curve handle each come back on Escape", a
 
 test("a gradient stop dragged off the bar comes back on Escape and isn't removed", async () => {
   const { p } = await mount({
-    g: {
-      type: "gradient",
-      stops: [
-        ["#ff0000", 0],
-        ["#00ff00", 0.5],
-        ["#0000ff", 1],
-      ],
-    },
+    g: "linear-gradient(90deg, #ff0000, #00ff00, #0000ff)",
   });
+  const before = p.params.g;
   try {
-    await openPane(p, ".twk-gradient .twk-trigger");
+    await openPane(p, ".twk-color .twk-trigger");
     const pop = document.body.querySelector(".twk-gradient-pop.is-open");
     const rail = pop.querySelector(".twk-gradient-rail");
     rail.getBoundingClientRect = box(200, 12);
@@ -154,11 +148,8 @@ test("a gradient stop dragged off the bar comes back on Escape and isn't removed
     esc(stop);
     assert.equal(stop.dataset.removing, "false");
     stop.dispatchEvent(ptr("pointerup", { clientX: 160, clientY: 90, buttons: 0 }));
-    assert.deepEqual(
-      p.params.g.stops.map((s) => s.pos),
-      [0, 0.5, 1],
-      "three stops, the middle one where it was",
-    );
+    assert.equal(p.params.g, before, "three stops, the middle one where it was");
+    assert.match(before, /#00ff00 50%/);
     assert.ok(pop.classList.contains("is-open"));
   } finally {
     p.destroy();

@@ -66,13 +66,7 @@ test("a bundled consumer of tweakit and of tweakit/single builds a slider, a col
     const p = tweaks("Bundled", {
       size: [12, 0, 40, 1],
       tint: "#7c5cff",
-      fill: {
-        type: "gradient",
-        value: [
-          ["#000000", 0],
-          ["#ffffff", 1],
-        ],
-      },
+      fill: "linear-gradient(90deg, #000000, #ffffff)",
     });
     document.body.append(p.el);
     try {
@@ -80,7 +74,7 @@ test("a bundled consumer of tweakit and of tweakit/single builds a slider, a col
       assert.deepEqual(warns, [], `${entry}: no control went missing`);
       assert.equal(p.params.size, 12);
       assert.equal(p.params.tint, "#7c5cff", `${entry}: the color control registered`);
-      assert.equal(p.params.fill.stops.length, 2, `${entry}: the gradient control registered`);
+      assert.match(p.params.fill, /^linear-gradient\(in srgb 90deg, /, `${entry}: and it holds a gradient`);
     } finally {
       console.warn = warn;
       p.destroy();

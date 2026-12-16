@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import "./_setup-dom.mjs";
-import { loadSingle, key, wait } from "./_helpers.mjs";
+import { loadSingle, key, wait, warnings } from "./_helpers.mjs";
 
 const { tweaks } = await loadSingle();
 
@@ -92,6 +92,23 @@ test("Alt+Backspace on a folder's header resets the folder", async () => {
     assert.equal(p.el.querySelector(".twk-folder").classList.contains("is-collapsed"), false, "and nothing folded");
     key(header, { key: "Backspace" });
     assert.equal(p.params.top, 2, "a bare Backspace does nothing");
+  } finally {
+    p.destroy();
+  }
+});
+
+test("Alt+Backspace on a folder with no values in it does nothing, and says nothing", async () => {
+  const p = tweaks("R5", { top: [1, 0, 10, 1], actions: { go: { action() {} }, sep: { type: "separator" } } });
+  document.body.append(p.el);
+  await p.ready;
+  try {
+    p.set("top", 2);
+    const said = await warnings(async () => {
+      key(p.el.querySelector(".twk-folder-header"), { key: "Backspace", altKey: true });
+      await wait(20);
+    });
+    assert.deepEqual(said, [], "the folder is right there: no typo to report");
+    assert.equal(p.params.top, 2);
   } finally {
     p.destroy();
   }

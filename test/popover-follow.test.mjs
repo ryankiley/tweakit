@@ -8,6 +8,11 @@ import "./_setup-dom.mjs";
 import { loadSingle, wait, ptr } from "./_helpers.mjs";
 
 const { tweaks } = await loadSingle();
+// Where a row is on the page. A color's pane is placed against its row, whose button is only part of it, so both get
+// the rect; every other pane is placed against its button.
+const rowAt = (trigger, rectOf) => {
+  for (const n of [trigger, trigger.closest(".twk-color")]) if (n) n.getBoundingClientRect = rectOf;
+};
 const rect = (top, left = 50, w = 200, h = 32) => ({
   top,
   left,
@@ -27,7 +32,7 @@ test("a scroll carries the popover with its row; the row leaving the viewport cl
   const root = p.el.querySelector(".twk-color"),
     trigger = root.querySelector(".twk-trigger");
   let r = rect(100);
-  trigger.getBoundingClientRect = () => r;
+  rowAt(trigger, () => r);
   trigger.click();
   await wait(60);
   const pop = document.body.querySelector(".twk-color-pop.is-open");
@@ -44,10 +49,10 @@ test("a scroll carries the popover with its row; the row leaving the viewport cl
   r = rect(-20);
   window.dispatchEvent(new window.Event("scroll")); // row partly out (bottom 12): still attached
   assert.ok(root.classList.contains("is-open"), "a row still partly in view keeps its pop");
-  // a resize re-places from scratch: 340 + 12 no longer fits below (768 - 432), so it flips above
-  r = rect(400);
+  // a resize re-places from scratch: 282 + 12 no longer fits below (768 - 512), so it flips above
+  r = rect(480);
   window.dispatchEvent(new window.Event("resize"));
-  assert.equal(pop.style.top, "54px", "resize re-placed, above the row: 400 - 340 - 6");
+  assert.equal(pop.style.top, "192px", "resize re-placed, above the row: 480 - 282 - 6");
   r = rect(-100);
   window.dispatchEvent(new window.Event("scroll")); // bottom -68: gone
   assert.ok(!root.classList.contains("is-open"), "the row scrolled out of view closes its pop");
@@ -64,7 +69,7 @@ test("a row scrolled out of a floating panel closes its pop, though it's still i
     trigger = root.querySelector(".twk-trigger");
   p.el.getBoundingClientRect = () => rect(60, 16, 236, 300); // the scrolling panel shows 60..360
   let r = rect(100);
-  trigger.getBoundingClientRect = () => r;
+  rowAt(trigger, () => r);
   trigger.click();
   await wait(60);
   // partly past the panel's top edge (bottom 72): still attached
@@ -86,7 +91,7 @@ test("an inner scroller's scroll (capture) is heard too, and a hidden row closes
   const root = p.el.querySelector(".twk-color"),
     trigger = root.querySelector(".twk-trigger");
   let r = rect(300);
-  trigger.getBoundingClientRect = () => r;
+  rowAt(trigger, () => r);
   trigger.click();
   await wait(60);
   const pop = document.body.querySelector(".twk-color-pop.is-open");
@@ -112,7 +117,7 @@ test("a list records the side it opened on and its height, so its entrance grows
   await p.ready;
   const trigger = p.el.querySelector(".twk-select-trigger");
   let r = rect(100);
-  trigger.getBoundingClientRect = () => r;
+  rowAt(trigger, () => r);
   trigger.click();
   await wait(60);
   const pop = document.body.querySelector(".twk-select-dropdown.is-open");
@@ -134,7 +139,7 @@ test("a popover reopened as it fades out stays where it is and turns around; onl
   document.body.append(p.el);
   await p.ready;
   const trigger = p.el.querySelector(".twk-select-trigger");
-  trigger.getBoundingClientRect = () => rect(100);
+  rowAt(trigger, () => rect(100));
   trigger.click();
   await wait(60);
   const pop = document.body.querySelector(".twk-select-dropdown.is-open");
@@ -169,7 +174,7 @@ test("an editor's pane takes its trigger's width, as the list's does, and the sa
   await p.ready;
   for (const sel of [".twk-color .twk-trigger", ".twk-select-trigger"]) {
     const trigger = p.el.querySelector(sel);
-    trigger.getBoundingClientRect = () => rect(100, 50, 300);
+    rowAt(trigger, () => rect(100, 50, 300));
     trigger.click();
     await wait(60);
     const pop = document.body.querySelector(".twk-portal.is-open");
@@ -186,7 +191,7 @@ test("a pane held at its floor by a nested folder's narrower row keeps the row's
   document.body.append(p.el);
   await p.ready;
   const trigger = p.el.querySelector(".twk-color .twk-trigger");
-  trigger.getBoundingClientRect = () => rect(100, 50, 236);
+  rowAt(trigger, () => rect(100, 50, 236));
   trigger.click();
   await wait(60);
   const pop = document.body.querySelector(".twk-color-pop.is-open");
@@ -197,13 +202,13 @@ test("a pane held at its floor by a nested folder's narrower row keeps the row's
     get: () => Math.max(236, parseFloat(pop.style.width) || 0),
     configurable: true,
   });
-  trigger.getBoundingClientRect = () => rect(100, 70, 216); // two folders in: 20px of indent
+  rowAt(trigger, () => rect(100, 70, 216)); // two folders in: 20px of indent
   trigger.click();
   await wait(60);
   assert.equal(pop.style.left, "50px", "right edge on the row's (286), so the pane spans the panel's 50–286");
   trigger.click();
   await wait(230);
-  trigger.getBoundingClientRect = () => rect(100, 50, 300);
+  rowAt(trigger, () => rect(100, 50, 300));
   trigger.click();
   await wait(60);
   assert.equal(pop.style.left, "50px", "a row the pane can match starts at its left edge as before");
@@ -223,7 +228,7 @@ test("Escape in a field with a typed edit puts it back and stops; the next close
     t.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
   try {
     const trigger = p.el.querySelector(".twk-shadow .twk-trigger");
-    trigger.getBoundingClientRect = () => rect(100);
+    rowAt(trigger, () => rect(100));
     trigger.click();
     await wait(60);
     const pop = document.body.querySelector(".twk-color-pop.is-open"),
@@ -251,7 +256,7 @@ test("a pane drags by its edge and keeps that offset while open; a press on its 
   await p.ready;
   const trigger = p.el.querySelector(".twk-color .twk-trigger");
   let r = rect(100);
-  trigger.getBoundingClientRect = () => r;
+  rowAt(trigger, () => r);
   // an open pane's frame watchdog would keep a failed run alive
   try {
     trigger.click();
@@ -297,7 +302,7 @@ test("Escape hands focus back to the row as the pane was opened: quietly after a
   await p.ready;
   try {
     const trigger = p.el.querySelector(".twk-select-trigger");
-    trigger.getBoundingClientRect = () => rect(100);
+    rowAt(trigger, () => rect(100));
     const calls = [];
     const focus = trigger.focus.bind(trigger);
     trigger.focus = (o) => {
@@ -328,7 +333,7 @@ test("a list's dropdown doesn't move: it's a menu that closes on a pick", async 
   await p.ready;
   try {
     const trigger = p.el.querySelector(".twk-select-trigger");
-    trigger.getBoundingClientRect = () => rect(100);
+    rowAt(trigger, () => rect(100));
     trigger.click();
     await wait(60);
     const dd = document.body.querySelector(".twk-select-dropdown.is-open");
@@ -343,7 +348,7 @@ test("a list's dropdown doesn't move: it's a menu that closes on a pick", async 
   }
 });
 
-test("a pane that changes size while open is placed again: it stays on its row", async () => {
+test("a pane that changes size while open holds its top edge, and moves only to stay on screen", async () => {
   const observed = [];
   globalThis.ResizeObserver = window.ResizeObserver = class {
     constructor(cb) {
@@ -359,20 +364,25 @@ test("a pane that changes size while open is placed again: it stays on its row",
   document.body.append(p.el);
   await p.ready;
   try {
-    // near the bottom of a 768 window: it opens above
+    // near the bottom of a 768 window: it opens above, at its fallback 282
     const trigger = p.el.querySelector(".twk-color .twk-trigger");
-    trigger.getBoundingClientRect = () => rect(700);
+    rowAt(trigger, () => rect(600));
     trigger.click();
     await wait(60);
     const pop = document.body.querySelector(".twk-color-pop.is-open"),
-      ro = observed.at(-1);
-    let h = 340;
+      ro = observed.at(-1),
+      top = `${600 - 282 - 6}px`;
+    assert.equal(pop.style.top, top, "above its row");
+    let h = 370;
     Object.defineProperty(pop, "offsetHeight", { get: () => h, configurable: true });
     ro.cb();
-    assert.equal(pop.style.top, `${700 - 340 - 6}px`, "above its row");
-    h = 290;
+    assert.equal(pop.style.top, top, "grown, its top edge is where it was: the switch stays under the pointer");
+    h = 282;
     ro.cb();
-    assert.equal(pop.style.top, `${700 - 290 - 6}px`, "shrunk, it stays 6px above its row instead of leaving a gap");
+    assert.equal(pop.style.top, top, "and shrunk");
+    h = 500;
+    ro.cb();
+    assert.equal(pop.style.top, `${768 - 500 - 6}px`, "too tall for the room under it, it slides up by what it must");
     trigger.click();
     await wait(10);
     assert.ok(ro.off, "closing lets go of the observer");
@@ -383,6 +393,26 @@ test("a pane that changes size while open is placed again: it stays on its row",
   }
 });
 
+test("a color's pane opens on a side with room for a gradient, so switching to one never flips it", async () => {
+  // 768 tall: under a row at 400 there is room for one color's pane (282) and not for a gradient's (370)
+  const p = tweaks("Side", { tint: "#7C5CFF", only: { type: "color", value: "#7C5CFF", gradient: false } });
+  document.body.append(p.el);
+  await p.ready;
+  try {
+    const [tint, only] = p.el.querySelectorAll(".twk-color > .twk-trigger");
+    for (const t of [tint, only]) rowAt(t, () => rect(400));
+    tint.click();
+    await wait(60);
+    assert.equal(document.body.querySelector(".twk-color-pop.is-open").style.top, `${400 - 282 - 6}px`, "above");
+    only.click();
+    await wait(60);
+    const pop = document.body.querySelector(".twk-color-pop.is-open");
+    assert.equal(pop.style.top, `${432 + 6}px`, "a color that is never a gradient needs no such room: below");
+  } finally {
+    p.destroy();
+  }
+});
+
 test("a pane follows its row when the row moves with no scroll, and closes when the row is hidden", async () => {
   const p = tweaks("Moved", { tint: "#00aa00" });
   document.body.append(p.el);
@@ -390,7 +420,7 @@ test("a pane follows its row when the row moves with no scroll, and closes when 
   const root = p.el.querySelector(".twk-color"),
     trigger = root.querySelector(".twk-trigger");
   let r = rect(100);
-  trigger.getBoundingClientRect = () => r;
+  rowAt(trigger, () => r);
   trigger.click();
   await wait(60);
   const pop = document.body.querySelector(".twk-color-pop.is-open");
@@ -399,6 +429,20 @@ test("a pane follows its row when the row moves with no scroll, and closes when 
   await wait(60);
   assert.equal(pop.style.top, "198px", "the pane came along");
   assert.equal(pop.style.left, "80px");
+  // A press scales the row a touch, and its rect with it: the pane holds still through the press and its release.
+  const matches = trigger.matches;
+  trigger.matches = (sel) => sel === ":active" || matches.call(trigger, sel);
+  r = rect(161, 82);
+  await wait(60);
+  assert.equal(pop.style.top, "198px", "a pressed row doesn't carry its pane");
+  assert.equal(pop.style.left, "80px");
+  trigger.matches = matches;
+  r = rect(160, 80); // released: back where it was
+  await wait(360);
+  assert.equal(pop.style.top, "198px");
+  r = rect(180, 80); // and a real move after it is followed again
+  await wait(60);
+  assert.equal(pop.style.top, "218px");
   r = rect(0, 0, 0, 0); // the row was hidden
   await wait(60);
   assert.ok(!root.classList.contains("is-open"), "a hidden row closes its pane");
