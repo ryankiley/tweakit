@@ -47,7 +47,8 @@ import type { Meta } from "../schema.js";
 import type { Control, Option } from "../types.js";
 
 // ── Slider control ──
-const CLICK_THRESHOLD = 3;
+const CLICK_THRESHOLD = 3,
+  TAP_SLOP = 8; // px
 function createSlider(meta: Meta, onChange: OnChange): Control {
   const label = meta.label;
   let { min, max, step } = normalizeRange(meta.min, meta.max, meta.step, [+(meta.value as number)], label);
@@ -138,8 +139,10 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
   };
   render();
 
-  // The press on the track: none between presses, a click until it travels past the threshold, then a scrub. `fine`
-  // anchors the scrub while Alt is held. `rect` is measured at each press and outlives it: a snap slider settles on it.
+  // The press: none between presses, a click until it travels past the threshold, then a scrub. On the track it moves
+  // the value at once. On the readout (`edit`) it moves nothing until it scrubs, and one that never does is a click,
+  // which opens the editor. `fine` anchors the scrub while Alt is held. `rect` is measured at each press and outlives
+  // it: a snap slider settles on it.
   let rect: DOMRect | null = null,
     press: {
       id: number;
@@ -148,9 +151,12 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
       v: number;
       exact: boolean; // v was the default, as written
       at: Element; // what took the pointer capture
+      edit?: boolean;
+      far?: boolean; // it left where it began, so it's no click
       scrub?: boolean;
       fine?: { x: number; v: number } | null;
     } | null = null,
+    noEdit = false, // the readout's last press scrubbed or was taken back, so its click opens nothing
     snapTimer: number;
   const GLIDE_FILL = `width 0.34s ${EASE_GLIDE}`;
   const GLIDE_HANDLE = `left 0.34s ${EASE_GLIDE}, opacity 0.15s, transform 0.2s ${EASE_SPRING}`;
@@ -274,27 +280,36 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
     if (!sRAF) sRAF = requestAnimationFrame(springFrame);
   };
 
-  track.addEventListener("pointerdown", (e) => {
-    if (valueEl.classList.contains("is-editing")) return;
-    if (e.button !== 0 || press) return; // primary button only; no second-pointer hijack
-    e.preventDefault();
-    // preventDefault suppressed click-to-focus; restore it without the keyboard ring (programmatic focus otherwise
-    // reads as keyboard).
-    track.focus({ focusVisible: false });
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, v: value, exact, at: e.target as Element };
-    try {
-      (e.target as Element).setPointerCapture(e.pointerId);
-    } catch {}
+  // The press takes hold of the value: snap springs to the pressed notch; continuous glides there, the glide cleared on
+  // the first move so dragging stays 1:1.
+  const engage = (clientX: number) => {
     clearTimeout(snapTimer);
     track.style.transition = "";
     track.classList.add("is-active");
-    rect = wrap.getBoundingClientRect();
-    // Snap springs to the pressed notch; continuous glides there, the glide cleared on the first move so dragging stays
-    // 1:1.
     glide(!snap);
-    if (snap) springStart(e.clientX);
-    else set(valFromX(e.clientX));
-  });
+    if (snap) springStart(clientX);
+    else set(valFromX(clientX));
+  };
+  const down = (e: PointerEvent, edit?: boolean) => {
+    if (valueEl.classList.contains("is-editing")) return;
+    if (e.button !== 0 || press) return; // primary button only; no second-pointer hijack
+    // Not on the readout: WebKit drops a tap's click once its pointerdown is cancelled, and that click is the editor's.
+    if (!edit) e.preventDefault();
+    // preventDefault suppressed click-to-focus; restore it without the keyboard ring (programmatic focus otherwise
+    // reads as keyboard).
+    track.focus({ focusVisible: false });
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, v: value, exact, at: e.target as Element, edit };
+    noEdit = false;
+    try {
+      (e.target as Element).setPointerCapture(e.pointerId);
+    } catch {}
+    rect = wrap.getBoundingClientRect();
+    if (!edit) engage(e.clientX);
+  };
+  // The readout's own listener, so nothing wired on it after (the panel's reset) can keep the press from the slider;
+  // from there it reaches the track with the press already taken.
+  valueEl.addEventListener("pointerdown", (e) => down(e, true));
+  track.addEventListener("pointerdown", (e) => down(e));
   track.addEventListener("pointermove", (e) => {
     if (!press || e.pointerId !== press.id) return;
     // Released outside the window: a captured pointerup never reaches us, so bail on the next move.
@@ -302,7 +317,13 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
       up();
       return;
     }
-    if (!press.scrub && Math.hypot(e.clientX - press.x, e.clientY - press.y) > CLICK_THRESHOLD) {
+    // A finger's tap on the readout wanders further than a mouse's click before it's a drag, and only sideways travel
+    // takes hold of the value there: a swipe up or down is the page's scroll, about to be taken away.
+    const slop = press.edit && e.pointerType !== "mouse" ? TAP_SLOP : CLICK_THRESHOLD,
+      dx = e.clientX - press.x;
+    if (Math.hypot(dx, e.clientY - press.y) > slop) press.far = true;
+    if (!press.scrub && press.far && (!press.edit || Math.abs(dx) > slop)) {
+      if (press.edit) engage(e.clientX);
       press.scrub = true;
       glide(false);
     }
@@ -328,6 +349,14 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
   // from comes back.
   const up = (e?: PointerEvent, cancel?: boolean) => {
     if (!press || (e && e.pointerId !== press.id)) return;
+    if (press.edit) {
+      noEdit = !!press.far || !!cancel;
+      // it never took hold of the value, so there's nothing to put back or settle
+      if (!press.scrub) {
+        press = null;
+        return;
+      }
+    }
     // A default between a snap slider's notches comes back as written, at once: the spring would settle it on one.
     const between = !!cancel && snap && press.exact && !onGrid(press.v, min, step);
     if (between) {
@@ -385,25 +414,8 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
     set(clamp(exact ? stepToward(value, nv, min, step) : nv, min, max));
   });
 
-  // value: hover 800ms → editable; click → inline input
-  let hoverTimer: number;
-  valueEl.addEventListener("mouseenter", () => {
-    hoverTimer = setTimeout(() => valueEl.classList.add("is-editable"), 800);
-  });
-  valueEl.addEventListener("mouseleave", () => {
-    clearTimeout(hoverTimer);
-    if (!valueEl.classList.contains("is-editing")) valueEl.classList.remove("is-editable");
-  });
-  valueEl.addEventListener("pointerdown", (e) => {
-    // Touch/pen have no hover to arm the edit gate, so a tap on the readout arms it directly.
-    if (e.pointerType && e.pointerType !== "mouse") {
-      valueEl.classList.add("is-editable");
-      e.stopPropagation();
-    } else if (valueEl.classList.contains("is-editable")) e.stopPropagation();
-  });
-  // The inline editor, reached from the armed readout's click or Enter on the focused track. Enter
-  // commits and Escape cancels, both returning focus to the track; a blur commits and leaves focus where the user sent
-  // it.
+  // The inline editor, reached from a click on the readout or Enter on the focused track. Enter commits and Escape
+  // cancels, both returning focus to the track; a blur commits and leaves focus where the user sent it.
   const openEditor = () => {
     if (valueEl.classList.contains("is-editing")) return;
     const input = el("input", "twk-slider-input");
@@ -414,14 +426,19 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
     input.value = parse ? show(out()) : readNum(out(), min, step);
     // read back: a text field drops line breaks
     const opened = input.value;
-    input.style.width = opened.length + 1 + "ch";
+    // The readout's own width, so the field is the hover's pill and the second click of a double-click lands on it;
+    // wider only for text that needs it. A figure is 1ch (tabular), parsed text may be wider, so typing it gets a spare.
+    const w = valueEl.getBoundingClientRect().width;
+    const fit = (spare = 0) => (input.style.width = `max(${w}px, ${input.value.length + spare}ch)`);
+    fit();
+    input.addEventListener("input", () => fit(parse ? 1 : 0));
     valueEl.classList.add("is-editing");
     valueEl.replaceWith(input);
     input.focus();
     input.select();
     const restore = () => {
       input.replaceWith(valueEl);
-      valueEl.classList.remove("is-editing", "is-editable");
+      valueEl.classList.remove("is-editing");
     };
     // Typed text is read by `parse`, or else strictly as a whole number (not parseFloat, which reads
     // "1,000" as 1). Only a finite number commits, and never text left as it opened: a format coarser
@@ -437,6 +454,13 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
       restore();
     };
     input.addEventListener("pointerdown", (e) => e.stopPropagation());
+    // The second click of a double-click on the readout lands here and leaves the whole number selected, not the
+    // word under it ("0" of "-0.040"). After a click of the field's own, a double-click selects as text does.
+    let own = false;
+    input.addEventListener("mousedown", (e) => {
+      if (e.detail > 1 && !own) e.preventDefault();
+      else own = true;
+    });
     input.addEventListener("blur", commit);
     // Focus moves to the track BEFORE the input leaves the DOM (blur-commit unhooked so it doesn't commit
     // twice): removing a focused node first lands focus on <body>, and a focus() in the same task was dropped.
@@ -456,10 +480,24 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
     });
   };
   valueEl.addEventListener("click", () => {
-    if (valueEl.classList.contains("is-editable")) openEditor();
+    if (noEdit) noEdit = false;
+    else openEditor();
   });
 
-  return { el: wrap, set: (v: number | string) => set(v, false, true), get: out, range: [min, max] };
+  return {
+    el: wrap,
+    set: (v: number | string) => {
+      // A write while the readout is held (the panel's hold-to-reset) ends that press: the finger's drift after it is
+      // no drag, and its release no click.
+      if (press?.edit && !press.scrub) {
+        press = null;
+        noEdit = true;
+      }
+      set(v, false, true);
+    },
+    get: out,
+    range: [min, max],
+  };
 }
 
 function createToggle(meta: Meta, onChange: OnChange): Control {

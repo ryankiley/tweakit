@@ -338,23 +338,39 @@ test("a header press released off the header can't leave the panel dragging on h
   p.destroy();
 });
 
-test("double-clicking a slider readout resets it even once the hover armed the editor", async () => {
-  // Regression: after the hover armed click-to-type, click #1 swapped in the input and the dblclick landed there.
-  const p = tweaks("DblEdit", { x: [5, 0, 100, 1] });
+test("a double-click on a slider's readout opens its editor with the number selected, and resets nothing", async () => {
+  // A click there types, so the double-click reset every other row has would wipe a value on the way to editing it.
+  const p = tweaks("DblEdit", { x: [5, 0, 100, 1], span: { type: "interval", value: [20, 80], min: 0, max: 100 } });
   document.body.append(p.el);
+  await p.ready;
   p.set("x", 42);
   const val = p.el.querySelector(".twk-slider-value");
-  val.dispatchEvent(new Event("mouseenter", { bubbles: true }));
-  await wait(850); // arm the hover-to-edit gate
-  assert.ok(val.classList.contains("is-editable"), "editing armed");
+  assert.equal(val.title, "", "its tooltip doesn't promise a double-click reset");
 
   val.dispatchEvent(new Event("click", { bubbles: true })); // click #1 opens the editor…
   const input = p.el.querySelector(".twk-slider-input");
   assert.ok(input, "the inline editor opened");
-  input.dispatchEvent(new Event("dblclick", { bubbles: true })); // …so the dblclick retargets to it
+  // …and click #2 lands on it: its press keeps the selection, and the double-click is the field's
+  const press = new window.MouseEvent("mousedown", { bubbles: true, cancelable: true, detail: 2 });
+  input.dispatchEvent(press);
+  assert.ok(press.defaultPrevented, "the second press leaves the whole number selected");
+  input.dispatchEvent(new window.MouseEvent("dblclick", { bubbles: true, detail: 2 }));
+  assert.equal(p.params.x, 42, "the value stayed");
+  assert.equal(p.el.querySelector(".twk-slider-input"), input, "and the editor stayed open");
 
-  assert.equal(p.params.x, 5, "reset to the schema default");
-  assert.equal(p.el.querySelector(".twk-slider-input"), null, "the editor closed behind it");
+  // once the field has had a click of its own, a double-click in it selects as text does
+  const own = new window.MouseEvent("mousedown", { bubbles: true, cancelable: true, detail: 1 });
+  input.dispatchEvent(own);
+  const again = new window.MouseEvent("mousedown", { bubbles: true, cancelable: true, detail: 2 });
+  input.dispatchEvent(again);
+  assert.ok(!own.defaultPrevented && !again.defaultPrevented);
+
+  // an interval's readout doesn't type, so it keeps the reset
+  p.set("span", [30, 40]);
+  const band = p.el.querySelector(".twk-interval .twk-slider-value");
+  assert.ok(band.title, "and its tooltip");
+  band.dispatchEvent(new Event("dblclick", { bubbles: true, cancelable: true }));
+  assert.deepEqual(p.params.span, [20, 80]);
   p.destroy();
 });
 
