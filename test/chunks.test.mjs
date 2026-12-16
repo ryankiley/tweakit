@@ -14,13 +14,7 @@ test("every lazy control loads from the split build and registers", async () => 
     number: { type: "number", value: 1 },
     interval: { type: "interval", value: [2, 8], min: 0, max: 10, step: 1 },
     color: "#7c5cff",
-    gradient: {
-      type: "gradient",
-      value: [
-        ["#000", 0],
-        ["#fff", 1],
-      ],
-    },
+    gradient: "linear-gradient(#000, #fff)",
     image: { type: "image" },
     fps: { type: "fpsgraph" },
     monitor: { type: "monitor", value: 1 },
@@ -50,7 +44,7 @@ test("every lazy control loads from the split build and registers", async () => 
 
 // esbuild splits per module: a module imported by the core entry AND by a lazy control is
 // hoisted into its own shared chunk. The kit keeps exactly three — shared.ts (core + every
-// control), the color engine (color + gradient) and heavy.ts (the helpers only lazy
+// control), the color engine (the color control and the picker alone) and heavy.ts (the helpers only lazy
 // controls use) — and core imports only the first, so a basic panel fetches core plus one
 // chunk. A lazy control importing a core-only module (icons, feedback, schema) would
 // mint a fourth, and every basic panel would fetch one more file while the build's size

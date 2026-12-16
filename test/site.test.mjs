@@ -79,12 +79,16 @@ const line = (src, name) => {
 // Compare what draws: the markup inside the <svg> (class hooks aside) and the stroke width.
 const unhooked = (body) => body.replace(/ class="[^"]*"/g, "");
 const kitIcon = (src, name) => {
-  const [, body, width = "2"] = line(src, name).match(/icon\(\s*'([^']*)'(?:,\s*"[^"]*")?(?:,\s*([\d.]+))?,?\s*\)/);
-  return { body: unhooked(body), width };
+  const [, body, width = "2", box = "24"] = line(src, name).match(
+    /icon\(\s*'([^']*)'(?:,\s*"[^"]*")?(?:,\s*([\d.]+))?(?:,\s*(\d+))?,?\s*\)/,
+  );
+  return { body: unhooked(body), width, box };
 };
 const siteIcon = (src, name) => {
-  const [, width, body] = line(src, name).match(/stroke-width="([\d.]+)"[^>]*>(.*)<\/svg>/);
-  return { body: unhooked(body), width };
+  const [, box, width, body] = line(src, name).match(
+    /viewBox="0 0 (\d+) \1"[^>]*stroke-width="([\d.]+)"[^>]*>(.*)<\/svg>/,
+  );
+  return { body: unhooked(body), width, box };
 };
 
 test("the docs site's copy/check icons match the kit's", async () => {

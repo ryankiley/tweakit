@@ -17,8 +17,8 @@ const LAZY_IMPORT: Record<string, () => Promise<unknown>> = Object.assign(
     ? {
         number: () => import("./heavy.js"), // heavy.js registers the Number control itself
         interval: () => import("./controls/interval.js"),
-        color: () => import("./controls/color.js"),
-        gradient: () => import("./controls/gradient.js"),
+        color: () => import("./controls/gradient.js"), // the control, a color or a gradient; it builds on color.js
+        colorpicker: () => import("./controls/color.js"), // the picker alone, createColorPicker()'s
         shadow: () => import("./controls/shadow.js"),
         sides: () => import("./controls/sides.js"),
         tabs: () => import("./controls/tabs.js"),

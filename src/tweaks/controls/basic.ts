@@ -110,7 +110,8 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
         (_, i) => (((i + 1) * step) / (max - min)) * 100,
       )
     : [];
-  home.style.left = clamp(((def - min) / (max - min || 1)) * 100, 0, 100) + "%";
+  const homeAt = clamp((def - min) / (max - min || 1), 0, 1);
+  home.style.left = homeAt * 100 + "%";
   for (const pct of marks) {
     const m = el("div", "twk-slider-hashmark");
     m.style.left = pct + "%";
@@ -140,10 +141,11 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
       if (valueW) labelEl.style.maxWidth = Math.max(0, trackW - valueW - 30) + "px";
       const hx = Math.max(5, (pct / 100) * trackW + pull - 9);
       track.classList.toggle("is-dodge", overlapsText(m, hx, 3));
+      track.classList.toggle("is-over", Math.abs(hx + 1.5 - homeAt * trackW) < 4); // the handle is on the default's tick
     }
   };
   // measured as the boxes change (fonts settling, a resize), not on every move
-  const boxes = textBoxes(wrap, labelEl, valueEl, () => render());
+  const boxes = textBoxes(wrap, labelEl, valueEl, render);
   render();
 
   // The press: none between presses, a click until it travels past the threshold, then a scrub. On the track it moves

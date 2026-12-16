@@ -109,7 +109,7 @@ export const examples = [
         <tr><td><code>--twk-shadow-dropdown</code>, <code>--twk-shadow-panel</code>, <code>--twk-shadow-panel-lifted</code></td><td>popover, panel and floating elevations</td></tr>
         <tr><td><code>--twk-font-sans</code>, <code>--twk-font-mono</code></td><td>font stacks</td></tr>
         <tr><td><code>--twk-radius</code>, <code>--twk-row-height</code></td><td>corner radius and row height</td></tr>
-        <tr><td><code>--twk-width</code></td><td>the panel's width, 256px by default</td></tr>
+        <tr><td><code>--twk-width</code></td><td>the panel's width, 280px by default</td></tr>
       </table>`,
   },
   {
@@ -139,8 +139,8 @@ export const examples = [
     noMount: true,
     css: `
       .th-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-                    gap: 16px; align-items: start; width: 100%; max-width: 800px; }   /* up to three default-width panels */
-      .th-recipe { justify-self: center; width: 100%; max-width: 256px; }
+                    gap: 16px; align-items: start; width: 100%; max-width: 872px; }   /* up to three default-width panels */
+      .th-recipe { justify-self: center; width: 100%; max-width: 280px; }
       .th-recipe .twk-panel { --twk-width: 100%; }   /* each fills its column, up to the default width: three across when they fit */`,
     run: ({ tweaks, target }) => {
       const gallery = target.querySelector(".th-gallery");

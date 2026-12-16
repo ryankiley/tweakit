@@ -253,9 +253,9 @@ function renderScript(page) {
   const hasMarkup = page.examples.some((ex) => ex.html);
   if (!runs.length && !hasMarkup && !page.script) return "";
   // A page with [data-twk] markup imports the auto entry, whose enhance(document) on load alone powers those examples.
-  let js = `import { tweaks, enhance, gradientCss } from "./tweaks/${hasMarkup ? "auto" : "core"}.js";\n`;
+  let js = `import { tweaks, enhance } from "./tweaks/${hasMarkup ? "auto" : "core"}.js";\n`;
   if (runs.length) {
-    js += `const wire = (id, fn) => { const ex = document.getElementById(id); fn({ tweaks, enhance, gradientCss, mount: ex.querySelector(".ex-mount"), target: ex.querySelector(".ex-target") }); };\n`;
+    js += `const wire = (id, fn) => { const ex = document.getElementById(id); fn({ tweaks, enhance, mount: ex.querySelector(".ex-mount"), target: ex.querySelector(".ex-target") }); };\n`;
     for (const ex of runs) {
       const src = ex.run.toString();
       // "</script" closes the inline module and "<!--" corrupts the parser, so refuse at build.

@@ -47,9 +47,13 @@ export const examples = [
       fire, the UI follows), and <code>panel.reset()</code> restores every default,
       the same thing the toolbar's reset button does. Give it a dotted path,
       <code>panel.reset("card")</code>, and only that folder, tab page or control goes back;
-      Alt+Backspace on a folder's header does the same. To move several at once, hand
+      Alt+Backspace on a folder's header does the same. <code>panel.randomize()</code> rolls
+      every control that has a range or a choice to draw from (a slider, a list, a
+      color), all of them in one change and one undo step; with a path,
+      <code>panel.randomize("card")</code>, that folder's alone. To move several at once, hand
       <code>panel.setMany({ key: v, "folder.child": w })</code> a flat map: it applies the
-      whole batch and notifies once, not once per key (the shuffle below sets two). Pass
+      whole batch and notifies once, not once per key (the shuffle below sets two; the panel's
+      own Randomize button is a <code>{ action }</code> that calls <code>panel.randomize()</code>). Pass
       <code>{ silent: true }</code> as the last argument to <code>set</code>,
       <code>setMany</code> or <code>fromJSON</code> to apply a value without calling your
       <code>on()</code> listeners, for mirroring a change the host already made so it
@@ -68,7 +72,7 @@ export const examples = [
       <div class="demo-remote">
         <div class="pa-tile"></div>
         <div class="demo-remote-row">
-          <button class="demo-btn pa-shuffle" type="button">panel.set(…) random</button>
+          <button class="demo-btn pa-shuffle" type="button">panel.setMany(…)</button>
           <button class="demo-btn pa-restore" type="button">panel.reset()</button>
         </div>
       </div>`,
@@ -80,6 +84,7 @@ export const examples = [
       const panel = tweaks("Remote", {
         hue: [260, 0, 360, 1],
         lift: [0, 0, 40, 1],
+        randomize: { action: () => panel.randomize() },
       });
       mount.append(panel.el);
 
@@ -362,11 +367,7 @@ export const examples = [
       wide-gamut modes give a CSS color like <code>oklch(…)</code>, which a native
       <code>&lt;input type="color"&gt;</code> won't accept; feed that only hex. Both handles
       exist synchronously; on the code-split build a lazy control fills its <code>el</code>
-      in behind <code>ready</code>.</p>
-      <p><code>gradientCss(value, direction?)</code> and <code>gradientStops(value)</code> turn
-      a gradient control's value into CSS, easing expanded and blend space honored; the
-      editor's own preview draws through the same function. Pure string work: no control
-      needs to be mounted. See <a href="./color-and-gradient.html#ex-gradient">Gradient</a>.</p>`,
+      in behind <code>ready</code>.</p>`,
     code: `
       import { mountControl, createColorPicker } from "tweakit";
 
@@ -381,10 +382,7 @@ export const examples = [
         onChange: (c) => swatch.style.background = c,
       });
       myPopover.append(picker.el);
-      swatch.addEventListener("click", () => { openPopover(); picker.reflow(); });
-
-      import { gradientCss } from "tweakit";
-      panel.on((p) => hero.style.background = gradientCss(p.ramp, 135));`,
+      swatch.addEventListener("click", () => { openPopover(); picker.reflow(); });`,
   },
   {
     title: "The rest of the options",

@@ -432,7 +432,11 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   // Reset reads as having nothing to do while every value is at its default, unless opts.onReset gives it work of its
   // own. aria-disabled, not disabled: it stays in the tab order, and says why it does nothing.
   const dimReset = () =>
-    resetBtn.setAttribute("aria-disabled", String(!opts.onReset && !entries.some((e) => valueChanged(e.get(), e.def))));
+    resetBtn.setAttribute(
+      "aria-disabled",
+      // params holds each control's value as of its last change, so no control is asked for it again
+      String(!opts.onReset && !entries.some((e) => valueChanged(e.target[e.key], e.def))),
+    );
   // The one write path behind restores and set(). A function/symbol/bigint is no control value (JSON can't carry
   // those).
   const notAValue = (v: unknown) => typeof v === "function" || typeof v === "symbol" || typeof v === "bigint";
@@ -487,10 +491,14 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   };
   // reset("card"): a folder's, a tab page's or a control's values back to their defaults, by dotted path. opts.onReset
   // stands in for the whole panel's reset only.
-  const resetUnder = (path: string) => {
-    const hit = entries.filter((e) => e.id === path || e.id.startsWith(path + "."));
-    if (!hit.length) return notice("resetPath", path);
-    resetEach(hit, hit.length > 1 ? undefined : hit[0].id);
+  // The controls at or under a dotted path, or all of them; none there is said, as a typo would otherwise do nothing.
+  const under = (fn: string, path?: string) => {
+    const hit = path == null ? entries : entries.filter((e) => e.id === path || e.id.startsWith(path + "."));
+    if (!hit.length && path != null) notice("noneAt", fn, path);
+    return hit;
+  };
+  const resetThese = (hit: Entry[]) => {
+    if (hit.length) resetEach(hit, hit.length > 1 ? undefined : hit[0].id);
   };
 
   const panel: PanelEl = el("div", "twk-panel");
@@ -812,17 +820,20 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
         const sub: Target = {};
         target[m.key] = sub;
         const f = createFolder(m),
-          fid = [...basePath, m.key].join(".");
-        folderEls.push({ path: [...basePath, m.key], el: f.el, setCollapsed: f.setCollapsed });
-        // the row's keyboard reset, on the folder's header: everything in the folder
+          path = [...basePath, m.key],
+          from = entries.length;
+        folderEls.push({ path, el: f.el, setCollapsed: f.setCollapsed });
+        // the row's keyboard reset, on the folder's header: everything in the folder, which is the run of entries its
+        // build adds
         f.el.firstElementChild!.addEventListener("keydown", (e) => {
           if (resetKey(e as KeyboardEvent)) {
             e.preventDefault();
-            resetUnder(fid);
+            resetThese(entries.slice(from, to));
           }
         });
-        scopes.set(f.el, { kind: "folder", path: [...basePath, m.key], label: m.label });
-        build(f.body, m.children, sub, [...basePath, m.key]);
+        scopes.set(f.el, { kind: "folder", path, label: m.label });
+        build(f.body, m.children, sub, path);
+        const to = entries.length;
         registerCond(f.el, m);
         container.append(f.el);
         continue;
@@ -1651,8 +1662,18 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
         if (changed) notify(silent);
       });
     },
+    // The draw is the lazy chunk's (heavy.ts random); the write is one setMany, and one undo step of its own.
+    randomize(path?: string) {
+      later(() =>
+        notice("random", under("randomize", path), (values: Record<string, unknown>) => {
+          undoApi?.flush();
+          api.setMany(values);
+          undoApi?.flush();
+        }),
+      );
+    },
     reset(path?: string) {
-      if (path != null) return later(() => resetUnder(String(path)));
+      if (path != null) return later(() => resetThese(under("reset", String(path))));
       if (phase === Phase.Live) spinReset(resetBtn);
       later(resetAll);
     },

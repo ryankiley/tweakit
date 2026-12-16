@@ -1,7 +1,8 @@
 // ── Point — 2D/3D/4D vector. Lazy.
-import { el, clamp, defaultRange, popover, registerControl, words } from "../shared.js";
+import { el, clamp, icon, defaultRange, popover, registerControl, words } from "../shared.js";
 import {
   numField,
+  iconBtn,
   svgEl,
   grabSurface,
   boxFrac,
@@ -13,6 +14,22 @@ import {
 import type { OnChange, Built } from "../shared.js";
 import type { Meta, PointComponent } from "../schema.js";
 import type { Control } from "../types.js";
+
+// A chain's two hooks on the kit's 16px grid (icons.ts), each a half circle open to the other: joined by the bar
+// through both, or parted, with a pair of marks off each of the two corners they leave bare. Two glyphs, since under
+// the pointer both states are one color.
+const linkIcon = (rest: string) =>
+  icon(
+    `<path d="M6.67 3.67l.5-.5a4 4 0 0 1 5.66 5.66l-.5.5M3.67 6.67l-.5.5a4 4 0 0 0 5.66 5.66l.5-.5${rest}"/>`,
+    "",
+    1.5,
+    16,
+  );
+const ICON_LINK = linkIcon("M6.67 9.33l2.66-2.66"),
+  ICON_UNLINK = linkIcon("M2.67 4.33l-1.34-.33m3-1.33L4 1.33m9.33 10.34 1.34.33m-3 1.33.33 1.34");
+// A factor `t` held where `r × t` stays between lo and hi.
+const within = (t: number, r: number, lo: number, hi: number) =>
+  clamp(t, Math.min(lo / r, hi / r), Math.max(lo / r, hi / r));
 
 // A trigger row opens the 2D pad over the component fields in a popover. The fields hold the values; readout, thumb
 // and emitted map read off them. `pad: false` opts out.
@@ -105,11 +122,47 @@ function createPoint(meta: Meta, onChange: OnChange): Control {
   const flds = comps.map((c, k) => {
     const fld = numField(
       { label: c.label ?? c.key, value: c.value ?? 0, step: ranges[k].step, min: c.min, max: c.max, exact: true },
-      changed,
+      () => {
+        follow(k);
+        changed();
+      },
     );
     fields.append(fld.el);
     return fld;
   });
+
+  // ── Linked — the components keep their proportion, as a scale's x and y do: `linked` puts a link beside the
+  // fields, closed or open as it says. The proportion is the one they held when the link closed, or last held with
+  // none of them 0 (1:1 before that), and it holds while linked, so 2:1 taken down to 0, 0 comes back 2:1.
+  let linked = false,
+    ratio = comps.map(() => 1);
+  const keepRatio = () => {
+    const v = flds.map((f) => f.get());
+    if (v.every(Boolean)) ratio = v;
+  };
+  // The rest follow component k by the one factor, held where the first of them meets a bound of its own.
+  const follow = (k: number) => {
+    if (!linked) return;
+    const t = comps.reduce(
+      (f, c, j) => within(f, ratio[j], c.min ?? -Infinity, c.max ?? Infinity),
+      flds[k].get() / ratio[k],
+    );
+    flds.forEach((f, j) => f.set(ratio[j] * t));
+  };
+  if (meta.linked != null && comps.length > 1) {
+    const reflect = (on: boolean) => {
+      if ((linked = on)) keepRatio();
+      link.setAttribute("aria-pressed", String(on));
+      link.innerHTML = on ? ICON_LINK : ICON_UNLINK;
+    };
+    const link = iconBtn("twk-sides-link twk-point-link", ICON_LINK, tr("linkAxes", "Keep proportions"), () =>
+        reflect(!linked),
+      ),
+      foot = el("div", "twk-point-foot");
+    reflect(!!meta.linked);
+    fields.replaceWith(foot);
+    foot.append(fields, link);
+  }
   // the emitted map, straight off the fields
   const read = () => Object.fromEntries(comps.map((c, k) => [c.key, flds[k].get()]));
 
@@ -147,9 +200,23 @@ function createPoint(meta: Meta, onChange: OnChange): Control {
     };
     const padSet = (e: PointerEvent) => {
       const [fx, fy] = boxFrac(e, padHost);
-      const yFrac = meta.invertY ? fy : 1 - fy;
-      flds[0].set(flds[0].grid(minX + fx * (maxX - minX)));
-      flds[1].set(flds[1].grid(minY + yFrac * (maxY - minY)));
+      const yFrac = meta.invertY ? fy : 1 - fy,
+        w = maxX - minX,
+        h = maxY - minY,
+        x = minX + fx * w,
+        y = minY + yFrac * h;
+      if (linked) {
+        // the nearest point of the line the proportion draws through the origin, measured as the pad shows it, and
+        // kept on the pad
+        const dx = ratio[0] / w,
+          dy = ratio[1] / h,
+          t = ((x / w) * dx + (y / h) * dy) / (dx * dx + dy * dy);
+        flds[0].set(flds[0].grid(ratio[0] * within(within(t, ratio[0], minX, maxX), ratio[1], minY, maxY)));
+        follow(0);
+      } else {
+        flds[0].set(flds[0].grid(x));
+        flds[1].set(flds[1].grid(y));
+      }
       changed();
     };
     grabSurface(padHost, padSet, () => {
@@ -177,6 +244,7 @@ function createPoint(meta: Meta, onChange: OnChange): Control {
       if (e.key === "Home") {
         e.preventDefault();
         comps.forEach((c, k) => flds[k].set(c.value ?? 0));
+        keepRatio();
         changed();
         say();
         return;
@@ -188,6 +256,7 @@ function createPoint(meta: Meta, onChange: OnChange): Control {
       // as the fields' own arrows step: a default off the grid goes to the next grid point that way
       if (dx) flds[0].stepBy(dx * rx.nudge * k);
       if (dy) flds[1].stepBy((meta.invertY ? -dy : dy) * ry.nudge * k);
+      follow(dx ? 0 : 1);
       changed();
       say();
     });
@@ -204,6 +273,7 @@ function createPoint(meta: Meta, onChange: OnChange): Control {
         comps.forEach((c, k) => {
           if (v[c.key] != null) flds[k].set(v[c.key]);
         });
+      keepRatio(); // a write is taken as given, and is the proportion from here
       sync();
     },
     get: read,

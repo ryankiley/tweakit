@@ -73,6 +73,8 @@ const DATA_VALUE: Partial<Record<SchemaObject["type"], (d: DOMStringMap, host: H
       upload: d.upload === "false" ? false : undefined,
       clear: d.clear === "false" ? false : undefined,
     }),
+    // data-gradient="false": one color, never a gradient
+    color: (d) => ({ value: d.value, mode: d.mode, gradient: d.gradient === "false" ? false : undefined }),
     buttongroup: (d) => ({ buttons: splitList(d.buttons).map((lab) => ({ label: lab })) }),
     separator: () => ({}),
     number: (d) => ({ value: num(d.value), min: num(d.min), max: num(d.max), step: num(d.step), unit: d.unit }),
@@ -118,6 +120,7 @@ const DATA_VALUE: Partial<Record<SchemaObject["type"], (d: DOMStringMap, host: H
         })),
         pad: flag(d.pad),
         invertY: d.invertY === "true",
+        linked: d.linked == null ? undefined : d.linked !== "false",
       };
     },
     plot: (d) => ({

@@ -69,7 +69,7 @@ test("every focusable element in a panel with every control has a :focus-visible
       curve: { type: "cubicbezier" },
       move: { type: "motion" },
       pos: { type: "point", components: [{ key: "x" }, { key: "y" }] },
-      ramp: { type: "gradient" },
+      ramp: "linear-gradient(90deg, #000, #fff)",
       lift: { type: "shadow" },
       wave: { type: "plot", expr: "x" },
       fps: { type: "fpsgraph" },

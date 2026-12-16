@@ -189,13 +189,7 @@ test("a resize during the lazy window is applied once the panel is ready", async
     "RFR",
     {
       x: [1, 0, 10, 1],
-      g: {
-        type: "gradient",
-        value: [
-          ["#000", 0],
-          ["#fff", 1],
-        ],
-      },
+      s: { type: "sides", value: 8 }, // a chunk nothing above has loaded
     },
     { floating: { x: 900, y: 10 } },
   );

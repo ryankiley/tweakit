@@ -43,11 +43,12 @@ export const examples = [
       do from a schema. Markup understands <code>slider</code>, <code>number</code>,
       <code>checkbox</code> (with <code>data-options</code> it becomes a radio grid),
       <code>radiogrid</code> (or <code>segmented</code>), <code>list</code>, <code>text</code>, <code>color</code>,
-      <code>gradient</code>, <code>image</code>, <code>button</code>, <code>buttongroup</code>,
+      <code>image</code>, <code>button</code>, <code>buttongroup</code>,
       <code>separator</code>, <code>interval</code>, <code>spring</code>,
       <code>cubicbezier</code>, <code>motion</code>, <code>shadow</code>, <code>sides</code>, <code>point</code>, <code>plot</code>,
       <code>monitor</code> and <code>fpsgraph</code>, plus the <code>folder</code> wrapper below.
-      An <code>image</code> with <code>data-options</code>, a comma list of URLs, is the gallery.
+      An <code>image</code> with <code>data-options</code>, a comma list of URLs, is the gallery, and a
+      <code>color</code>'s <code>data-value</code> may be a CSS gradient, unless <code>data-gradient="false"</code> keeps it to one color.
       <code>tabs</code> is panel-only; a host naming it is left untouched.</p>`,
     html: `
       <div class="twk-panel" data-mode="inline" style="max-width: 300px">

@@ -2,16 +2,15 @@
 
 Tweakit ships **no runtime dependencies**. Its toolbar and control icons,
 however, are inline SVGs adapted from the free **Hugeicons** set (stroke-rounded
-style). They were hand-inlined as SVG template literals and lightly modified (path
-data compacted to relative commands at one decimal, circles redrawn as arcs, most
-icons' separate paths merged into one `d`, stroke widths set by the kit), but they
-remain derivative works and are redistributed here under the original license
-reproduced below.
+style). They were hand-inlined as SVG template literals and modified (each redrawn
+on the pixel grid of the size the kit shows it at, most icons' separate paths merged
+into one `d`, stroke widths set by the kit), but they remain derivative works and are
+redistributed here under the original license reproduced below.
 
 | Icon constant | Origin | License |
 | --- | --- | --- |
 | `ICON_CHECK` | Hugeicons `tick-02` | MIT |
-| `ICON_CHEVRON` | Hugeicons `arrow-down-01` | MIT |
+| `ICON_CHEVRON` | Hugeicons `arrow-down-01`, its bowed arms drawn straight | MIT |
 | `ICON_INFO` | Hugeicons `information-circle`, two paths merged | MIT |
 | `ICON_X` | Hugeicons `cancel-01` | MIT |
 | `ICON_PLUS` | Hugeicons `add-01`, two paths merged | MIT |

@@ -1,24 +1,33 @@
-// ── Gradient — a wide-gamut OKLCH gradient editor. Lazy; depends on the color
-// module (reuses its picker body, parseColor, and oklchStr).
-import { el, btn, clamp, popover, registerControl, icon, words, rangeStep } from "../shared.js";
-import { dragGesture, triggerRow } from "../heavy.js";
-import { createPickerBody, parseColor, isColor, oklchStr, CHECKER } from "./color.js";
-import { modeInterpolation, interpolationMode, convert } from "../../wide-gamut.js";
-import type { Space, Vec3 } from "../../wide-gamut.js";
-import { gradientCss, parseEasing, easingSamples } from "../easing.js";
-import type { Bez } from "../easing.js";
+// ── Color — the color control: a row whose pane picks one color, or builds a gradient of several. Lazy; it builds on
+// the color module (its picker body, parseColor and oklchStr), and its value is CSS either way, ready for `background`.
+import {
+  el,
+  clamp,
+  popover,
+  quietFocus,
+  activeIn,
+  registerControl,
+  createSegmented,
+  icon,
+  words,
+  rangeStep,
+  notice,
+} from "../shared.js";
+import { dragGesture, triggerRow, numField, iconBtn, KEYWORDS, easingSamples, escapeReverts } from "../heavy.js";
+import { createPickerBody, parseColor, isColor, oklchStr, selectAllOnFocus, CHECKER } from "./color.js";
+import { modeInterpolation, interpolationMode, modeSpaceId, convert } from "../../wide-gamut.js";
+import type { Vec3 } from "../../wide-gamut.js";
+import { parseGradient, gradientCss, facing, turn } from "../gradient-css.js";
+import type { Bez } from "../heavy.js";
+import type { Gradient, Stop, Easing } from "../gradient-css.js";
 import type { Oklcha } from "./color.js";
 import type { OnChange } from "../shared.js";
 import type { Meta } from "../schema.js";
-import type { Control, GradientStop, GradientEasing } from "../types.js";
-
-/** The name an easing is stored under: trimmed and lowercased when parseEasing knows it, else "linear". */
-const easingName = (e: unknown): GradientEasing =>
-  parseEasing(e) ? ((e as string).trim().toLowerCase() as GradientEasing) : "linear";
+import type { Control, ColorMode } from "../types.js";
 
 /** The blend progress at a position, linear between samples exactly as the browser draws the
- *  stops, so a stop inserted at x takes the color the ramp really shows. Null is the identity. */
-function easingAt(b: Bez | null, x: number): number {
+ *  stops, so a stop inserted at x takes the color the ramp really shows. No curve is the identity. */
+function easingAt(b: Bez | undefined, x: number): number {
   x = clamp(x, 0, 1); // outside the segment is its end; never extrapolate
   if (!b) return x;
   const s = easingSamples(b);
@@ -34,125 +43,166 @@ function easingAt(b: Bez | null, x: number): number {
 
 /** A stop handle on the rail, carrying the stop it moves. */
 interface StopHandle extends HTMLDivElement {
-  _stop?: GradientStop;
+  _stop?: Stop;
 }
 
-// ICON_PLUS — adapted from Hugeicons `add-01` (MIT), two paths merged. See ../../../THIRD-PARTY-NOTICES.md.
-const ICON_PLUS = icon('<path d="M12 5v14m7-7H5"/>', "", 2.5);
+// The bar's tools and the flip, on the kit's 16px grid (icons.ts).
+const ICON_PLUS = icon('<path d="M8 3.67v8.66M3.67 8h8.66"/>', "", 1.5, 16),
+  ICON_MINUS = icon('<path d="M3.67 8h8.66"/>', "", 1.5, 16),
+  // Two arrows passing, the upper one leftward, each with a round tip.
+  ICON_FLIP = icon(
+    '<path d="M5 7.33 3.04 5.37a1 1 0 0 1 0-1.41L5 2M3.33 4.67h10M11 14l1.96-1.96a1 1 0 0 0 0-1.41L11 8.67M2.67 11.33h10"/>',
+    "",
+    1.5,
+    16,
+  );
 
-// ── Gradient — a Figma-style editor: a swatch-trigger row opens a popover holding the stop bar
-// over a reused color picker body; selecting a stop re-points the body at it. The bar blends in
-// the space of the editor's mode, which rides along as `interpolation`, and `easing` likewise, so a
-// host's `linear-gradient(in …)` through gradientCss() gets the same pixels. ──
-// A value's blend space / easing: an explicit string on the object form, else null (the array
-// shorthand carries none). Inspected field by field, so the normalizers take `any`.
-const field = (value: any, key: string): string | null =>
-  value && !Array.isArray(value) && typeof value[key] === "string" ? value[key] : null;
-const parseInterp = (value: any) => field(value, "interpolation");
-const parseEase = (value: any) => field(value, "easing");
-// The easing menu; a stored cubic-bezier() not among them shows as a "Custom" option while it's the value.
-// value, strings key, word
-const EASINGS: Array<[GradientEasing, string, string]> = [
+// The easing menu: value, strings key, word.
+const EASINGS: Array<[Easing, string, string]> = [
   ["linear", "easeLinear", "Linear"],
   ["ease", "ease", "Ease"],
   ["ease-in", "easeIn", "Ease in"],
   ["ease-out", "easeOut", "Ease out"],
   ["ease-in-out", "easeInOut", "Ease in-out"],
 ];
-function normalizeStops(value: any): GradientStop[] {
-  const DEF: GradientStop[] = [
-    { color: "oklch(0.72 0.19 25)", pos: 0 },
-    { color: "oklch(0.72 0.16 280)", pos: 1 },
-  ];
-  const arr = Array.isArray(value) ? value : value && Array.isArray(value.stops) ? value.stops : null;
-  // A stop's color must be a single color token: stop text goes straight into the preview's
-  // `linear-gradient(…)`, where an unparsed string could splice in further layers (a url() fetch
-  // from persisted state). A non-finite pos → 0, clamped into [0,1]; fewer than two usable stops → the default pair.
-  // Trimmed as the gate trims it: the CSS tokenizer reads a non-ASCII space as part of a name.
-  const stop = (color: string, pos: unknown): GradientStop | null =>
-    isColor(color) ? { color: String(color).trim(), pos: clamp(+pos || 0, 0, 1) } : null;
-  const out = (arr || [])
-    .map((s: any) => {
-      if (Array.isArray(s)) return stop(s[0], s[1]);
-      if (s && typeof s === "object") return stop(s.color, s.pos);
-      return null;
-    })
-    .filter(Boolean);
-  return out.length >= 2 ? out : DEF;
-}
-function createGradient(meta: Meta, onChange: OnChange): Control {
+type Kind = Gradient["kind"];
+const byPos = (a: Stop, b: Stop) => a.pos - b.pos;
+
+// ── The control: a row of two parts. Its label and swatch are the button that opens the pane; its value is a text
+// field, to type or paste a color into (or a gradient, where one may show). The pane holds a switch, Solid or a kind
+// of gradient, over the picker. As a gradient it gains the stop bar and the kind's geometry, and the picker edits the
+// selected stop; the space its mode names is the one the ramp blends in. ──
+function createColor(meta: Meta, onChange: OnChange): Control {
   const tr = words();
-  meta.value ??= meta.stops; // the verbose form's `stops` aliases `value`
-  // The blend and easing read off `value: {…}` first, else the verbose form's top level, where a pasted value's fields
-  // land.
-  const interp0 = parseInterp(meta.value) ?? parseInterp(meta),
-    ease0 = parseEase(meta.value) ?? parseEase(meta);
-  // kept in order along the bar, as their handles are, so the tab order runs left to right
-  const byPos = (a: GradientStop, b: GradientStop) => a.pos - b.pos;
-  let stops = normalizeStops(meta.value).sort(byPos);
-  let selStop = stops[0];
-  let easing = easingName(ease0); // unrecognized reads as linear
+  const kinds: Record<Kind, string> = {
+    linear: tr("linear", "Linear"),
+    radial: tr("radial", "Radial"),
+    conic: tr("conic", "Angular"), // as design tools name it; the CSS is conic-gradient()
+  };
+  const lone = meta.gradient === false; // one color and never a gradient: no switch, and a gradient isn't taken
+  const from = lone ? null : parseGradient(meta.value);
+  if (!from && !lone && /gradient\(/i.test(meta.value)) notice("gradientText", meta.label);
+  // The gradient, kept while one color shows, so switching back finds it as it was; `on` is which of them shows.
+  // Its stops are kept in order along the bar, as their handles are, so the tab order runs left to right.
+  let g: Gradient = from || {
+    kind: "linear",
+    stops: [],
+    interpolation: "",
+    easing: "linear",
+    center: { x: 50, y: 50 },
+  };
+  let on = !!from;
+  let selStop = g.stops[0];
+  let made = ""; // the color the gradient was last made from, or left as: another since, and it's made afresh
 
-  // ── Trigger row — the strip is the readout; the stop count rides along for the accessibility tree. ──
   // ??: an explicit "" label renders none
-  const { root, trigger, right } = triggerRow("twk-gradient", meta.label ?? tr("gradient", "Gradient"));
-  const preview = el("span", "twk-trigger-chip twk-gradient-preview");
-  preview.setAttribute("role", "img");
-  right.append(preview);
+  const label = meta.label ?? tr("color", "Color");
+  const { root, trigger, right } = triggerRow("twk-color", label);
+  const swatch = el("span", "twk-trigger-chip twk-color-swatch"),
+    kindEl = el("span", "twk-trigger-value"); // a gradient's kind, in place of the text field
+  right.append(swatch, kindEl);
+  // One color's value as text, a field beside the trigger. At rest it reads as a row's readout does; with focus it
+  // holds the value itself, the CSS, selected whole: to copy out, or to replace by typing or pasting another, a
+  // gradient too. Text that isn't a color or a gradient this reads is dropped on the way out. A hex color's readout
+  // is already its value, and stays as it reads, so a click into it moves nothing. A gradient has no field, its CSS
+  // being far longer than the row: the row is one target then, the trigger, and reads the gradient's kind.
+  const held = () => (body.mode() !== "hex" ? get() : body.valueText());
+  const text = el("input", "twk-trigger-value twk-color-text");
+  text.type = "text";
+  text.spellcheck = false;
+  text.setAttribute("aria-label", `${label} (CSS)`);
+  quietFocus(text);
+  const fit = () => text.style.setProperty("--ch", "" + text.value.length); // its width, where field-sizing isn't
+  text.addEventListener("focus", () => {
+    text.value = held();
+    fit();
+  });
+  selectAllOnFocus(text);
+  text.addEventListener("input", fit);
+  text.addEventListener("change", () => {
+    const typed = text.value.trim(),
+      v = /^[0-9a-f]{3,8}$/i.test(typed) ? "#" + typed : typed; // hex digits alone are a hex color
+    if (typed !== held() && (isColor(v) || (!lone && parseGradient(v)))) {
+      set(v);
+      onChange(get());
+    }
+  });
+  text.addEventListener("blur", () => paint());
+  text.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") text.blur();
+  });
+  escapeReverts(text, () => held());
+  root.append(text);
 
-  // ── Editor popover — carries the color popover's class so it inherits its tokens and shell. ──
-  const pop = el("div", "twk-color-pop twk-gradient-pop");
+  const pop = el("div", "twk-color-pop twk-color-pop--typed"); // typed: its hex is typed in the row (tweaks.css)
   const barRow = el("div", "twk-gradient-bar-row");
   const bar = el("div", "twk-gradient-bar");
   const grad = el("div", "twk-gradient-grad");
   const rail = el("div", "twk-gradient-rail");
   bar.append(grad, rail);
-  const addBtn = btn("twk-gradient-add", ICON_PLUS);
-  addBtn.title = tr("addStop", "Add a stop after the selected one");
-  addBtn.setAttribute("aria-label", tr("addStopAria", "Add a color stop after the selected one"));
-  barRow.append(bar, addBtn);
+  // Beside the bar: add a stop after the selected one, or remove it. (A stop also leaves by a drag off the bar, a
+  // double-click or Delete; the button is the one a person can find.) Neither moves: the minus is dimmed at two
+  // stops, the fewest a gradient has.
+  const addBtn = iconBtn(
+    "twk-gradient-tool twk-gradient-add",
+    ICON_PLUS,
+    tr("addStopAria", "Add a color stop after the selected one"),
+    // Midway toward the next stop, or toward the previous from the last, so where it lands is predictable.
+    () =>
+      insertStopAt(() => {
+        const ss = sorted(),
+          i = ss.indexOf(selStop);
+        return i < ss.length - 1 ? (ss[i].pos + ss[i + 1].pos) / 2 : (ss[i - 1].pos + ss[i].pos) / 2;
+      }),
+  );
+  const removeName = tr("removeStop", "Remove the selected stop");
+  addBtn.title = tr("addStop", "Add a stop after the selected one"); // the tip is shorter than the name
+  const delBtn = iconBtn("twk-gradient-tool twk-gradient-del", ICON_MINUS, removeName, () => removeStop(selStop));
+  barRow.append(bar, delBtn, addBtn);
 
-  const sorted = () => [...stops].sort((a, b) => a.pos - b.pos);
-  // body.mode() is the single source of truth for the blend space, so the bar, preview and emitted
-  // interpolation can't drift. (Stops keep their own notation; CSS lets `in srgb` carry oklch() stops.)
-  const value = () => ({
-    stops: sorted().map((s) => ({ color: s.color, pos: +s.pos.toFixed(4) })),
-    interpolation: modeInterpolation(body.mode()),
-    easing,
-  });
-  // Both draw gradientCss(value()), so the editor can't show a ramp a host templating through it won't get.
-  const paint = (v = value()) => {
-    const css = gradientCss(v);
-    grad.style.background = css;
-    preview.style.background = `${css}, ${CHECKER}`;
-    return v;
+  const sorted = () => [...g.stops].sort(byPos);
+  // The row's swatch is the value itself, and as a gradient its words are the kind; the bar is the stops left to right,
+  // whatever the kind. body.mode() is the one source of the blend space, so the bar, the swatch and the value can't
+  // drift. (Stops keep their own notation; CSS lets `in srgb` carry oklch() stops.)
+  let css = ""; // the gradient as last painted: the value while it shows
+  const paint = () => {
+    if (on) {
+      const now = { ...g, stops: sorted(), interpolation: modeInterpolation(body.mode()) };
+      css = gradientCss(now);
+      grad.style.background = gradientCss(now, "to right");
+    }
+    swatch.style.background = on ? `${css}, ${CHECKER}` : body.swatchCss();
+    if (on) kindEl.textContent = kinds[g.kind];
+    else if (activeIn(text) !== text) {
+      text.value = body.valueText();
+      fit();
+    }
   };
-  const reflectCount = () => {
-    preview.setAttribute(
-      "aria-label",
-      tr("stops", (v) => `${v.n} stop${v.n === 1 ? "" : "s"}`, { n: stops.length }),
-    );
+  const get = () => (on ? css : body.get());
+  const change = () => {
+    paint();
+    onChange(get());
   };
-  const change = () => onChange(paint());
 
   // the rail holds only stop handles
-  const handleFor = (s: GradientStop) =>
-    [...(rail.children as HTMLCollectionOf<StopHandle>)].find((h) => h._stop === s);
-  // Unlike the standalone color control, a mode switch here IS a change to the gradient's output, so it repaints and
-  // re-emits.
-  // oklch: the documented default and colorAt's blend space
+  const handleFor = (s: Stop) => [...(rail.children as HTMLCollectionOf<StopHandle>)].find((h) => h._stop === s);
+  // A mode switch changes a gradient's output, the space it blends in, so it repaints and re-emits; one color only
+  // reads in another notation until it's next edited.
   const body = createPickerBody(
-    {
-      value: selStop.color,
-      mode: interpolationMode(interp0 || "oklch"),
-      onMode: change,
-    },
+    { value: from ? selStop.color : meta.value, mode: meta.mode as ColorMode, onMode: () => (on ? change() : paint()) },
     (c) => {
-      selStop.color = c;
-      handleFor(selStop)?.style.setProperty("--stop", c);
+      if (on) {
+        selStop.color = c;
+        handleFor(selStop)?.style.setProperty("--stop", c);
+      }
       change();
     },
   );
+  // the space the gradient names, unless the schema pins the picker to a mode
+  const blendIn = (space: string) => {
+    if (modeInterpolation(body.mode()) !== space) body.setMode(interpolationMode(space));
+  };
+  if (from) blendIn(from.interpolation);
   // Easing sits beside the mode: both are "how the ramp blends".
   const easeSel = el("select", "twk-color-mode twk-gradient-ease");
   easeSel.setAttribute("aria-label", tr("stopEasing", "Easing between stops"));
@@ -163,44 +213,107 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
     o.textContent = tr(k, label);
     easeSel.append(o);
   }
-  const reflectEase = () => {
-    let custom = easeSel.querySelector<HTMLOptionElement>("option[data-custom]");
-    if (EASINGS.some(([v]) => v === easing)) custom?.remove();
-    else {
-      if (!custom) {
-        custom = document.createElement("option");
-        custom.dataset.custom = "";
-        custom.textContent = tr("custom", "Custom");
-        easeSel.append(custom);
-      }
-      custom.value = easing;
-    }
-    easeSel.value = easing;
-  };
-  // reflect: picking a keyword retires the Custom option
   easeSel.addEventListener("change", () => {
-    easing = easeSel.value as GradientEasing;
-    reflectEase();
+    g.easing = easeSel.value as Easing;
     change();
   });
   body.el.querySelector(".twk-color-mode")!.after(easeSel); // after the mode select, before the gamut tag
-  reflectEase();
-  pop.append(barRow, body.el);
+
+  // ── Which shows: one color, or a kind of gradient, with the fields that kind turns on. ──
+  const fillSeg = createSegmented(
+    [
+      { value: "solid", label: tr("solid", "Solid") },
+      ...Object.entries(kinds).map(([value, label]) => ({ value, label })),
+    ],
+    on ? g.kind : "solid",
+    (k) => {
+      show(k === "solid" ? null : (k as Kind));
+      change();
+    },
+    tr("fill", "Fill"),
+  );
+  // One turn's degrees: 370 typed is 10, and a step below 0 is 359.
+  const angleFld = numField({ label: tr("angle", "Angle"), value: facing(g), step: 1, unit: "°" }, (v) => {
+    if (v !== turn(v)) angleFld.set(turn(v));
+    g.angle = angleFld.get();
+    change();
+  });
+  const centerFld = (axis: "x" | "y") =>
+    numField({ label: axis.toUpperCase(), value: g.center[axis], step: 1, unit: "%" }, (v) => {
+      g.center[axis] = v;
+      change();
+    });
+  const xFld = centerFld("x"),
+    yFld = centerFld("y");
+  const geom = el("div", "twk-fields twk-gradient-geom");
+  geom.append(angleFld.el, xFld.el, yFld.el);
+  // Flip: the stops end for end, each as far from the other end as it was from its own, so the ramp reads as its
+  // mirror whatever the kind. An easing that leans one way leans the other. ("ease" has no mirror among CSS's
+  // keywords, so it stays.) The selected stop stays selected.
+  const flipBtn = iconBtn("twk-sides-link twk-gradient-flip", ICON_FLIP, tr("flipStops", "Flip the gradient"), () => {
+    for (const s of g.stops) s.pos = 1 - s.pos;
+    g.stops.reverse(); // stops that share a place swap sides too
+    g.easing =
+      ({ "ease-in": "ease-out", "ease-out": "ease-in" } as Partial<Record<Easing, Easing>>)[g.easing] || g.easing;
+    easeSel.value = g.easing;
+    renderHandles();
+    change();
+  });
+  const foot = el("div", "twk-gradient-foot"); // the fields, with the flip beside them: the pane's last row
+  foot.append(geom, flipBtn);
+  // What shows of the pane, and a kind's own fields at its own values: a conic's angle is its own until one is set.
+  const reflect = () => {
+    fillSeg.set(on ? g.kind : "solid");
+    pop.classList.toggle("twk-gradient-pop", on);
+    barRow.hidden = foot.hidden = easeSel.hidden = kindEl.hidden = !on;
+    text.hidden = on;
+    angleFld.el.hidden = g.kind === "radial";
+    xFld.el.hidden = yFld.el.hidden = g.kind === "linear";
+    angleFld.set(facing(g));
+    xFld.set(g.center.x);
+    yFld.set(g.center.y);
+    easeSel.value = g.easing;
+  };
+  // A gradient is made from the color the first time it's asked for, and again when the color has changed since: the
+  // color at one end, fading to clear at the other (a clear one, to itself in full). Left for one color, it leaves the
+  // selected stop's, which is what the picker already holds.
+  const show = (kind: Kind | null) => {
+    const c = body.get();
+    if (kind && !on && c !== made) {
+      const clear = body.at(parseColor(c)[3] ? 0 : 1);
+      g.stops = [
+        { color: c, pos: 0 },
+        { color: c === c.toLowerCase() ? clear.toLowerCase() : clear, pos: 1 }, // hex in the case it was written in
+      ];
+      selStop = g.stops[0];
+      renderHandles();
+    }
+    made = c;
+    on = !!kind;
+    g.kind = kind || g.kind;
+    reflect();
+  };
+  if (!lone) pop.append(fillSeg.el);
+  // Only the bar goes above the picker, so changing the fill moves it one row. The picker and the fields under it are
+  // one item of the pane: the fields fold away to nothing there, with no gap of the pane's left to take back.
+  const under = el("div", "twk-gradient-under");
+  under.append(body.el, foot);
+  pop.append(barRow, under);
   root.append(pop);
 
   // Each stop is a slider over the span between its neighbours, the range its keys keep to. Its name carries its
   // position and selection, the state the ring shows sighted users.
-  const span = (s: GradientStop): [number, number] => {
-    const ss = sorted(),
-      i = ss.indexOf(s);
+  const span = (s: Stop, ss = sorted()): [number, number] => {
+    const i = ss.indexOf(s);
     return [i > 0 ? ss[i - 1].pos : 0, i < ss.length - 1 ? ss[i + 1].pos : 1];
   };
   const reflectSel = () => {
-    const pct = (p: number) => String(Math.round(p * 100));
+    const pct = (p: number) => String(Math.round(p * 100)),
+      ss = sorted();
     for (const h of rail.children as HTMLCollectionOf<StopHandle>) {
       const s = h._stop,
         sel = s === selStop,
-        [lo, hi] = span(s);
+        [lo, hi] = span(s, ss);
       h.dataset.sel = String(sel);
       h.setAttribute(
         "aria-label",
@@ -213,6 +326,7 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
       h.setAttribute("aria-valuemin", pct(lo));
       h.setAttribute("aria-valuemax", pct(hi));
     }
+    delBtn.disabled = ss.length < 3; // a gradient keeps two
   };
   // A drag or a key moving a stop: its spot on the rail, every stop's name and span, the ramp and the value follow.
   const moveStop = (h: StopHandle, pos: number) => {
@@ -224,9 +338,9 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
   // A drag may carry a stop past a neighbour; on release the order, and the handles with it, catch up. The dragged
   // handle stays where it is in the DOM, so it keeps focus; the others go round it.
   const reorder = (h: StopHandle) => {
-    stops.sort(byPos);
-    const k = stops.indexOf(h._stop);
-    stops.forEach((st, j) => {
+    g.stops.sort(byPos);
+    const k = g.stops.indexOf(h._stop);
+    g.stops.forEach((st, j) => {
       const n = handleFor(st);
       if (n && n !== h) j < k ? rail.insertBefore(n, h) : rail.append(n);
     });
@@ -234,7 +348,7 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
   };
   const renderHandles = () => {
     rail.replaceChildren();
-    for (const s of stops) {
+    for (const s of g.stops) {
       const h = el("div", "twk-gradient-stop") as StopHandle; // a button can't be a slider
       h._stop = s;
       h.tabIndex = 0;
@@ -259,7 +373,7 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
           const r = rail.getBoundingClientRect();
           moveStop(h, (e.clientX - r.left) / (r.width || 1));
           // Dragging ~24px clear of the bar removes the stop (floored at two).
-          offBar = stops.length > 2 && (e.clientY < r.top - 24 || e.clientY > r.bottom + 24);
+          offBar = g.stops.length > 2 && (e.clientY < r.top - 24 || e.clientY > r.bottom + 24);
           h.dataset.removing = String(offBar);
         },
         // A drag that ends once its pane has closed (a click on its row, destroy(); fading out or gone) was let go of, not
@@ -299,9 +413,9 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
   };
   // A drag only flips the selected flag, so the dragged handle stays live. body.set runs before
   // selStop switches: re-pointing blurs a dirty channel field, whose commit must land on the old stop.
-  const select = (s: GradientStop, rerender: boolean) => {
+  const select = (s: Stop, rerender: boolean) => {
     if (s !== selStop) {
-      body.set(s.color);
+      body.set(s.color, true);
       selStop = s;
     }
     rerender ? renderHandles() : reflectSel();
@@ -321,9 +435,8 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
         break;
       }
     // a pos outside the outermost stops never extrapolates
-    const t = easingAt(parseEasing(easing), hi.pos > lo.pos ? clamp((pos - lo.pos) / (hi.pos - lo.pos), 0, 1) : 0);
-    const m = body.mode(),
-      sp = (m === "hex" || m === "css" ? "srgb" : m) as Space,
+    const t = easingAt(KEYWORDS[g.easing], hi.pos > lo.pos ? clamp((pos - lo.pos) / (hi.pos - lo.pos), 0, 1) : 0);
+    const sp = modeSpaceId(body.mode()),
       h: number = sp === "hsl" || sp === "hwb" ? 0 : sp === "oklch" || sp === "lch" ? 2 : -1; // the hue's index, if a polar space
     // CSS missing hue: a ~zero-chroma stop carries none, so the other's holds (white→red stays red).
     const at = (c: string) => {
@@ -344,44 +457,37 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
     ) as Vec3;
     const [L, C, H] = convert(mix, sp, "oklch");
     // normalize to [0,360) so the picker reads it cleanly
-    return oklchStr(L, C, ((H % 360) + 360) % 360 || 0, al);
+    return oklchStr(L, C, turn(H) || 0, al);
   };
-  const removeStop = (s: GradientStop) => {
-    if (stops.length <= 2) return;
-    const i = stops.indexOf(s);
+  const removeStop = (s: Stop) => {
+    if (g.stops.length <= 2) return;
+    const i = g.stops.indexOf(s);
     if (i < 0) return; // a stale reference (rebuilt via set) must not splice(-1)
-    stops.splice(i, 1);
-    const next = selStop === s ? stops[Math.max(0, i - 1)] : selStop;
+    g.stops.splice(i, 1);
+    const next = selStop === s ? g.stops[Math.max(0, i - 1)] : selStop;
     select(next, true);
-    reflectCount();
     change();
     handleFor(selStop)?.focus(); // keep focus on a handle so Delete can chain
   };
-  // Insert a stop at `pos`, colored by sampling the gradient there, and select it. Shared by the +
-  // button (midway toward the selected stop's neighbor, so where it lands is predictable) and double-click on the bar.
-  const insertStopAt = (pos: number) => {
-    const s = { color: colorAt(pos), pos: clamp(pos, 0, 1) };
-    stops.push(s);
-    stops.sort(byPos);
+  // Insert a stop at `pos`, colored by sampling the gradient there, and select it. Shared by the + button and a
+  // double-click on the bar. Both are hidden while one color shows, when there may be no stops to go between: a click
+  // from code does nothing.
+  const insertStopAt = (pos: () => number) => {
+    if (!on) return;
+    const at = clamp(pos(), 0, 1),
+      s = { color: colorAt(at), pos: at };
+    g.stops.push(s);
+    g.stops.sort(byPos);
     select(s, true);
-    reflectCount();
     change();
   };
-  // Midway toward the next stop, or toward the previous from the last. There are always two stops at least (the
-  // normalizer's default pair, removeStop's floor), and the selected one is always among them.
-  addBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const ss = sorted(),
-      i = ss.indexOf(selStop);
-    insertStopAt(i < ss.length - 1 ? (ss[i].pos + ss[i + 1].pos) / 2 : (ss[i - 1].pos + ss[i].pos) / 2);
-  });
   // Double-click, not single, so it never fights grabbing a stop; a double-click on a stop falls through to its own
   // handler.
   bar.addEventListener("dblclick", (e) => {
     if ((e.target as Element).closest(".twk-gradient-stop")) return;
     e.preventDefault();
     const r = rail.getBoundingClientRect();
-    insertStopAt(clamp((e.clientX - r.left) / (r.width || 1), 0, 1));
+    insertStopAt(() => (e.clientX - r.left) / (r.width || 1));
   });
 
   // Delete / Backspace removes the selected stop, ignored while typing in a field and with Alt held (the panel's reset
@@ -392,63 +498,77 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
       (e.key === "Delete" || e.key === "Backspace") &&
       !e.altKey &&
       !/^(input|textarea|select)$/i.test((e.target as Element).tagName) &&
-      stops.length > 2
+      on &&
+      g.stops.length > 2
     ) {
       e.preventDefault();
       removeStop(selStop);
     }
   });
 
-  // Focus lands on the selected stop, not the first: focus is selection, so that would re-point the picker on every
-  // open.
+  // Focus lands on what is being edited, past the switch: one color's plane, or a gradient's selected stop (not its
+  // first: focus is selection, so that would re-point the picker on every open).
   popover(root, trigger, pop, {
-    fallbackH: 392,
+    // the pane's height where it can't be measured: a gradient's is taller by its bar and its fields
+    get fallbackH() {
+      return on ? 370 : 282;
+    },
+    // It opens on a side with room for a gradient, so switching to one doesn't move it: one color's pane as it stands
+    // (taller with channel fields than in hex), and the 88px of the bar and the fields under the picker.
+    get tall() {
+      return lone || on ? 0 : (pop.offsetHeight || 282) + 88;
+    },
+    anchor: root, // the row: its button is the whole of a gradient's row and only part of one color's
     onOpen: body.reflow,
     onReflow: body.reflow,
-    initialFocus: () => handleFor(selStop),
+    initialFocus: () => (on ? handleFor(selStop) : body.el.querySelector<HTMLElement>(".twk-wg-area")),
   });
 
-  renderHandles();
-  paint();
-  reflectCount();
-  return {
-    el: root,
-    set: (v: unknown) => {
-      // Named → applied; absent → left as the user set it, never reset to OKLCH on a stops-only set.
-      const ip = parseInterp(v);
-      if (ip) body.setMode(interpolationMode(ip));
-      const es = parseEase(v);
-      // same rule as the blend
-      if (es !== null) {
-        easing = easingName(es);
-        reflectEase();
+  // A gradient read from text replaces the one held. With as many stops as it had (a host mirroring values back) the
+  // stop objects are updated in place, paired in position order, so a live drag keeps its handle and the picker its
+  // stop; otherwise the selection goes to the stop nearest where it was.
+  const take = (p: Gradient) => {
+    const was = on ? sorted() : [],
+      selPos = selStop?.pos || 0;
+    blendIn(p.interpolation);
+    if (p.stops.length === was.length) {
+      was.forEach((s, i) => Object.assign(s, p.stops[i]));
+      g = { ...p, stops: g.stops };
+      for (const h of rail.children as HTMLCollectionOf<StopHandle>) {
+        h.style.left = h._stop.pos * 100 + "%";
+        h.style.setProperty("--stop", h._stop.color);
       }
-      const next = normalizeStops(v).sort(byPos);
-      if (next.length === stops.length) {
-        // Same count (a host mirroring values back): update the stop objects in place, paired in
-        // position order, so a live drag keeps its handle and the picker its stop.
-        sorted().forEach((s, i) => Object.assign(s, next[i]));
-        for (const h of rail.children as HTMLCollectionOf<StopHandle>) {
-          h.style.left = h._stop.pos * 100 + "%";
-          h.style.setProperty("--stop", h._stop.color);
-        }
-        reflectSel();
-      } else {
-        const selPos = selStop.pos;
-        stops = next;
-        // re-select the nearest position, not index 0
-        selStop = stops.reduce((b, s) => (Math.abs(s.pos - selPos) < Math.abs(b.pos - selPos) ? s : b), stops[0]);
-        renderHandles();
-      }
-      paint();
-      reflectCount();
-      body.set(selStop.color);
-    },
-    get: () => value(),
+      reflectSel();
+    } else {
+      g = p;
+      selStop = g.stops.reduce((b, s) => (Math.abs(s.pos - selPos) < Math.abs(b.pos - selPos) ? s : b));
+      renderHandles();
+    }
+    on = true;
+    body.set(selStop.color, true);
   };
+  // A gradient, or one color. Text shaped like a gradient that isn't one this reads is refused: false. Anything else
+  // is the picker's to take or refuse, in its own words.
+  const set = (v: unknown) => {
+    if (v == null || v === get()) return;
+    const p = lone ? null : parseGradient(v);
+    if (p) take(p);
+    else if (!lone && /gradient\(/i.test(v as string)) return false;
+    else {
+      on &&= !isColor(v as string);
+      body.set(v as string, on);
+    }
+    reflect();
+    paint();
+  };
+
+  renderHandles();
+  reflect();
+  paint();
+  return { el: root, set, get };
 }
 
-registerControl("gradient", createGradient);
+registerControl("color", createColor);
 
-// For test/gradient-css.test.mjs, which checks them beside the easing parser.
-export { easingName, easingAt };
+// For test/gradient-css.test.mjs, which checks it beside the easing parser.
+export { easingAt };

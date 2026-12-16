@@ -7,15 +7,6 @@
 // color: any CSS color, shown as a swatch beside a dropdown option (and the chosen one on the row)
 export type Option = string | number | { value: string | number; label?: string; color?: string };
 
-/** A color stop in a gradient. */
-export type GradientStop = { color: string; pos: number };
-
-/** The CSS `<color-interpolation-method>` a gradient blends through — the space of the
- *  mode the stops were authored in. Template it as `linear-gradient(in <interpolation> …)`
- *  so your CSS ramp matches the editor's preview exactly. */
-export type GradientInterpolation =
-  "srgb" | "hsl" | "hwb" | "oklch" | "oklab" | "lch" | "lab" | "display-p3" | "rec2020";
-
 /** What a sides control accepts: one number for all four; `[vertical, horizontal]`,
  *  `[top, horizontal, bottom]` or `[top, right, bottom, left]` (CSS order); a CSS shorthand
  *  string like `"1rem 2rem"` (its unit becomes the control's when `unit` isn't given; mixed
@@ -86,21 +77,6 @@ export type MotionValue =
       easing: string;
     };
 
-/** How a gradient blends between neighboring stops: `"linear"` (CSS's own straight blend,
- *  the default) or a CSS easing — `ease`, `ease-in`, `ease-out`, `ease-in-out`, or any
- *  `cubic-bezier(x1, y1, x2, y2)`. No browser eases a gradient natively, so `gradientCss()`
- *  samples the curve into stops; template through it rather than by hand. */
-export type GradientEasing = "linear" | "ease" | "ease-in" | "ease-out" | "ease-in-out" | `cubic-bezier(${string})`;
-
-/** A gradient control's value — the stops, the blend space, and the easing between stops.
- *  Hand it to `gradientCss(value, angle?)` for the CSS, or `gradientStops(value)` for just
- *  the stop list (a conic / radial gradient). */
-export interface GradientValue {
-  stops: GradientStop[];
-  interpolation?: GradientInterpolation;
-  easing?: GradientEasing;
-}
-
 /** Reader passed to a conditional `render` / `disabled` predicate — `get("siblingKey")`. */
 export type Get = (key: string) => unknown;
 
@@ -143,7 +119,15 @@ export type SchemaObject =
   | { type: "checkbox"; value?: boolean }
   | { type: "list"; options: readonly Option[]; value?: string | number }
   | { type: "radiogrid" | "segmented"; options: readonly Option[]; value?: string | number; cols?: number }
-  | { type: "color"; value?: string }
+  | {
+      type: "color";
+      /** Any CSS color, or a CSS `linear-`, `radial-` or `conic-gradient(…)`. */
+      value?: string;
+      /** The notation it opens in; as a gradient, the space the ramp blends through. */
+      mode?: ColorMode;
+      /** `false` keeps it one color: the pane has no switch to a gradient, and a gradient isn't taken. */
+      gradient?: boolean;
+    }
   | { type: "text"; value?: string; rows?: number; placeholder?: string }
   | { type: "interval"; value?: readonly [number, number]; min?: number; max?: number; step?: number; unit?: string }
   | {
@@ -198,6 +182,9 @@ export type SchemaObject =
       value?: { readonly [key: string]: number };
       pad?: boolean;
       invertY?: boolean;
+      /** A link beside the fields, closed (`true`) or open: closed, the components keep their proportion, as a
+       *  scale's x and y do, whichever one is edited and on the pad. */
+      linked?: boolean;
     }
   // the value names its components
   | {
@@ -206,13 +193,7 @@ export type SchemaObject =
       components?: undefined;
       pad?: boolean;
       invertY?: boolean;
-    }
-  | {
-      type: "gradient";
-      value?: GradientValue | ReadonlyArray<GradientStop | readonly [string, number]>;
-      stops?: ReadonlyArray<GradientStop | readonly [string, number]>;
-      interpolation?: GradientInterpolation;
-      easing?: GradientEasing;
+      linked?: boolean;
     }
   | {
       type: "plot";
@@ -448,27 +429,25 @@ type TypedValue<V> = V extends { readonly type: "slider" | "number" }
                   ? ShadowValue
                   : V extends { readonly type: "sides" }
                     ? SidesValue
-                    : V extends { readonly type: "gradient" }
-                      ? GradientValue
-                      : V extends { readonly type: "point" }
-                        ? V extends { readonly components: readonly [] }
-                          ? never
-                          : V extends { readonly components: readonly (infer C)[] }
-                            ? { [K in C extends { readonly key: infer Key extends string } ? Key : never]: number }
-                            : V extends { readonly value: infer P extends object }
-                              ? keyof P extends never
-                                ? never
-                                : { -readonly [K in keyof P & string]: number }
-                              : never
-                        : V extends { readonly type: "tabs" }
-                          ? V extends { readonly pages: infer P extends object }
+                    : V extends { readonly type: "point" }
+                      ? V extends { readonly components: readonly [] }
+                        ? never
+                        : V extends { readonly components: readonly (infer C)[] }
+                          ? { [K in C extends { readonly key: infer Key extends string } ? Key : never]: number }
+                          : V extends { readonly value: infer P extends object }
                             ? keyof P extends never
                               ? never
-                              : TabClash<P> extends true
-                                ? Record<string, Params>
-                                : { [T in keyof P & string as TabKey<T>]: ParamsOf<P[T]> }
+                              : { -readonly [K in keyof P & string]: number }
                             : never
-                          : unknown;
+                      : V extends { readonly type: "tabs" }
+                        ? V extends { readonly pages: infer P extends object }
+                          ? keyof P extends never
+                            ? never
+                            : TabClash<P> extends true
+                              ? Record<string, Params>
+                              : { [T in keyof P & string as TabKey<T>]: ParamsOf<P[T]> }
+                          : never
+                        : unknown;
 /** The value a schema entry puts on `params`. */
 export type ValueOf<V> = V extends { readonly type: infer T }
   ? // a `type` widened by a schema held in a variable: the control can't be known
@@ -627,7 +606,7 @@ export interface Theme {
   /** Font stack, and the monospace stack (the plot's expression field). */
   "--twk-font-sans"?: string;
   "--twk-font-mono"?: string;
-  /** Control corner radius, row height and the panel's width (256px by default), as CSS lengths. */
+  /** Control corner radius, row height and the panel's width (280px by default), as CSS lengths. */
   "--twk-radius"?: string;
   "--twk-row-height"?: string;
   "--twk-width"?: string;
@@ -709,21 +688,26 @@ export interface Strings {
     c: number;
   }>;
   /** "wide" — the gamut badge past P3 (sRGB and P3 are names) */ wide?: string;
-  // Gradient
-  /** "Gradient" — a gradient with no label */ gradient?: string;
-  /** "{n} stops" — 1 stop for one */ stops?: Word<{ n: number }>;
+  // Color, as a gradient
+  /** "Fill" — the switch between one color and a kind of gradient */ fill?: string;
+  /** "Solid" — one color */ solid?: string;
   /** "Add a stop after the selected one" — the add button's tooltip */ addStop?: string;
   /** "Add a color stop after the selected one" — the add button's label */ addStopAria?: string;
+  /** "Remove the selected stop" — the button beside it */ removeStop?: string;
+  /** "Flip the gradient" — the button beside its fields */ flipStops?: string;
   /** "Color stop at {pos}%" */ stopAt?: Word<{ pos: number }>;
   /** "Color stop at {pos}%, selected" */ stopAtSelected?: Word<{ pos: number }>;
   /** "Easing between stops" — the easing menu's label */ stopEasing?: string;
   /** "How the ramp blends between stops" — its tooltip */ stopEasingHint?: string;
+  /** "Linear" — a kind of gradient */ linear?: string;
+  /** "Radial" */ radial?: string;
+  /** "Angular" — a conic gradient */ conic?: string;
+  /** "Angle" — a linear gradient's direction, a conic one's start */ angle?: string;
   /** "Linear" */ easeLinear?: string;
   /** "Ease" */ ease?: string;
   /** "Ease in" */ easeIn?: string;
   /** "Ease out" */ easeOut?: string;
   /** "Ease in-out" */ easeInOut?: string;
-  /** "Custom" — an easing the menu doesn't list */ custom?: string;
   // Image
   /** "Upload image" — the gallery's upload button */ upload?: string;
   /** "{label}: upload an image" */ uploadImage?: Word<{ label: string }>;
@@ -778,6 +762,7 @@ export interface Strings {
   /** "Bottom-right" */ bottomRight?: string;
   /** "Bottom-left" */ bottomLeft?: string;
   /** "Independent sides" */ splitSides?: string;
+  /** "Keep proportions" — a point's link */ linkAxes?: string;
   /** "Independent corners" */ splitCorners?: string;
 }
 
@@ -891,6 +876,12 @@ export interface Panel<P = any> {
    *  `"card.size"`), only the folder, tab page or control there, as Alt+Backspace on a folder's header does; that one
    *  never runs `opts.onReset`. */
   reset(path?: string): void;
+  /** Give every control a random value within its range, or only those at a dotted `path` (`"card"`): a slider,
+   *  number, interval or point in its range, a checkbox, a list among its options, a color in its notation.
+   *  A control with nothing to draw from (text, an image, a color showing a gradient, a number with no bounds) and a
+   *  disabled or hidden one keep their values. One change for listeners, one undo step. On the code-split build the first call
+   *  lands once the lazy chunk has loaded. */
+  randomize(path?: string): void;
   /** Serialize the whole panel — every control value plus UI state (collapsed folders,
    *  active tabs) — to a plain JSON-safe object, independent of localStorage/presets. Hand
    *  it to your own storage: a file, a query string / share link, a server. `JSON.stringify`

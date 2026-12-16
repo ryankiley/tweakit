@@ -157,7 +157,10 @@ test("a color row opens in the mode its schema names, and in its notation withou
   const p = tweaks("M", { seeded: { type: "color", value: "#7c5cff", mode: "oklch" }, plain: "#7c5cff" });
   await p.ready;
   document.body.append(p.el);
-  const modes = [...p.el.querySelectorAll(".twk-color-pop .twk-color-mode")].map((sel) => sel.value);
+  // the easing menu beside it shares its look, and is a gradient's
+  const modes = [...p.el.querySelectorAll(".twk-color-pop .twk-color-mode:not(.twk-gradient-ease)")].map(
+    (sel) => sel.value,
+  );
   assert.deepEqual(modes, ["oklch", "hex"]);
   assert.equal(p.params.seeded, "#7c5cff", "the mode changes the editor, not the value");
   p.destroy();

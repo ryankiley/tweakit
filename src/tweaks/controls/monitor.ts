@@ -137,24 +137,24 @@ function createMonitor(meta: Meta, perFrame = false) {
     // NaN means no sample yet: the pen lifts rather than drawing a false zero.
     let d = "",
       fill = "",
-      from = -1;
+      pen = false;
     for (let k = 0; k <= N; k++) {
       const s = k < N ? samples[(idx + k) % N] : NaN;
       if (Number.isNaN(s)) {
-        if (from >= 0) fill += `L${k - 1} 100Z`;
-        from = -1;
+        if (pen) fill += `L${k - 1} 100Z`;
+        pen = false;
         continue;
       }
       const pt = `${k} ${+(96 - clamp((s - lo) / span, 0, 1) * 92).toFixed(2)}`;
-      d += (from < 0 ? "M" : "L") + pt;
-      fill += (from < 0 ? `M${k} 100L` : "L") + pt;
-      if (from < 0) from = k;
+      d += (pen ? "L" : "M") + pt;
+      fill += (pen ? "L" : `M${k} 100L`) + pt;
+      pen = true;
     }
     line.setAttribute("d", d);
     area.setAttribute("d", fill);
   };
   // Drawn only while it can be seen: folded away, on a hidden tab page or scrolled off, it keeps sampling and paints
-  // nothing. The readout follows the draw, so the draw's colour read doesn't force a second style pass a frame. A fold is
+  // nothing. A fold is
   // read off the DOM: it hides rows with a zero-height clip on one axis and opacity, and an IntersectionObserver sees
   // neither.
   let seen = true;

@@ -18,7 +18,7 @@ import {
   rubberBand,
   rubberRelease,
 } from "../shared.js";
-import { dragGesture, redrawOn } from "../heavy.js";
+import { dragGesture } from "../heavy.js";
 import type { OnChange } from "../shared.js";
 import type { Meta } from "../schema.js";
 import type { Control } from "../types.js";
@@ -113,7 +113,7 @@ function createInterval(meta: Meta, onChange: OnChange): Control {
       hHi.classList.toggle("is-dodge", dodges(pctOf(hi)));
     }
   };
-  const boxes = textBoxes(wrap, labelEl, valueEl, () => render()); // measured as the boxes change, not per move
+  const boxes = textBoxes(wrap, labelEl, valueEl, render); // measured as the boxes change, not per move
   render();
 
   const emit = () => onChange([lo, hi]);
@@ -145,20 +145,13 @@ function createInterval(meta: Meta, onChange: OnChange): Control {
     const v = (v0 = valFromX(x)),
       near = (8 / (rect!.width || 1)) * (max - min),
       dLo = Math.abs(v - lo),
-      dHi = Math.abs(v - hi);
+      dHi = Math.abs(v - hi),
+      nearer = dLo < dHi || (dLo === dHi && v <= lo) ? "lo" : "hi",
+      onEnd = Math.min(dLo, dHi) <= near;
     loAt = lo;
     hiAt = hi;
-    active =
-      Math.min(dLo, dHi) <= near
-        ? dLo < dHi || (dLo === dHi && v <= lo)
-          ? "lo"
-          : "hi"
-        : v > lo && v < hi
-          ? "band"
-          : v < lo
-            ? "lo"
-            : "hi";
-    off = active === "lo" && dLo <= near ? lo - v : active === "hi" && dHi <= near ? hi - v : 0;
+    active = !onEnd && v > lo && v < hi ? "band" : nearer;
+    off = onEnd ? (nearer === "lo" ? lo : hi) - v : 0;
   };
   const grab = (x: number) => {
     const v = valFromX(x);
@@ -193,19 +186,15 @@ function createInterval(meta: Meta, onChange: OnChange): Control {
       active = null;
       track.classList.remove("is-active", "is-band");
     },
-    hold: () => {
-      const was = [lo, hi];
-      return () => {
-        [lo, hi] = was;
-        render();
-        emit();
-      };
+    // where the press found them
+    hold: () => () => {
+      lo = loAt;
+      hi = hiAt;
+      render();
+      emit();
     },
   });
   wireHoverClass(track, render); // re-run the dodge with the real track width on hover
-  // Recompute once layout and fonts settle (a web-font swap shifts the widths the dodge measures) and on track-width
-  // change.
-  redrawOn(track, render);
 
   // Home/End snap a handle to its neighbor-or-limit, so the two can't cross.
   const page = (max - min) / 10 || step * 10; // PageUp/Down: a tenth of the range, as the slider jumps

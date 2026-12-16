@@ -16,8 +16,17 @@ import {
   SPRING_KEYS,
   numeric as has,
 } from "../shared.js";
-import { numField, triggerRow, svgEl, springCurve, springRun, timeFromSpring, notice, SPRING_DUR } from "../heavy.js";
-import { KEYWORDS } from "../easing.js";
+import {
+  numField,
+  triggerRow,
+  svgEl,
+  springCurve,
+  springRun,
+  timeFromSpring,
+  notice,
+  SPRING_DUR,
+  KEYWORDS,
+} from "../heavy.js";
 import type { OnChange } from "../shared.js";
 import type { Meta } from "../schema.js";
 import type { Control, MotionValue, MotionInput } from "../types.js";

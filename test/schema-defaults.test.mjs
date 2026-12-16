@@ -174,7 +174,7 @@ test('every verbose form honors `label`, and `label: ""` shows no label text', (
     text: { type: "text", value: "hi" },
     interval: { type: "interval", value: [0.2, 0.8] },
     point: { type: "point", components: [{ key: "x" }, { key: "y" }] },
-    gradient: { type: "gradient" },
+    gradient: { type: "color", value: "linear-gradient(90deg, #000, #fff)" },
     image: { type: "image" },
     plot: { type: "plot", expr: "x" },
     // text view: the sparkline's first-frame measure outlives destroy() and jsdom has no 2D context to give it
@@ -203,8 +203,8 @@ test('every verbose form honors `label`, and `label: ""` shows no label text', (
 
   const blank = tweaks("B", withLabel(""));
   try {
-    // the spring's mode row is the control's own caption, not its label
-    const leaked = labelText(blank.el).filter((t) => t.trim() && t !== "Mode");
+    // the spring's mode row and the gradient pane's type row are the control's own captions, not its label
+    const leaked = labelText(blank.el).filter((t) => t.trim() && t !== "Mode" && t !== "Type");
     assert.deepEqual(leaked, [], "an explicit empty label must not fall back to the title-cased key");
     // The empty label element takes no space: the stylesheet hides it, and the control it
     // sat beside keeps the row's right edge.

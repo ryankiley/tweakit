@@ -2,20 +2,34 @@
 // linked; unlinked, the row opens in place and four fields sit in a line under it, in CSS order, each under its glyph.
 // The value is the four numbers in CSS order plus the shorthand `css`, built only from the numbers and the unit —
 // never a host string. Lazy. ──
-import { el, txt, btn, icon, registerControl, stepPrecision, words } from "../shared.js";
-import { numField, decimalStep } from "../heavy.js";
+import { el, txt, icon, registerControl, stepPrecision, words } from "../shared.js";
+import { numField, decimalStep, iconBtn } from "../heavy.js";
 import type { OnChange, NumField } from "../shared.js";
 import type { Meta } from "../schema.js";
 import type { Control, SidesValue } from "../types.js";
 
-// original: the four corner arcs of a rounded box, apart
+// Each on the kit's 16px grid (icons.ts).
+// the four corner arcs of a rounded box, apart
 const ICON_SPLIT = icon(
-  '<path d="M3 9V7a4 4 0 0 1 4-4h2M15 3h2a4 4 0 0 1 4 4v2M21 15v2a4 4 0 0 1-4 4h-2M9 21H7a4 4 0 0 1-4-4v-2"/>',
+  '<path d="M5.33 2.67h-.66a2 2 0 0 0-2 2v.66M10.67 2.67h.66a2 2 0 0 1 2 2v.66M13.33 10.67v.66a2 2 0 0 1-2 2h-.66M5.33 13.33h-.66a2 2 0 0 1-2-2v-.66"/>',
+  "",
+  1.5,
+  16,
 );
-// original: the top-left quarter of a rounded box, turned per corner in CSS
-const ICON_CORNER = icon('<path d="M3 13V8a5 5 0 0 1 5-5h5"/>', "", 1.5, 16);
-// original: the top of that box, two of its corners joined, turned per side
-const ICON_EDGE = icon('<path d="M3 10V8a5 5 0 0 1 5-5a5 5 0 0 1 5 5v2"/>', "", 1.5, 16);
+// the top-left corner of a box, a turn that eases into its two sides; turned per corner in CSS
+const ICON_CORNER = icon(
+  '<path d="M13.33 2.67H11.2c-2.99 0-4.48 0-5.62.58-1 .51-1.82 1.33-2.33 2.33-.58 1.14-.58 2.63-.58 5.62v2.13"/>',
+  "",
+  1.5,
+  16,
+);
+// a bar over a rounded box, its top side; turned per side
+const ICON_EDGE = icon(
+  '<path d="M2.67 2.67h10.66M4.67 5.33h6.66a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4.67a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z"/>',
+  "",
+  1.5,
+  16,
+);
 const LEN_RE = /^(-?\d*\.?\d+)([a-z%]*)$/i;
 const num = (v: unknown) => (v != null && v !== "" && Number.isFinite(+v) ? +v : null);
 // One to four numbers in CSS order to all four: a side the list stops short of takes its opposite's, as the shorthand
@@ -122,10 +136,7 @@ function createSides(meta: Meta, onChange: OnChange): Control {
   // One toggle, moved to whichever block is showing; last in both, so it sits on the same pixels either way. It says
   // what a click opens — each corner or side on its own — and is pressed while they are.
   const split = corners ? tr("splitCorners", "Independent corners") : tr("splitSides", "Independent sides");
-  const link = btn("twk-sides-link", ICON_SPLIT);
-  link.setAttribute("aria-label", split);
-  link.title = split;
-  link.addEventListener("click", () => toggle());
+  const link = iconBtn("twk-sides-link", ICON_SPLIT, split, () => toggle());
   // The head has the row's geometry, so opening moves nothing: the readout takes the field's place, with the unit once.
   const multi = el("div", "twk-sides-multi"),
     head = el("div", "twk-sides-head"),

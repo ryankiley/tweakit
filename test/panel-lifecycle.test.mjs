@@ -186,13 +186,13 @@ test("a floating panel's far margins are measured inside the page scrollbars", (
   Object.defineProperty(root, "clientHeight", { value: 753, configurable: true });
   const p = tweaks("Bars", { a: 1 }, { floating: { x: 16, y: 16 } });
   document.body.append(p.el);
-  Object.defineProperty(p.el, "offsetWidth", { value: 256, configurable: true });
+  Object.defineProperty(p.el, "offsetWidth", { value: 280, configurable: true });
   Object.defineProperty(p.el, "scrollHeight", { value: 200, configurable: true });
   try {
     dragHeader(p, 2000, 2000);
     assert.deepEqual(
       pos(p),
-      [`${1009 - 256 - 8}px`, `${753 - 201 - 8}px`],
+      [`${1009 - 280 - 8}px`, `${753 - 201 - 8}px`],
       "the far margins sit 8px inside the scrollbars, not under them",
     );
     // With no doctype the root's client box is the page's content, not the viewport: the inner size stands in.
@@ -201,7 +201,7 @@ test("a floating panel's far margins are measured inside the page scrollbars", (
     dragHeader(p, 2000, 2000);
     assert.deepEqual(
       pos(p),
-      [`${1024 - 256 - 8}px`, `${window.innerHeight - 201 - 8}px`],
+      [`${1024 - 280 - 8}px`, `${window.innerHeight - 201 - 8}px`],
       "quirks mode measures the window",
     );
   } finally {
@@ -231,7 +231,7 @@ const resized = (w, h, fn) => {
 test("a pinned panel clamps from its placement, so a window that narrows and widens hands its spot back", () => {
   const p = tweaks("PinSpot", { a: 1 }, { floating: { x: 16, y: 16 }, draggable: false });
   document.body.append(p.el);
-  Object.defineProperty(p.el, "offsetWidth", { value: 256, configurable: true });
+  Object.defineProperty(p.el, "offsetWidth", { value: 280, configurable: true });
   resized(270, 500, () => assert.equal(pos(p)[0], "8px", "pushed in to the margin by a too-narrow window"));
   assert.deepEqual(pos(p), ["16px", "16px"], "back at its placement once the window widens");
   Object.defineProperty(p.el, "scrollHeight", { value: 2000, configurable: true });

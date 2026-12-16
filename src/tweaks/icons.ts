@@ -1,26 +1,44 @@
 /* Inline SVG icons for the kit's core chrome (toolbar, folder chevron, select, hint marker),
- * kept in one module so the license notice below covers them all. */
+ * kept in one module so one notice covers them all (../../THIRD-PARTY-NOTICES.md). */
 // ── Icons for the toolbar ──
-// Adapted from Hugeicons' free set (MIT; per-icon origins in ../../THIRD-PARTY-NOTICES.md), path
-// data compacted. The icon color is translucent, so strokes that cross double-composite into a
-// bright hotspot: each icon is one path. Copy and presets keep separate parts so the hover can
-// move them (tweaks.css), drawn to abut rather than overlap.
+// Every icon in the kit is drawn on one 16px grid and shown at 16px: the forms of Central Icons' 24px grid at two
+// thirds, in a 1.5px stroke with round ends and joins (at 1.2px the set read thin). The icon color is translucent, so
+// strokes that cross double-composite into a bright hotspot, and two shapes butted together show a seam: where an
+// icon's strokes meet they are one path, the copy's two squares and the presets' two layers too.
 import { icon } from "./shared.js";
 const ICON_COPY = icon(
-  '<path class="twk-copy-back" d="m5.5 16.5-.7-.2q-1.5-.6-2.1-2.1-.2-.7-.2-2.7v-2c0-3.3 0-5 1-6s2.7-1 6-1h2c1.4 0 2 0 2.7.2q1.6.5 2.1 2.1l.2.7"/><path class="twk-copy-front" d="M7.5 14.5c0-3.3 0-5 1-6s2.7-1 6-1 5 0 6 1 1 2.7 1 6 0 5-1 6-2.7 1-6 1-5 0-6-1-1-2.7-1-6"/>',
+  '<path d="M10 6V3.5A1.5 1.5 0 0 0 8.5 2h-5A1.5 1.5 0 0 0 2 3.5v5A1.5 1.5 0 0 0 3.5 10H6m1.5-4h5A1.5 1.5 0 0 1 14 7.5v5a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 6 12.5v-5A1.5 1.5 0 0 1 7.5 6z"/>',
   "twk-toolbar-btn__copy",
+  1.5,
+  16,
 );
-const ICON_CHECK = icon('<path d="m5 14 3.5 3.5L19 6.5"/>', "twk-toolbar-btn__check", 2.4);
-// Reset is Hugeicons' undo, a near-full circle, so the spin on click reads as a turn about the center.
-const ICON_RESET = icon('<path d="M3 12a9 9 0 1 0 9-9 9 9 0 0 0-7.6 4.2M3.3 3l.2 2q0 2.2.6 2.7t2.7.2l2-.2"/>');
-const chevronIcon = (cls: string) => icon('<path d="M18 9s-4.4 6-6 6-6-6-6-6"/>', cls, 2.5);
+const ICON_CHECK = icon('<path d="M3.33 9.25 6.13 12l6.54-7.33"/>', "twk-toolbar-btn__check", 1.5, 16);
+// Reset is most of a turn about the icon's center, so the spin on click reads as a turn. Its arrowhead is a square
+// corner with the stroke's own round tip, and the arc flattens to end on that corner.
+const ICON_RESET = icon(
+  '<path d="M2.97 9.78A5.33 5.33 0 1 0 8 2.67c-2.06 0-3.35 1-4.67 2.66M3.33 2.67v2.66H6"/>',
+  "",
+  1.5,
+  16,
+);
+// In a folder's header and a select's trigger: two straight arms that meet in the stroke's round join. The picker's
+// menus draw the same one (tweaks.css).
+const chevronIcon = (cls: string) => icon('<path d="M4 6.33l4 4 4-4"/>', cls, 1.5, 16);
 const ICON_CHEVRON = chevronIcon("twk-chevron");
 const ICON_PRESETS = icon(
-  '<path d="M20.2 13.5q1.8.8 1.8 1.5 0 .8-2.7 2l-5 2.2Q13 20 12 20q-.7 0-2.4-.8l-4.9-2.3Q2 16 2 15t1.8-1.5"/><path class="twk-layer-top" d="M9.6 4.8Q11.3 4 12 4t2.4.8l4.9 2.3Q22 8 22 9c0 .7-.9 1.1-2.7 2l-5 2.2Q13 14 12 14q-.7 0-2.4-.8l-4.9-2.3Q2 10 2 9c0-.7.9-1.1 2.7-2z"/>',
+  // two layers: the upper whole, the lower from where it shows
+  '<path d="M5.27 8 2.4 9.4c-.5.24-.5.96 0 1.2l5.31 2.59c.18.09.4.09.58 0l5.31-2.59c.5-.24.5-.96 0-1.2L10.73 8M2.4 6.6c-.5-.24-.5-.96 0-1.2l5.31-2.59c.18-.09.4-.09.58 0l5.31 2.59c.5.24.5.96 0 1.2l-5.31 2.59c-.18.09-.4.09-.58 0z"/>',
+  "",
+  1.5,
+  16,
 );
-const ICON_X = icon('<path d="M18 6 6 18m12 0L6 6"/>', "", 2.2);
+const ICON_X = icon('<path d="M5.33 5.33l5.34 5.34m0-5.34-5.34 5.34"/>', "", 1.5, 16);
+// The i has a serif to its left, and a dot a little slighter than its stem.
 const ICON_INFO = icon(
-  '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4m-.25-3.75a.25.25 0 0 0 .5 0 .25.25 0 0 0-.5 0"/>',
+  '<circle cx="8" cy="8" r="6"/><path d="M7.33 7.33H8v3.34"/><circle cx="8" cy="5.33" r=".6" fill="currentColor" stroke="none"/>',
+  "",
+  1.5,
+  16,
 );
 
 export { ICON_COPY, ICON_CHECK, ICON_RESET, ICON_CHEVRON, ICON_PRESETS, ICON_X, ICON_INFO, chevronIcon };

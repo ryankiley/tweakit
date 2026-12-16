@@ -1,10 +1,10 @@
 /* Docs shell runtime: copy buttons, code folds, heading permalinks, the mobile nav drawer.
- * The copy/check icons are the kit's own (Hugeicons); test/site.test.mjs holds them to icons.ts. */
+ * The copy/check icons are the kit's own; test/site.test.mjs holds them to icons.ts. */
 (() => {
   const ICON_COPY =
-    '<svg class="ex-copy-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 16.5-.7-.2q-1.5-.6-2.1-2.1-.2-.7-.2-2.7v-2c0-3.3 0-5 1-6s2.7-1 6-1h2c1.4 0 2 0 2.7.2q1.6.5 2.1 2.1l.2.7"/><path d="M7.5 14.5c0-3.3 0-5 1-6s2.7-1 6-1 5 0 6 1 1 2.7 1 6 0 5-1 6-2.7 1-6 1-5 0-6-1-1-2.7-1-6"/></svg>';
+    '<svg class="ex-copy-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6V3.5A1.5 1.5 0 0 0 8.5 2h-5A1.5 1.5 0 0 0 2 3.5v5A1.5 1.5 0 0 0 3.5 10H6m1.5-4h5A1.5 1.5 0 0 1 14 7.5v5a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 6 12.5v-5A1.5 1.5 0 0 1 7.5 6z"/></svg>';
   const ICON_CHECK =
-    '<svg class="ex-copy-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 14 3.5 3.5L19 6.5"/></svg>';
+    '<svg class="ex-copy-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.33 9.25 6.13 12l6.54-7.33"/></svg>';
 
   document.querySelectorAll(".ex-codewrap").forEach((wrap) => {
     const code = wrap.querySelector("code");

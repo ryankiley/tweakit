@@ -5,23 +5,21 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import "./_setup-dom.mjs";
 import { loadSingle, key, ptr } from "./_helpers.mjs";
+import { bundle } from "./_bundle.mjs";
 
 const { tweaks } = await loadSingle();
+const { parseGradient } = await bundle("src/tweaks/gradient-css.ts");
 
-const ramp = (stops) => {
-  const p = tweaks("G", { g: { type: "gradient", value: { stops } } });
+const ramp = (css) => {
+  const p = tweaks("G", { g: css });
   document.body.append(p.el);
   const rail = p.el.querySelector(".twk-gradient-rail");
   rail.getBoundingClientRect = () => ({ left: 0, width: 100, top: 0, bottom: 28, right: 100, height: 28, x: 0, y: 0 });
   const handles = () => [...p.el.querySelectorAll(".twk-gradient-stop")];
   const aria = (h) => ["valuemin", "valuenow", "valuemax", "valuetext"].map((k) => h.getAttribute(`aria-${k}`));
-  return { p, handles, aria, pos: () => p.params.g.stops.map((s) => s.pos) };
+  return { p, handles, aria, pos: () => parseGradient(p.params.g).stops.map((s) => s.pos) };
 };
-const three = [
-  { color: "#ff0000", pos: 0.8 }, // written out of order on purpose
-  { color: "#00ff00", pos: 0.1 },
-  { color: "#0000ff", pos: 0.5 },
-];
+const three = "linear-gradient(90deg, #00ff00 10%, #0000ff 50%, #ff0000 80%)";
 
 test("each stop is a slider whose bounds are its neighbours, in order along the bar", () => {
   const r = ramp(three);

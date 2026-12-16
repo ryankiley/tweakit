@@ -1,7 +1,6 @@
 // ── Cubic bezier — interactive easing-curve editor. Lazy.
 import { el, btn, txt, clamp, registerControl, words } from "../shared.js";
-import { dragGesture, numField, svgEl, arrowStep, redrawOn } from "../heavy.js";
-import { parseEasing } from "../easing.js";
+import { dragGesture, numField, svgEl, arrowStep, redrawOn, parseEasing } from "../heavy.js";
 import type { OnChange, Built } from "../shared.js";
 import type { Meta } from "../schema.js";
 import type { Control } from "../types.js";
