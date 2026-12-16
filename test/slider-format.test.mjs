@@ -52,7 +52,7 @@ test("with parse, the editor shows the formatted text and reads a typed one back
   const { p, track, readout } = await build({ format: clock, parse: unclock });
   assert.deepEqual(
     typeIn(track, "9:15 am"),
-    { shown: "7:30 AM", mode: "text", width: "8ch" },
+    { shown: "7:30 AM", mode: "text", width: "max(0px, 7ch)" },
     "the field opens on the readout, sized to it",
   );
   assert.equal(p.params.time, 555);
@@ -62,7 +62,7 @@ test("with parse, the editor shows the formatted text and reads a typed one back
 
 test("with only format, the editor edits the digits", async () => {
   const { p, track, readout } = await build({ format: clock });
-  assert.deepEqual(typeIn(track, "600"), { shown: "450", mode: "decimal", width: "4ch" });
+  assert.deepEqual(typeIn(track, "600"), { shown: "450", mode: "decimal", width: "max(0px, 3ch)" });
   assert.equal(p.params.time, 600);
   assert.equal(readout(), "10:00 AM");
   p.destroy();
@@ -114,7 +114,7 @@ test("opening the editor and leaving it untouched doesn't move the value", async
 test("a format that isn't a function is ignored", async () => {
   const { p, track, readout } = await build({ format: "h:mm", parse: 3 });
   assert.equal(readout(), "450");
-  assert.deepEqual(typeIn(track, "600"), { shown: "450", mode: "decimal", width: "4ch" });
+  assert.deepEqual(typeIn(track, "600"), { shown: "450", mode: "decimal", width: "max(0px, 3ch)" });
   assert.equal(p.params.time, 600);
   p.destroy();
 });

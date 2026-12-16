@@ -343,14 +343,28 @@
   color: var(--twk-text-label); pointer-events: auto;
   transition: color 0.15s;
 }
-/* The 800ms hover arms editing; the underline makes click-to-type discoverable. */
-.twk-slider-value.is-editable { cursor: text; color: var(--twk-text-focus); text-decoration: underline; text-decoration-color: var(--twk-text-tertiary); text-underline-offset: 3px; }
+/* A slider's readout types on a click and scrubs on a drag. ::before takes the press across the row's height and 10px
+ * past its text (on the left, a mouse's stops at the pill's edge, 6px): a miss lands on the track, at its far end. ::after is the pill a hover draws behind the text, in
+ * the row's 4px frame with a segment pill's corners, and quieter than one: 0.6 of the fill's tone, since a hover isn't a
+ * selection (the hover tone alone is too faint on a light track). */
+.twk-slider:not(.twk-interval) > .twk-slider-value::before,
+.twk-slider:not(.twk-interval) > .twk-slider-value::after { content: ""; position: absolute; inset: calc((100% - var(--twk-row-height)) / 2) -10px; }
+.twk-slider:not(.twk-interval) > .twk-slider-value::after { inset: calc((100% - var(--twk-row-height)) / 2 + 4px) -6px; z-index: -1; border-radius: calc(var(--twk-radius) - 2px); transition: background-color 0.15s; }
+/* The pill makes click-to-type discoverable, 0.12s in so a sweep down the panel doesn't flash each row's. */
+@media (hover: hover) and (pointer: fine) {
+  .twk-slider:not(.twk-interval) > .twk-slider-value::before { left: -6px; }
+  .twk-slider:not(.twk-interval, .is-active) > .twk-slider-value:hover { cursor: text; color: var(--twk-text-focus); transition-delay: 0.12s, 0s; }
+  .twk-slider:not(.twk-interval, .is-active) > .twk-slider-value:hover::after { background-color: color-mix(in srgb, var(--twk-surface-active) 60%, transparent); transition-delay: 0.12s; }
+}
+/* The editor is that pill as a field. Its box is the readout's whole target, the 4px around the pill a clear border, so
+ * a double-click on the readout has the field under its second click and leaves it open. */
 .twk-slider-input {
-  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-  min-width: 4ch; max-width: 60%; /* the editor sizes its width to the text it opens on */
+  position: absolute; right: 0; top: 0; height: calc(100% - 8px); box-sizing: content-box;
+  max-width: 60%; /* the editor sizes its width: the readout's, or its text's once that's longer */
   font-size: 12px; font-weight: 500; font-family: var(--twk-font-sans);
-  color: var(--twk-text-label); background: transparent; border: none;
-  padding: 0; outline: none; text-align: right;
+  color: var(--twk-text-label); background: color-mix(in srgb, var(--twk-surface-active) 60%, transparent) padding-box;
+  border: 4px solid transparent; border-radius: calc(var(--twk-radius) + 2px); /* the pill's radius, outside the border */
+  padding: 0 6px; outline: none; text-align: right;
 }
 .twk-slider-input:focus { color: var(--twk-text-focus); }
 
@@ -983,6 +997,7 @@
  * outline or border in the system Highlight, which survives. */
 @media (forced-colors: active) {
   .twk-seg-pill, .twk-tabs-pill, .twk-slider-fill { outline: 2px solid Highlight; outline-offset: -2px; }
+  .twk-slider-input { border-color: Canvas; } /* a clear border would be drawn */
   .twk-radiogrid-btn[data-active="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
   .twk-image-tile[data-active="true"] { outline-color: Highlight; }
   .twk-gradient-stop[data-sel="true"] { border-color: Highlight; }

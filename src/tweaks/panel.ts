@@ -627,7 +627,9 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     const t =
       root.querySelector<HTMLElement>(".twk-slider-value") || root.querySelector<HTMLElement>(LABEL_SEL) || root;
     t.classList.add("twk-resettable");
-    t.title = tr("resetHint", "Double-click or hold to reset");
+    // A slider's readout types on a click, so a double-click there is no reset: the hold, the keys and the toolbar are.
+    const types = t.matches(".twk-slider:not(.twk-interval) > .twk-slider-value");
+    if (!types) t.title = tr("resetHint", "Double-click or hold to reset");
     // Coarse pointers get a press-and-hold reset: the desktop double-click fights double-tap-zoom on touch.
     let holdT = 0,
       hx = 0,
@@ -649,7 +651,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
       t.classList.add("twk-reset-holding");
       holdT = setTimeout(() => {
         holdT = 0;
-        t.classList.remove("twk-reset-holding", "is-editable");
+        t.classList.remove("twk-reset-holding");
         held = true;
         resetEntry(entry);
       }, 500);
@@ -676,21 +678,12 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
       },
       true,
     );
-    t.addEventListener("dblclick", (e) => {
-      // a double-click in a text field is a word-select
-      if (t === root && (e.target as Element).closest?.("input, textarea")) return;
-      e.preventDefault();
-      e.stopPropagation();
-      resetEntry(entry);
-    });
-    // Click #1 can swap the readout for the inline input, so the dblclick lands there; delegated on the root.
-    if (t.classList.contains("twk-slider-value"))
-      root.addEventListener("dblclick", (e) => {
-        const inp = e.target as HTMLElement;
-        if (!inp.classList?.contains("twk-slider-input")) return;
+    if (!types)
+      t.addEventListener("dblclick", (e) => {
+        // a double-click in a text field is a word-select
+        if (t === root && (e.target as Element).closest?.("input, textarea")) return;
         e.preventDefault();
         e.stopPropagation();
-        inp.blur(); // commits + closes the editor; a no-op change, so no notify
         resetEntry(entry);
       });
     // The keyboard reset, Alt-qualified so a bare Backspace in a text field stays a backspace and the gradient editor
