@@ -445,9 +445,10 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
     // wider only for text that needs it. A figure is 1ch (tabular), parsed text may be wider, so typing it gets a spare.
     const w = valueEl.getBoundingClientRect().width;
     const fit = (spare = 0) => (input.style.width = `max(${w}px, ${input.value.length + spare}ch)`);
-    // It opens as the pill exactly unless its text is the longer: counted in ch, a "." would widen "1.0" past it.
-    if (opened.length > valueEl.textContent!.length) fit();
-    else input.style.width = `${w}px`;
+    // It opens as the pill exactly unless its text is the longer: counted in ch, a "." would widen "1.0" past it. A pill
+    // that measures nothing (no layout) leaves the count to size it.
+    if (w && opened.length <= valueEl.textContent!.length) input.style.width = `${w}px`;
+    else fit();
     input.addEventListener("input", () => fit(parse ? 1 : 0));
     valueEl.classList.add("is-editing");
     valueEl.replaceWith(input);
