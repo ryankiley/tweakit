@@ -69,7 +69,9 @@ test("a keyword curve and a duration author the easing; spring keys author a spr
       Math.abs(v.bounce - (1 - 26 / (2 * Math.sqrt(300)))) < 1e-9,
     `as a duration + bounce (${v.visualDuration}, ${v.bounce})`,
   );
-  const shown = [...s.el.querySelectorAll(".twk-spring .twk-fields")].find((f) => f.style.display !== "none");
+  const shown = [...s.el.querySelectorAll(".twk-spring .twk-fields, .twk-spring-time")].find(
+    (f) => f.style.display !== "none",
+  );
   assert.match(shown.textContent, /Duration/);
   assert.match(shown.textContent, /Bounce/);
   assert.doesNotMatch(shown.textContent, /Stiffness/, "the spring inside is tuned by feel only — duration + bounce");
@@ -169,11 +171,11 @@ test("markup: data-curve takes four numbers or a keyword, and the value is the s
   holder.remove();
 });
 
-test("review follow-ups: an out-of-range curve is emitted fitted, an off-grid duration snapped, a bad curve string keeps the mode, a bare 4-array is a curve", async () => {
+test("review follow-ups: an out-of-range curve is emitted fitted, an off-grid duration kept until an edit, a bad curve string keeps the mode, a bare 4-array is a curve", async () => {
   const p = await mount({ t: { type: "motion", curve: [2, 0, 0, 1], duration: 245 } });
   assert.deepEqual(p.params.t.curve, [1, 0, 0, 1], "x fitted into [0, 1]");
   assert.equal(p.params.t.easing, "cubic-bezier(1, 0, 0, 1)");
-  assert.equal(p.params.t.duration, 250, "snapped to the field's 10 ms grid");
+  assert.equal(p.params.t.duration, 245, "as written, as any slider's default is");
   p.set("t", { curve: [0, 0, 1, 3] });
   assert.equal(p.params.t.curve[3], 2, "y fitted into the editor's range, −1 to 2");
   p.set("t", { duration: 1234.5 });
@@ -199,12 +201,12 @@ test("review follow-ups: a set() while the popover is closed shows on reopen, an
   p.set("t", { curve: "ease-in", duration: 500 });
   assert.equal(reflows, 0, "no page-wide reflow on a set()");
   pop = await open(p);
-  assert.deepEqual(
-    [...pop.querySelectorAll(".twk-bezier-fields .twk-num")].map((i) => i.value),
-    ["0.42", "0.00", "1.00", "1.00"],
+  assert.equal(
+    pop.querySelector(".twk-bezier .twk-text").value,
+    "0.42, 0, 1, 1",
     "the editor shows the value set while it was closed",
   );
-  assert.equal(pop.querySelector(".twk-num[aria-label^=Duration]").value, "500");
+  assert.equal(pop.querySelector('.twk-slider[aria-label="Duration"]').getAttribute("aria-valuenow"), "500");
   window.removeEventListener("twk-reflow", count);
   await close(p);
 });
@@ -443,9 +445,10 @@ test("authored springs survive: physics a host wrote come back as written, and a
   p.destroy();
   // An edit in the editor tunes from what it shows, dropping the kept physics.
   p = await mount({ m: { type: "motion", stiffness: 15, damping: 3 } });
-  const bounce = p.el.querySelector('.twk-spring input[aria-label="Bounce (%)"]');
+  p.el.querySelector('.twk-spring .twk-slider[aria-label="Bounce"] .twk-slider-value').click();
+  const bounce = p.el.querySelector(".twk-spring .twk-slider-input");
   bounce.value = "10";
-  bounce.dispatchEvent(new window.Event("change", { bubbles: true }));
+  bounce.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   assert.equal(p.params.m.bounce, 0.1);
   assert.ok(Math.abs(p.params.m.visualDuration - 1.3519262) < 1e-6, "at the kept spring's duration");
   p.reset();
@@ -471,42 +474,6 @@ test("dragging a time-mode spring's preview spans bounce −100% to 100%, the mi
   assert.equal(at(75), -0.5);
   assert.ok(p.params.s.damping > 2 * Math.sqrt(p.params.s.stiffness), "a negative bounce overdamps");
   p.destroy();
-});
-
-test("Copy and Paste carry a whole motion to another transition, switching easing and spring; Paste waits for a copy", async () => {
-  const p = await mount({
-    enter: { type: "motion", curve: [0.22, 1, 0.36, 1], duration: 420 },
-    exit: { type: "motion", visualDuration: 0.3, bounce: 0.2 },
-    land: { type: "motion", visualDuration: 0.45, bounce: 0.3 },
-  });
-  const seen = [];
-  p.on((_, k) => seen.push(k));
-  const [enter, exit, land] = p.el.querySelectorAll(".twk-motion");
-  const pane = async (row) => {
-    row.querySelector(".twk-trigger").click();
-    await wait(40);
-    const pop = document.body.querySelector(".twk-motion-pop.is-open");
-    const btn = (t) => [...pop.querySelectorAll(".twk-buttongroup-btn")].find((b) => b.textContent === t);
-    return { copy: btn("Copy"), paste: btn("Paste") };
-  };
-  // an open pane keeps the process alive: close it however the asserts go
-  try {
-    let b = await pane(exit);
-    assert.ok(b.paste.disabled, "nothing copied yet");
-    b = await pane(enter);
-    b.copy.click();
-    assert.ok(!b.paste.disabled, "a copy arms Paste at once");
-    b = await pane(exit);
-    assert.ok(!b.paste.disabled);
-    b.paste.click();
-    assert.deepEqual(p.params.exit, p.params.enter, "the whole motion, its mode switched to easing");
-    assert.deepEqual(seen, ["exit"], "one change, keyed to the row pasted into");
-    (await pane(land)).copy.click();
-    (await pane(enter)).paste.click();
-    assert.deepEqual(p.params.enter, p.params.land, "a spring, its numbers exactly as copied");
-  } finally {
-    await close(p);
-  }
 });
 
 test('a spring reads null, "" and true as no value, where `+x` read them as 0 or 1', async () => {

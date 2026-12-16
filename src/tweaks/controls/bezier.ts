@@ -1,6 +1,6 @@
 // ── Cubic bezier — interactive easing-curve editor. Lazy.
-import { el, btn, txt, clamp, registerControl, words } from "../shared.js";
-import { dragGesture, numField, svgEl, arrowStep, redrawOn, parseEasing } from "../heavy.js";
+import { el, btn, txt, clamp, getControl, registerControl, words } from "../shared.js";
+import { dragGesture, svgEl, arrowStep, redrawOn, parseEasing } from "../heavy.js";
 import type { OnChange, Built } from "../shared.js";
 import type { Meta } from "../schema.js";
 import type { Control } from "../types.js";
@@ -48,8 +48,25 @@ function createBezier(meta: Meta, onChange: OnChange): Control {
   const h2 = btn("twk-bezier-handle");
   h2.setAttribute("aria-label", tr("controlPoint", "Control point {n}", { n: 2 }));
   graph.append(svg, h1, h2);
-  const fields = el("div", "twk-fields twk-bezier-fields");
-  root.append(graph, fields);
+  // The curve as text: its four numbers, which also takes a pasted `cubic-bezier(…)` or a keyword.
+  const text = () => v.join(", ");
+  const ease = getControl("text")!({ label: tr("ease", "Ease"), value: text() } as Meta, (s) => {
+    const t = String(s).trim(),
+      four = t
+        .split(/[\s,]+/)
+        .filter(Boolean)
+        .map(Number), // a trailing comma is no fourth number
+      m = four.length === 4 && four.every(Number.isFinite) ? four : read(t);
+    if (!m) return; // half-typed: the curve waits
+    v = fit(m);
+    drawGraph();
+    onChange(v.slice());
+  });
+  const easeIn = ease.el.querySelector("input")!;
+  easeIn.setAttribute("aria-label", tr("ease", "Ease"));
+  easeIn.spellcheck = false;
+  easeIn.addEventListener("change", () => ease.set(text())); // on leaving, as the curve took it
+  root.append(graph, ease.el);
 
   let W = 0,
     H = 0;
@@ -61,7 +78,7 @@ function createBezier(meta: Meta, onChange: OnChange): Control {
     ln.setAttribute("x2", bx);
     ln.setAttribute("y2", by);
   };
-  // The curve and handles only; the fields update separately, so a field edit doesn't re-set itself.
+  // The curve and handles only; the text updates separately, so typing in it doesn't rewrite it under the caret.
   const drawGraph = () => {
     // No ARIA role fits a 2D point, so the labels carry the coordinates; set before the size guard for hidden tab
     // pages.
@@ -102,20 +119,7 @@ function createBezier(meta: Meta, onChange: OnChange): Control {
       changed();
     };
   };
-  // x within 0–1; y may overshoot
-  const flds = ["X1", "Y1", "X2", "Y2"].map((label, i) => {
-    const fld = numField(
-      { label, value: v[i], step: 0.01, min: i % 2 ? YMIN : 0, max: i % 2 ? YMAX : 1, hold },
-      (val) => {
-        v[i] = val;
-        drawGraph();
-        onChange(v.slice());
-      },
-    );
-    fields.append(fld.el);
-    return fld;
-  });
-  const syncFields = () => flds.forEach((fld, i) => fld.set(v[i]));
+  const syncFields = () => ease.set(text());
   // A handle moved, by drag or key: the graph, the fields and the value follow.
   const changed = () => {
     drawGraph();

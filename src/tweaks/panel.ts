@@ -699,8 +699,11 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     notify();
   };
   const wireReset = (root: HTMLElement, entry: Entry) => {
+    // :scope: the control's own readout, not a slider inside a spring's or a motion's editor
     const t =
-      root.querySelector<HTMLElement>(".twk-slider-value") || root.querySelector<HTMLElement>(LABEL_SEL) || root;
+      root.querySelector<HTMLElement>(":scope > .twk-slider > .twk-slider-value") ||
+      root.querySelector<HTMLElement>(LABEL_SEL) ||
+      root;
     t.classList.add("twk-resettable");
     // A slider's readout types on a click, so a double-click there is no reset: the hold, the keys and the toolbar are.
     const types = t.matches(".twk-slider:not(.twk-interval) > .twk-slider-value");

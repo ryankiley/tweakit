@@ -11,22 +11,10 @@ import {
   registerControl,
   REDUCE_MOTION,
   words,
-  announce,
-  copyText,
   SPRING_KEYS,
   numeric as has,
 } from "../shared.js";
-import {
-  numField,
-  triggerRow,
-  svgEl,
-  springCurve,
-  springRun,
-  timeFromSpring,
-  notice,
-  SPRING_DUR,
-  KEYWORDS,
-} from "../heavy.js";
+import { triggerRow, svgEl, springCurve, springRun, timeFromSpring, notice, SPRING_DUR, KEYWORDS } from "../heavy.js";
 import type { OnChange } from "../shared.js";
 import type { Meta } from "../schema.js";
 import type { Control, MotionValue, MotionInput } from "../types.js";
@@ -97,9 +85,6 @@ const exactSpring = (v: MotionInput): SpringOut | null => {
 // a curve that doesn't parse is no reason to switch
 const modeOf = (v: MotionInput, keep: Mode): Mode =>
   v.mode === "spring" || v.mode === "easing" ? v.mode : springKeys(v) ? "spring" : curveOf(v.curve) ? "easing" : keep;
-// The page's one copied motion, which any motion's Paste takes: kept here, since reading the clipboard back asks for
-// permission.
-let held: MotionValue | null = null;
 
 function createMotion(meta: Meta, onChange: OnChange): Control {
   const tr = words();
@@ -156,20 +141,20 @@ function createMotion(meta: Meta, onChange: OnChange): Control {
     emit();
   });
   const springNow = () => exact ?? (spring.get() as SpringOut);
-  const durFld = numField(
-    { label: tr("duration", "Duration"), value: dur, step: 10, min: 0, max: DUR_MAX, unit: "ms" },
+  // Soft, as the spring's is: the track spans a second, and a longer one typed or authored holds up to DUR_MAX.
+  const durFld: Control = getControl("slider")!(
+    { label: tr("duration", "Duration"), value: dur, min: 0, max: 1000, step: 10, unit: "ms", soft: true } as Meta,
     (v) => {
-      dur = v; // the field holds it to 0–DUR_MAX
+      dur = clamp(v as number, 0, DUR_MAX);
+      if (dur !== v) durFld.set(dur);
       update();
       emit();
     },
   );
-  dur = durFld.get(); // as the field snapped it
+  dur = durFld.get() as number;
   const easingPane = el("div", "twk-motion-pane"),
-    springPane = el("div", "twk-motion-pane"),
-    durRow = el("div", "twk-fields");
-  durRow.append(durFld.el);
-  easingPane.append(bezier.el, durRow);
+    springPane = el("div", "twk-motion-pane");
+  easingPane.append(bezier.el, durFld.el);
   springPane.append(spring.el);
   const stage = el("div", "twk-motion-stage"),
     box = el("div", "twk-motion-box");
@@ -192,34 +177,7 @@ function createMotion(meta: Meta, onChange: OnChange): Control {
   );
   const typeRow = el("div", "twk-row");
   typeRow.append(txt("span", "twk-row-label", tr("type", "Type")), modeSeg.el);
-  // Copy and paste a whole motion between transitions, easing or spring, which a paste switches to. The copy lands on
-  // the clipboard too, as JSON, for a picked row's ⌘V or source.
-  const clip = getControl("buttongroup")!(
-    {
-      buttons: [
-        {
-          label: tr("copyMotion", "Copy"),
-          action: () => {
-            held = value();
-            pasteBtn.disabled = false;
-            copyText(JSON.stringify(held));
-            announce(tr("rowCopied", "{label} copied", { label: meta.label || tr("motion", "Motion") }));
-          },
-        },
-        {
-          label: tr("pasteMotion", "Paste"),
-          action: () => {
-            set(held);
-            emit();
-            announce(tr("pasted", "1 value pasted", { n: 1 }));
-          },
-        },
-      ],
-    } as Meta,
-    () => {},
-  );
-  const pasteBtn = clip.el.querySelectorAll("button")[1];
-  body.append(typeRow, easingPane, springPane, stage, clip.el);
+  body.append(typeRow, easingPane, springPane, stage);
   root.append(pop);
 
   const value = (): MotionValue => {
@@ -317,10 +275,9 @@ function createMotion(meta: Meta, onChange: OnChange): Control {
 
   // hidden until open: measure now; focus the checked option
   popover(root, trigger, pop, {
-    fallbackH: 380,
+    fallbackH: 324,
     onOpen: () => {
       modeSeg.set(mode);
-      pasteBtn.disabled = !held;
       resync();
       replay(true);
     },
@@ -351,7 +308,7 @@ function createMotion(meta: Meta, onChange: OnChange): Control {
     // read back snapped
     if (mode === "easing" && has(inp.duration)) {
       durFld.set(clamp(+inp.duration!, 0, DUR_MAX));
-      dur = durFld.get();
+      dur = durFld.get() as number;
     }
     if (springKeys(inp)) spring.set(editorTime(inp));
     modeSeg.set(mode);

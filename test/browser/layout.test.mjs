@@ -324,6 +324,40 @@ test("a radio grid's pill lands on the picked cell, along a row and down the gri
   await page.close();
 });
 
+test("under a pinned scheme, a shadow's pane and its color pane open side by side and the page stays live", async () => {
+  // Regression: each open pane watched the page for a scheme pin and re-carried it to itself, which the other pane heard
+  // as a change: with two panes open the two woke each other without end, and the tab froze.
+  const { page, errors } = await fixture();
+  await page.evaluate(() => document.documentElement.setAttribute("data-twk-scheme", "dark"));
+  await build(page, "Lift", { drop: { type: "shadow", color: "#ff0000" } });
+  await panelOf(page, "Lift").locator(".twk-shadow > .twk-trigger").click();
+  await page.locator(".twk-shadow-pop.is-open .twk-shadow-color").click();
+  await page.waitForFunction(() => document.querySelectorAll(".twk-color-pop.is-open").length === 2);
+  await page.waitForTimeout(400); // both settled; a page that froze here never answers the next call
+  const panes = await page.evaluate(() =>
+    [...document.querySelectorAll(".twk-color-pop.is-open")].map((n) => {
+      const b = n.getBoundingClientRect();
+      return { scheme: n.getAttribute("data-twk-scheme"), l: b.left, r: b.right, t: b.top, b: b.bottom };
+    }),
+  );
+  assert.deepEqual(
+    panes.map((p) => p.scheme),
+    ["dark", "dark"],
+    "both carry the page's pin",
+  );
+  const [a, b] = panes;
+  assert.ok(a.r <= b.l + 0.5 || b.r <= a.l + 0.5, "the second pane sits beside the first, not over it");
+  // The pin flipped under two open panes reaches both, once.
+  await page.evaluate(() => document.documentElement.setAttribute("data-twk-scheme", "light"));
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll(".twk-color-pop.is-open")].every(
+      (n) => n.getAttribute("data-twk-scheme") === "light",
+    ),
+  );
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test("every icon button is at least as wide as it is tall, with its icon in its middle", async () => {
   const { page, errors } = await fixture();
   await build(page, "Icons", {
@@ -357,6 +391,34 @@ test("every icon button is at least as wide as it is tall, with its icon in its 
     assert.ok(b.w >= b.h - 0.01, `${b.cls} is ${b.w}px wide and ${b.h}px tall`);
     assert.ok(Math.abs(b.dx) <= 0.5 && Math.abs(b.dy) <= 0.5, `${b.cls}'s icon sits ${b.dx}, ${b.dy}px off its middle`);
   }
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("a folder inside a folder keeps the full row width, and a color pane opened there lines up with its row", async () => {
+  const { page, errors } = await fixture();
+  await build(page, "Nest", {
+    top: [1, 0, 2, 0.1],
+    outer: { mid: [1, 0, 2, 0.1], inner: { deep: [1, 0, 2, 0.1], tint: "#7c5cff" } },
+  });
+  const nest = panelOf(page, "Nest");
+  const widths = await nest
+    .locator(".twk-slider-wrap")
+    .evaluateAll((rs) => rs.map((r) => r.getBoundingClientRect().width));
+  assert.deepEqual(widths, [260, 260, 260], "a row at every depth is the panel's width less its padding");
+  await nest.locator(".twk-color .twk-trigger").click();
+  await page.waitForSelector(".twk-color-pop.is-open");
+  await page.waitForTimeout(400);
+  const [row, pane] = await page.evaluate(() =>
+    [window.built.Nest.el.querySelector(".twk-color"), document.querySelector(".twk-color-pop.is-open")].map((n) => {
+      const b = n.getBoundingClientRect();
+      return [b.left, b.right];
+    }),
+  );
+  assert.ok(
+    Math.abs(row[0] - pane[0]) <= 0.5 && Math.abs(row[1] - pane[1]) <= 0.5,
+    `row ${row} against its pane ${pane}`,
+  );
   assert.deepEqual(errors, []);
   await page.close();
 });
