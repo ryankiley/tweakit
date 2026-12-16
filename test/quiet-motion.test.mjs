@@ -82,12 +82,6 @@ test("a list's pane opened and closed from the keyboard moves at once; by a clic
 
 test("the FPS graph paints nothing while it can't be seen or is folded away, and picks up when it can", async (t) => {
   let report = (_seen) => {};
-  const real = window.HTMLCanvasElement.prototype.getContext;
-  // jsdom has no 2D context, and without one the graph degrades to a plain readout
-  window.HTMLCanvasElement.prototype.getContext = () =>
-    Object.fromEntries(
-      ["setTransform", "clearRect", "beginPath", "moveTo", "lineTo", "stroke"].map((m) => [m, () => {}]),
-    );
   globalThis.IntersectionObserver = class {
     constructor(cb) {
       report = (seen) => cb([{ isIntersecting: seen, intersectionRatio: seen ? 1 : 0 }]);
@@ -119,7 +113,6 @@ test("the FPS graph paints nothing while it can't be seen or is folded away, and
     assert.ok((await writes()) > 0, "and again once it opens");
   } finally {
     delete globalThis.IntersectionObserver;
-    window.HTMLCanvasElement.prototype.getContext = real;
   }
 });
 

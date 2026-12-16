@@ -18,6 +18,8 @@ export const presetsMenu = (
   tr: Tr,
 ) => {
   const menu = el("div", "twk-presets-menu");
+  menu.setAttribute("role", "dialog");
+  menu.setAttribute("aria-label", tr("presets", "Presets"));
   const saveRow = el("div", "twk-presets-save");
   const input = el("input", "twk-presets-input");
   input.type = "text";

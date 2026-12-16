@@ -416,10 +416,26 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
   let raw: string | null = verbatim(meta.value) ? meta.value.trim() : null;
   let flavor = !seeded && isColor(meta.value) ? flavorOf(String(meta.value)) : null; // until another mode is picked
   let paintedHue = NaN,
-    chromaCurve: Float64Array | null = null,
+    curveKey = "",
+    chromaCurve: Float64Array,
     chanFields: NumField[] = [];
-  let hueRingH = NaN,
-    hueRingBg = ""; // the hue ring depends only on H; cached
+  // The plane's per-lightness chroma ceiling at a hue, in the gamut the plane stretches to; the last one is kept, so a
+  // hue drag builds one per move and the plane, its keys and the thumbs all read the same one, painted or not.
+  const plane = () => (showsGamutBoundary(mode) ? "p3" : "srgb");
+  const ceilAt = (l: number) => {
+    const k = H + plane();
+    if (k !== curveKey) {
+      curveKey = k;
+      chromaCurve = gamutCurve(H, plane());
+    }
+    return sampleCurve(chromaCurve, l);
+  };
+  // A gray's hue is noise (#808080 reads 89.9°), so a color with no chroma keeps the hue it had: chroma dragged to
+  // nothing and back comes back the same hue, and the strip's thumb doesn't jump.
+  const keepHue = (c: Oklcha | Vec3) => {
+    if (c[1] < 5e-5) c[2] = H;
+    return c;
+  };
   const colorStr = () => raw ?? flavored(serialize([L, C, H], mode, A), flavor, [L, C, H], A);
 
   const root = el("div", "twk-color-body");
@@ -488,9 +504,9 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
       cssH = area.clientHeight;
     if (cssW < 2) return;
     const dpr = window.devicePixelRatio || 1;
-    const stretch = showsGamutBoundary(mode) ? "p3" : "srgb";
-    const curve = gamutCurve(H, stretch);
-    chromaCurve = curve; // per-lightness chroma ceiling of the plane gamut
+    const stretch = plane();
+    ceilAt(0);
+    const curve = chromaCurve;
     const backingW = Math.round(cssW * dpr),
       backingH = Math.round(cssH * dpr);
     // gradient rasterized at 1/4 res
@@ -553,29 +569,44 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
     }
     paintedHue = H;
   };
-  // The strip's color at a hue: the sRGB chroma ceiling at a fixed lightness, so every hue
-  // shows at its most saturated displayable form; the same fill paints the hue thumb's ring.
-  const STRIP_L = 0.7;
-  const vividHue = (hue: number) => {
-    const rgb = convert([STRIP_L, chromaCeil(oklchGamutProbe(hue, "srgb"), STRIP_L), hue], "oklch", "srgb");
-    return `rgb(${clamp(rgb[0] * 255, 0, 255) | 0},${clamp(rgb[1] * 255, 0, 255) | 0},${clamp(rgb[2] * 255, 0, 255) | 0})`;
+  // The strip shows each hue as a drag there would leave the color: at this lightness, and at the same share of that
+  // hue's ceiling as the color holds of its own. Near black, white or gray every hue would read alike, so the strip's
+  // lightness keeps to 0.25–0.9 and its share to at least 0.3, and stays a strip of hues.
+  const stripLC = (): [number, number] => {
+    const c0 = ceilAt(L);
+    return [clamp(L, 0.25, 0.9), clamp(c0 > 0 ? C / c0 : 0, 0.3, 1)];
   };
-  let hueW = 0;
+  const stripAt = (hue: number, [l, f]: [number, number]): Vec3 => [
+    l,
+    f * chromaCeil(oklchGamutProbe(hue, plane()), l),
+    hue,
+  ];
+  let hueKey = "",
+    hueImg: ImageData | null = null;
   const renderHue = () => {
     // layout size, as above
     const w = Math.max(1, hueBar.clientWidth),
-      h = Math.max(1, hueBar.clientHeight);
-    if (w < 2) return;
-    if (w === hueW && hueCanvas.width === w) return; // the strip depends only on width
-    hueW = w;
-    hueCanvas.width = w;
-    hueCanvas.height = h;
-    for (let x = 0; x < w; x++) {
-      hctx.fillStyle = vividHue((x / (w - 1)) * 360);
-      hctx.fillRect(x, 0, 1, h);
+      h = Math.max(1, hueBar.clientHeight),
+      lc = stripLC(),
+      k = [w, h, plane(), ...lc.map((v) => v.toFixed(3))].join();
+    if (w < 2 || k === hueKey) return;
+    hueKey = k;
+    if (hueCanvas.width !== w || hueCanvas.height !== h || !hueImg) {
+      hueCanvas.width = w;
+      hueCanvas.height = h;
+      hueImg = new ImageData(w, h, CANVAS_CS);
     }
+    const d = hueImg.data;
+    for (let x = 0; x < w; x++) {
+      const rgb = convert(stripAt((x / (w - 1)) * 360, lc), "oklch", ENGINE_GAMUT);
+      for (let y = 0; y < h; y++) {
+        const o = (y * w + x) * 4;
+        for (let i = 0; i < 3; i++) d[o + i] = Math.round(clamp(rgb[i], 0, 1) * 255);
+        d[o + 3] = 255;
+      }
+    }
+    hctx.putImageData(hueImg, 0, 0);
   };
-  const ceilAt = (l: number) => (chromaCurve ? sampleCurve(chromaCurve, l) : 0.4);
   const positionThumbs = () => {
     const ceil = ceilAt(L); // thumb x is C as a fraction of the row's ceiling
     // The area thumb may overhang, so a color at the gamut boundary reads as fully selected.
@@ -603,11 +634,9 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
     // color instead of revealing the dropdown bg in the slivers above and below the strip.
     areaThumb.style.background = `oklch(${L} ${C} ${H})`;
     alphaThumb.style.background = solid() + "var(--twk-dropdown-bg)";
-    if (H !== hueRingH) {
-      hueRingBg = vividHue(H);
-      hueRingH = H;
-    }
-    hueThumb.style.background = hueRingBg;
+    // the ring is the strip's own color under it
+    const [rl, rc, rh] = stripAt(H, stripLC());
+    hueThumb.style.background = `oklch(${rl} ${rc} ${rh})`;
   };
   const hexText = () => serialize([L, C, H], "hex", A);
   // the color over whatever is under it, as one layer
@@ -638,6 +667,7 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
   // renderArea bails on zero width, so an offscreen repaint is a cheap no-op.
   const sync = (repaint: boolean) => {
     if (repaint && H !== paintedHue) renderArea();
+    renderHue();
     positionThumbs();
     refresh();
   };
@@ -664,7 +694,7 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
       inp.addEventListener("change", () => {
         const v = inp.value.trim();
         if (HEX_RE.test(v)) {
-          [L, C, H, A] = parseColor(v);
+          [L, C, H, A] = keepHue(parseColor(v));
           commit(true);
         }
       });
@@ -682,7 +712,7 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
       const vals = channelValues([L, C, H], mode);
       MODE_CHANNELS[mode].forEach((ch, i) => {
         const f = numField({ label: ch.k, value: vals[i], min: ch.min, max: ch.max, step: ch.step, hold }, (v) => {
-          [L, C, H] = withChannel([L, C, H], mode, i, clamp(v, ch.min, ch.max));
+          [L, C, H] = keepHue(withChannel([L, C, H], mode, i, clamp(v, ch.min, ch.max)));
           commit(true);
         });
         f.el.addEventListener("focusout", refresh); // as the hex field: catch up on the way out
@@ -761,8 +791,12 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
     360,
     1,
     () => H,
+    // chroma keeps its share of the ceiling, so a vivid color stays vivid at every hue and a muted one muted, the way
+    // the strip shows them; a color past the plane's gamut keeps its share past it
     (v) => {
+      const c0 = ceilAt(L);
       H = v;
+      if (c0 > 0) C = Math.min((C / c0) * ceilAt(L), MAX_CHROMA);
       commit(true);
     },
   );
@@ -789,6 +823,7 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
     showMode();
     using(tr.s, renderChannels);
     renderArea();
+    renderHue(); // the plane's gamut, and so the strip's ceiling, may have changed
     positionThumbs();
   };
   // the dropdown holds EDIT_MODES and the kept flavor
@@ -813,7 +848,7 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
       }
       const ae = activeIn(root) as HTMLElement;
       if (ae && root.contains(ae) && ae.matches("input")) ae.blur();
-      [L, C, H, A] = parseColor(v);
+      [L, C, H, A] = keepHue(parseColor(v));
       const m = seeded ? null : notationOf(v);
       if (m && m !== mode) remode(m);
       flavor = m ? flavorOf(v) : null;

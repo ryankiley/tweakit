@@ -1,7 +1,7 @@
 /* Panel feedback chrome — the toolbar button factories (copy / reset and their one-shot
- * animations) and the hint tooltip. The screen-reader announcer they speak through and the
+ * animations) and the hint marker. The screen-reader announcer they speak through and the
  * clipboard helper live in shared.ts, where the lazy controls reach them too. */
-import { el, btn, carrySkin, placeBelow, announce, copyText, portalTo } from "./shared.js";
+import { el, btn, announce, copyText, notice } from "./shared.js";
 import type { Tr } from "./shared.js";
 import { ICON_COPY, ICON_CHECK, ICON_RESET, ICON_INFO } from "./icons.js";
 
@@ -46,7 +46,7 @@ const makeCopyBtn = (text: (changedOnly: boolean) => [string, number], tr: Tr) =
 const makeResetBtn = (onReset: () => void, tr: Tr) => {
   const b = toolbarBtn("twk-toolbar-btn--reset", ICON_RESET, tr("reset", "Reset"));
   b.addEventListener("click", () => {
-    if (b.disabled) return;
+    if (b.disabled || b.getAttribute("aria-disabled") == "true") return;
     spinReset(b);
     onReset();
   });
@@ -96,57 +96,15 @@ const spinReset = (btn: ToolbarBtn) => {
   btn._t = setTimeout(fallback, 600);
 };
 
-// Hint tooltip — one shared bubble, portaled where its panel's portals go (<body>, or a shadow panel's portal root) so
-// it clears the panel's overflow clip.
-let hintTip: HTMLDivElement | null = null,
-  hintTimer = 0,
-  hintAnchor: Element | null = null;
-// bound only while open; WCAG 1.4.13 (dismissable)
-const onHintKey = (e: KeyboardEvent) => {
-  if (e.key === "Escape") {
-    e.stopPropagation();
-    hideHintNow();
-  }
-};
+// The hint tip, one shared bubble, lives in the heavy chunk (heavy.ts), reached through notice(): a panel whose hints
+// nobody points at never downloads it, and one that does fetches it inside the tip's own 0.25 s show delay. Nothing
+// calls into the chunk before a tip has been asked for, so destroying a panel never downloads it.
+let tipped = false;
 /** Hide the tip now; with `owner` (panel.destroy()), only a tip anchored inside it — the node is shared. */
 const hideHintNow = (owner?: Element) => {
-  if (owner && hintAnchor && !owner.contains(hintAnchor)) return;
-  clearTimeout(hintTimer);
-  document.removeEventListener("keydown", onHintKey);
-  if (hintTip) hintTip.classList.remove("is-open");
+  if (tipped) notice("tipNow", owner);
 };
-function showHint(anchor: Element, text: string) {
-  if (!hintTip) {
-    hintTip = el("div", "twk-tip twk-portal");
-    hintTip.setAttribute("role", "tooltip");
-  }
-  // each show: the last hint may have been another root's, or a host replaced <body>'s content
-  portalTo(hintTip, anchor);
-  clearTimeout(hintTimer);
-  hintTip.textContent = text;
-  carrySkin(hintTip, anchor); // resolved at show time: setTheme may have run since build
-  const wasOpen = hintTip.classList.contains("is-open");
-  hintTip.style.visibility = "hidden";
-  hintTip.classList.add("is-open");
-  placeBelow(anchor, hintTip, { align: "center", prefer: "above", gap: 8 });
-  hintTip.style.visibility = "";
-  document.addEventListener("keydown", onHintKey);
-  hintAnchor = anchor;
-  // Unmount watchdog: a host removing the panel mid-hover would strand the open tip. One rAF per frame while open.
-  if (!wasOpen)
-    requestAnimationFrame(function watch() {
-      if (!hintTip.classList.contains("is-open")) return;
-      if (!hintAnchor.isConnected) return hideHintNow();
-      requestAnimationFrame(watch);
-    });
-}
-// a short grace, so crossing marker → tip doesn't flicker
-function hideHint() {
-  if (hintTip) {
-    clearTimeout(hintTimer);
-    hintTimer = setTimeout(hideHintNow, 80);
-  }
-}
+const hideHint = () => notice("tipOff");
 /** Every control's label element — the one list behind the hint marker's home and the per-control
  *  reset target (panel.ts wireReset), so the two can't drift. */
 const LABEL_SEL =
@@ -159,7 +117,10 @@ function addHintMarker(node: Element, hint: string) {
   // ⓘ is a decorative span and the hint rides the host button's aria-description for screen readers.
   const hostBtn = label.closest("button");
   const mark = hostBtn ? el("span", "twk-hint", ICON_INFO) : btn("twk-hint", ICON_INFO);
-  const show = () => showHint(mark, hint);
+  const show = () => {
+    tipped = true;
+    notice("tip", mark, hint);
+  };
   if (hostBtn) {
     mark.setAttribute("aria-hidden", "true");
     const prior = hostBtn.getAttribute("aria-description");

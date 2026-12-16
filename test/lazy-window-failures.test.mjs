@@ -12,10 +12,17 @@ import { loadSplit, tick, quiet, warnings, dragHeader } from "./_helpers.mjs";
 globalThis.MutationObserver ??= window.MutationObserver; // the lift watchdog feature-detects it by bare identifier
 const lazy = await loadSplit();
 
-// A value no control's set() can coerce: `+Object.create(null)` throws (no toString/valueOf),
-// and the number field's set() does exactly that first. Parked on params before `ready`, it
-// reaches build() through `ctrl.set(target[m.key])` — the "build threw" path fail() covers.
-const uncoercible = () => Object.create(null);
+// A parked value whose read throws: build() reads it through `ctrl.set(target[m.key])`, so the build throws — the
+// "build threw" path fail() covers. (A value a control can't take, such as a null-prototype object, is refused now,
+// not thrown.)
+const breakBuild = (p, key) =>
+  Object.defineProperty(p.params, key, {
+    configurable: true,
+    enumerable: true,
+    get() {
+      throw new TypeError("unreadable");
+    },
+  });
 
 // ── The failure path ──
 test("a failed build's controls release their window listeners once the panel is destroyed", () =>
@@ -40,7 +47,7 @@ test("a failed build's controls release their window listeners once the panel is
       });
       document.body.append(p.el);
       // the spring builds and registers its window listener; the number field's set() then throws out of build()
-      p.params.n = uncoercible();
+      breakBuild(p, "n");
       await assert.rejects(p.ready, TypeError);
       assert.ok(added.size >= 1, "the spring registered a resize listener before the build threw");
       p.destroy();
@@ -60,7 +67,7 @@ test("a build that throws at its first control is reported as a build that threw
   const warns = await warnings(async () => {
     p = lazy.tweaks("R7D", { n: { type: "number", value: 1 }, b: { type: "cubicbezier", value: [0.4, 0, 0.2, 1] } });
     document.body.append(p.el);
-    p.params.n = uncoercible();
+    breakBuild(p, "n");
     await assert.rejects(p.ready, TypeError);
   });
   const msg = warns.find((m) => m.includes("could not be built")) || "(no warning)";
@@ -88,7 +95,7 @@ test("a failed build keeps the shell's own attachments: a lifted panel still lea
       host.append(p.el);
       dragHeader(p, 40); // lift before ready: the header is live from the shell
       assert.equal(p.el.parentNode, document.body, "lifted to body");
-      p.params.n = uncoercible();
+      breakBuild(p, "n");
       await assert.rejects(p.ready, TypeError);
       host.remove();
       await tick(30);

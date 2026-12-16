@@ -11,7 +11,7 @@ Tweakit is a dependency-free, code-split, real-time parameter panel for the brow
 2. Install, then import one build and the stylesheet (below).
 3. Build one panel from the component's current values, with sensible ranges; four to eight controls is plenty.
 4. Bind the live values to the component's styles or animation in `panel.on()`, and apply `panel.params` once after `panel.ready`.
-5. Append `panel.el` somewhere visible. Gate the panel behind a development flag; tweakit has no production switch of its own.
+5. Append `panel.el` somewhere visible. Gate the panel behind a development flag (below).
 6. Run the project's build or checks and confirm the panel renders with the expected keys on `panel.params`.
 7. When the person pastes values copied from the panel, change the schema's defaults in source (see "Copy and paste"). Leave the panel in place unless asked to remove it.
 
@@ -81,7 +81,7 @@ Every `{ type }` form also takes `label`, `hint` (a tooltip), `render: (get) => 
 | --- | --- | --- |
 | `slider` | `value, min, max, step, unit, soft, format, parse` | number |
 | `number` | `value, min, max, step, unit, soft` | number |
-| `interval` | `value: [lo, hi], min, max, step` | `[lo, hi]` |
+| `interval` | `value: [lo, hi], min, max, step, unit` | `[lo, hi]` |
 | `sides` | `value` (one number, a CSS-order array, or `"8px 16px"`, whose unit is used when `unit` isn't given), `unit, step, min, max, corners`; only corners floor at 0 unless `min` says otherwise | `{ top, right, bottom, left, css }`; `css` is ready for `padding`, `margin` or `border-radius` |
 | `point` | `components: [{ key, label, value, min, max, step }]`, or `value: { x: 0, y: 10 }` alone, which names them; `pad, invertY` | an object keyed by component, such as `{ x, y }` |
 | `checkbox` | `value` | boolean |
@@ -112,7 +112,7 @@ Every `{ type }` form also takes `label`, `hint` (a tooltip), `render: (get) => 
 - `panel.on((params, changedKey) => …)`: fires on every change; returns an unsubscribe function. `changedKey` is the control's dotted path, as `set()` and `changes()` name it (`size` at the top, `card.size` in a folder), or `undefined` when many changed at once (a restore, `reset()`, `fromJSON`, `setMany`).
 - `panel.ready`: resolves once lazy controls have built and, for a panel persisting an image control, its stored images are back; when they arrive, `on()` fires once more with no changed key.
 - `panel.set("folder.key", value)` and `panel.setMany({ "folder.key": v, other: w })`: write from code; dotted paths reach nested controls; a key no control has is refused with a console warning (and a type error on an inline schema), and a number past a hard range clamps, warning once a key; `{ silent: true }` skips your listeners.
-- `panel.changes()`: the values that differ from their defaults, keyed by dotted path. `panel.reset()` restores the defaults.
+- `panel.changes()`: the values that differ from their defaults, keyed by dotted path. `panel.reset(path?)` restores defaults, or a folder's.
 - `panel.toJSON()` and `panel.fromJSON(state)`: every value, nested, plus folder and tab UI state, JSON-safe; `JSON.stringify(panel)` uses it.
 - `panel.setTheme(theme)`, `panel.setName(name)`; `panel.undo()` and `panel.redo()` with `undo: true`; `savePreset`, `loadPreset`, `deletePreset` and `presets()` with `persist`.
 - `panel.destroy()`: removes it and releases every listener.
@@ -151,9 +151,9 @@ The panel is dark by default and follows the system scheme; `data-twk-scheme="li
 
 ## What tweakit does not do
 
-- It never edits source files, and it persists only when `persist` is set: values to localStorage, as `{ v: 1, values }`, and uploaded images to IndexedDB, with their refs in localStorage; an upload with nowhere else to go (no IndexedDB, or the store refused it) saves inline in localStorage when it fits, and otherwise is left out with its row saying "Not saved". Values leave through the clipboard, `panel.changes()` or `panel.toJSON()`.
+- It never edits source files, and it persists only when `persist` is set: values to localStorage, as `{ v: 1, values, defaults }`, and uploaded images to IndexedDB, with their refs in localStorage; an upload with nowhere else to go (no IndexedDB, or the store refused it) saves inline in localStorage when it fits, else is left out, its row saying "Not saved". Values leave through the clipboard, `panel.changes()` or `panel.toJSON()`.
 - It has no production switch. Gate the panel in your code, for example behind `import.meta.env.DEV`.
-- It is not a framework component. In React, Vue, Svelte or Solid, create the panel once in a mount effect, append `panel.el` to a ref, set state in `panel.on()`, and `panel.destroy()` on unmount.
+- It is not a framework component. In React, Vue, Svelte or Solid, create the panel once in a mount effect, append `panel.el` to a ref, set state from a copy in `panel.on()` (`setP({ ...p })`), and `panel.destroy()` on unmount.
 - `params` is a plain object, updated in place: subscribe with `on()`.
 
 ## Example requests

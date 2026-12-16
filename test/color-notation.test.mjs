@@ -102,7 +102,11 @@ test("an edit keeps the written flavor of its notation: color(srgb), legacy comm
     p.el.remove();
     return out;
   };
-  assert.match(await nudged("color(srgb 1 0 0)"), /^color\(srgb 1 0\.\d+ 0\)$/);
+  assert.match(
+    await nudged("color(srgb 1 0 0)"),
+    /^color\(srgb 0\.9\d+ 0\.\d+ 0\)$/,
+    "red, a hue step on, at the edge",
+  );
   assert.match(await nudged("color(srgb 0.2 0.4 0.6 / 0.5)"), /^color\(srgb [\d.]+ [\d.]+ [\d.]+ \/ 0\.5\)$/);
   assert.match(await nudged("hsla(200, 50%, 40%, 0.5)"), /^hsla\([\d.]+, [\d.]+%, [\d.]+%, 0\.5\)$/);
   assert.match(await nudged("hsl(200, 50%, 40%)"), /^hsl\([\d.]+, [\d.]+%, [\d.]+%\)$/);
@@ -262,7 +266,10 @@ test("every color() space isColor() takes is read, and kept as written until an 
   const hues = [...p.el.querySelectorAll(".twk-wg-hue")]; // each row's closed popover, in schema order
   assert.equal(hues.length, 6);
   hues.forEach((h) => key(h, { key: "ArrowRight" })); // one hue step each
-  const want = `oklch(${+(L * 100).toFixed(1)}% ${+C.toFixed(3)} ${+(H + 1).toFixed(1)})`;
-  for (const k of Object.keys(red)) assert.equal(p.params[k], want, `${k}: read as sRGB red, then edited in OKLCH`);
+  // A hue step keeps chroma's share of the ceiling, which narrows past red, so chroma eases off a little.
+  const want = new RegExp(`^oklch\\(${+(L * 100).toFixed(1)}% 0\\.2\\d+ ${+(H + 1).toFixed(1)}\\)$`);
+  for (const k of Object.keys(red)) assert.match(p.params[k], want, `${k}: read as sRGB red, then edited in OKLCH`);
+  assert.equal(new Set(Object.values(p.params)).size, 1, "and all six land on the same color");
+  assert.ok(+p.params.xyz.split(" ")[1] < C, "chroma eased off");
   p.destroy();
 });

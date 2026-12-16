@@ -557,7 +557,14 @@ test("a failed build lets go of its persist key, so a remount on it is quiet", a
   const shared = () => warned.filter((m) => m.includes("already saves")).length;
   try {
     const p = lazy.tweaks("Broke", { n: [1, 0, 10, 1], s: { type: "shadow", x: 0, y: 4, blur: 8 } }, { persist: true });
-    p.params.n = Object.create(null); // no number: the slider's set() throws out of the build
+    // a parked value whose read throws: the build throws
+    Object.defineProperty(p.params, "n", {
+      configurable: true,
+      enumerable: true,
+      get() {
+        throw new TypeError("unreadable");
+      },
+    });
     await assert.rejects(p.ready);
     const q = lazy.tweaks("Broke", { n: [1, 0, 10, 1] }, { persist: true });
     await tick(20); // a notice's words come from a lazy chunk

@@ -47,7 +47,7 @@ interface NumSpec {
 /** The numeric field's handle: set() coerces and fits, get() reads the fitted number. */
 interface NumField {
   el: HTMLDivElement;
-  set(v: number | string): void;
+  set(v: number | string): void | boolean;
   get(): number;
   grid(v: number): number;
   stepBy(by: number): void;
@@ -249,12 +249,30 @@ const rangeStep = (e: KeyboardEvent, cur: number, step: number, lo: number, hi: 
   return null;
 };
 // Does a handle's pixel span [hx, hx+hw] overlap the label or value text?
-const overlapsText = (labelEl: HTMLElement, valueEl: HTMLElement, hx: number, hw: number) => {
-  const ll = labelEl.offsetLeft,
-    lr = ll + labelEl.offsetWidth;
-  const vl = valueEl.offsetLeft,
-    vr = vl + valueEl.offsetWidth;
-  return (hx < lr && hx + hw > ll) || (hx < vr && hx + hw > vl);
+const overlapsText = (m: number[], hx: number, hw: number) =>
+  (hx < m[2] && hx + hw > m[1]) || (hx < m[4] && hx + hw > m[3]);
+// The boxes that dodge reads, as [track width, label left, label right, readout left, readout right], measured when one
+// of them changes size (fonts landing, a resize, a tab revealed, a longer readout) and `redo`ne then, rather than read on
+// every move: a render that writes styles and then reads layout has the browser lay the panel out twice a frame through
+// a drag. Without ResizeObserver each call reads, and redo runs once laid out and on a window resize.
+const textBoxes = (wrap: HTMLElement, labelEl: HTMLElement, valueEl: HTMLElement, redo: () => void) => {
+  let m: number[] | undefined;
+  const read = () => {
+    const ll = labelEl.offsetLeft,
+      vl = valueEl.offsetLeft;
+    return [wrap.offsetWidth, ll, ll + labelEl.offsetWidth, vl, vl + valueEl.offsetWidth];
+  };
+  if (typeof ResizeObserver === "function") {
+    const ro = new ResizeObserver(() => {
+      m = read();
+      redo();
+    });
+    for (const n of [wrap, labelEl, valueEl]) ro.observe(n);
+  } else {
+    onReady(redo);
+    onLive(wrap, [[window, "resize"]], redo);
+  }
+  return () => m || read();
 };
 // Default range for a number with no bounds: 0–1 keeps 0–1, a positive spans 0–3× (100 as a
 // last resort), and a negative spans that much either side of zero, so it can still cross it
@@ -494,9 +512,12 @@ const carrySkin = (portal: HTMLElement, anchor: Element | null | undefined) => {
 // activeIn(): focus as `n`'s tree sees it, since document.activeElement stops at a shadow host. holds(): `t` is in
 // `box`,
 // or is the host `box`'s tree shows as, the relatedTarget of focus crossing between a panel's root and its portals'. ──
+// Inside an open <dialog>, portals go in the dialog: a modal one makes the rest of the page inert, so a pane on <body>
+// would show under it and take no clicks.
+const top = (n: Element) => n.closest?.("dialog[open]") || document.body;
 const home = (n: Node): Node => {
   const h = (n.getRootNode() as ShadowRoot).host as any;
-  return h ? h._twPortal || (h.matches(".twk-host, .twk-portal-host") ? h.shadowRoot : document.body) : document.body;
+  return h ? h._twPortal || (h.matches(".twk-host, .twk-portal-host") ? h.shadowRoot : top(h)) : top(n as Element);
 };
 const activeIn = (n: Node) => (n.getRootNode() as Document | ShadowRoot).activeElement;
 const holds = (box: Node, t: Node | null) => !!t && (box.contains(t) || t === (box.getRootNode() as ShadowRoot).host);
@@ -528,7 +549,7 @@ const isolate = (root: HTMLElement, shadow: boolean | { href?: string } | undefi
 // Put a portal where `from`'s portals go; in a shadow root .twk-in-shadow leaves its tokens to that root's :host.
 const portalTo = (n: HTMLElement, from: Node) => {
   const h = home(from);
-  n.classList.toggle("twk-in-shadow", h !== document.body);
+  n.classList.toggle("twk-in-shadow", h.nodeType == 11); // a shadow root
   if (n.parentNode !== h) h.appendChild(n);
 };
 
@@ -717,10 +738,16 @@ function popover(
       }
     });
     // Unmount watchdog: a host removing the panel while open (an SPA route change) would
-    // otherwise strand the portaled pop on screen.
+    // otherwise strand the portaled pop on screen. It also keeps the pane on its row when the row moves with no scroll
+    // (a folder above it folding, the page's layout shifting), following once the row's spot has changed.
+    let at: string | undefined;
     requestAnimationFrame(function watch() {
       if (!open) return;
       if (!root.isConnected) return close();
+      const r = trigger.getBoundingClientRect(),
+        k = r.left + " " + r.top + " " + r.width;
+      if (at && k !== at) follow();
+      at = k;
       requestAnimationFrame(watch);
     });
     // Capture phase: the panel's own stopPointerLeak would swallow the event before it bubbles.
@@ -899,6 +926,10 @@ const foldBody = (root: Element, toggle: Element, body: Folding, c: boolean, don
     easing,
     fill: "forwards",
   }));
+  // Started at the click's frame rather than the next: the first frame drawn is already on its way, so the fold
+  // answers the click at once. Where there's no document timeline to read, it starts when the browser would start it.
+  const now = document.timeline?.currentTime;
+  if (now != null) a.startTime = now;
   a.onfinish = () => {
     if (body._twFold === a) finish();
   };
@@ -978,9 +1009,9 @@ function createSegmented(options: Option[], value: unknown, onChange: OnChange, 
     }
     measure(true);
   };
-  // null clears; a value matching no segment is ignored
+  // null clears; a value matching no segment is refused
   const set = (v: unknown, fire = true) => {
-    if (v != null && !btns.some((b) => b._twVal === v)) return;
+    if (v != null && !btns.some((b) => b._twVal === v)) return false;
     value = v;
     reflect();
     if (fire) onChange(v);
@@ -1153,6 +1184,7 @@ export {
   sayNow,
   rangeStep,
   overlapsText,
+  textBoxes,
   optValue,
   optLabel,
   json,

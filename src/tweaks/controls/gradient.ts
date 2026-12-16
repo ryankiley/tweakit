@@ -1,9 +1,10 @@
 // ── Gradient — a wide-gamut OKLCH gradient editor. Lazy; depends on the color
 // module (reuses its picker body, parseColor, and oklchStr).
-import { el, btn, clamp, popover, registerControl, icon, words } from "../shared.js";
-import { dragGesture, triggerRow, arrowStep } from "../heavy.js";
+import { el, btn, clamp, popover, registerControl, icon, words, rangeStep } from "../shared.js";
+import { dragGesture, triggerRow } from "../heavy.js";
 import { createPickerBody, parseColor, isColor, oklchStr, CHECKER } from "./color.js";
-import { modeInterpolation, interpolationMode } from "../../wide-gamut.js";
+import { modeInterpolation, interpolationMode, convert } from "../../wide-gamut.js";
+import type { Space, Vec3 } from "../../wide-gamut.js";
 import { gradientCss, parseEasing, easingSamples } from "../easing.js";
 import type { Bez } from "../easing.js";
 import type { Oklcha } from "./color.js";
@@ -32,7 +33,7 @@ function easingAt(b: Bez | null, x: number): number {
 }
 
 /** A stop handle on the rail, carrying the stop it moves. */
-interface StopHandle extends HTMLButtonElement {
+interface StopHandle extends HTMLDivElement {
   _stop?: GradientStop;
 }
 
@@ -86,7 +87,9 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
   // land.
   const interp0 = parseInterp(meta.value) ?? parseInterp(meta),
     ease0 = parseEase(meta.value) ?? parseEase(meta);
-  let stops = normalizeStops(meta.value);
+  // kept in order along the bar, as their handles are, so the tab order runs left to right
+  const byPos = (a: GradientStop, b: GradientStop) => a.pos - b.pos;
+  let stops = normalizeStops(meta.value).sort(byPos);
   let selStop = stops[0];
   let easing = easingName(ease0); // unrecognized reads as linear
 
@@ -185,38 +188,59 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
   pop.append(barRow, body.el);
   root.append(pop);
 
-  // A stop's accessible name carries its position and selection, the state the ring shows sighted users.
-  const labelStop = (h: StopHandle) =>
-    h.setAttribute(
-      "aria-label",
-      tr(
-        h._stop === selStop ? "stopAtSelected" : "stopAt",
-        h._stop === selStop ? "Color stop at {pos}%, selected" : "Color stop at {pos}%",
-        { pos: Math.round(h._stop.pos * 100) },
-      ),
-    );
+  // Each stop is a slider over the span between its neighbours, the range its keys keep to. Its name carries its
+  // position and selection, the state the ring shows sighted users.
+  const span = (s: GradientStop): [number, number] => {
+    const ss = sorted(),
+      i = ss.indexOf(s);
+    return [i > 0 ? ss[i - 1].pos : 0, i < ss.length - 1 ? ss[i + 1].pos : 1];
+  };
   const reflectSel = () => {
+    const pct = (p: number) => String(Math.round(p * 100));
     for (const h of rail.children as HTMLCollectionOf<StopHandle>) {
-      h.dataset.sel = String(h._stop === selStop);
-      labelStop(h);
+      const s = h._stop,
+        sel = s === selStop,
+        [lo, hi] = span(s);
+      h.dataset.sel = String(sel);
+      h.setAttribute(
+        "aria-label",
+        tr(sel ? "stopAtSelected" : "stopAt", sel ? "Color stop at {pos}%, selected" : "Color stop at {pos}%", {
+          pos: Math.round(s.pos * 100),
+        }),
+      );
+      h.setAttribute("aria-valuenow", pct(s.pos));
+      h.setAttribute("aria-valuetext", pct(s.pos) + "%");
+      h.setAttribute("aria-valuemin", pct(lo));
+      h.setAttribute("aria-valuemax", pct(hi));
     }
   };
-  // A drag or an arrow moving a stop: its spot on the rail, its name, the ramp and the value follow.
+  // A drag or a key moving a stop: its spot on the rail, every stop's name and span, the ramp and the value follow.
   const moveStop = (h: StopHandle, pos: number) => {
     h._stop.pos = clamp(pos, 0, 1);
     h.style.left = h._stop.pos * 100 + "%";
-    labelStop(h);
+    reflectSel();
     change();
+  };
+  // A drag may carry a stop past a neighbour; on release the order, and the handles with it, catch up. The dragged
+  // handle stays where it is in the DOM, so it keeps focus; the others go round it.
+  const reorder = (h: StopHandle) => {
+    stops.sort(byPos);
+    const k = stops.indexOf(h._stop);
+    stops.forEach((st, j) => {
+      const n = handleFor(st);
+      if (n && n !== h) j < k ? rail.insertBefore(n, h) : rail.append(n);
+    });
+    reflectSel();
   };
   const renderHandles = () => {
     rail.replaceChildren();
     for (const s of stops) {
-      const h: StopHandle = btn("twk-gradient-stop");
+      const h = el("div", "twk-gradient-stop") as StopHandle; // a button can't be a slider
       h._stop = s;
+      h.tabIndex = 0;
+      h.setAttribute("role", "slider");
       h.style.left = s.pos * 100 + "%";
       h.style.setProperty("--stop", s.color);
-      h.dataset.sel = String(s === selStop);
-      labelStop(h);
       // Focus is selection: tabbing onto a stop points the picker at it.
       h.addEventListener("focus", () => select(s, false));
       let offBar = false;
@@ -242,7 +266,10 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
         // dropped off the bar.
         onEnd: () => {
           if (offBar && !pop.inert && h.isConnected) removeStop(s);
-          else h.dataset.removing = "false";
+          else {
+            h.dataset.removing = "false";
+            reorder(h);
+          }
         },
         // Escape puts the stop back where it was, and back on the bar: it isn't dropped off it.
         hold: () => {
@@ -257,15 +284,18 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
         e.preventDefault();
         removeStop(s);
       });
-      // Arrows nudge by 0.01 (⇧ = 0.1); Delete stays on the popover.
+      // The slider keys, within the stop's span: arrows nudge by 1% (⇧ 10%), Page Up/Down by 10%, Home/End meet the
+      // neighbours; Delete stays on the popover.
       h.addEventListener("keydown", (e) => {
-        const [d] = arrowStep(e);
-        if (!d) return;
+        const [lo, hi] = span(s),
+          nv = rangeStep(e, s.pos, 0.01, lo, hi, 0.1);
+        if (nv == null) return;
         e.preventDefault();
-        moveStop(h, s.pos + d * (e.shiftKey ? 0.1 : 0.01));
+        moveStop(h, clamp(+nv.toFixed(4), lo, hi));
       });
       rail.append(h);
     }
+    reflectSel();
   };
   // A drag only flips the selected flag, so the dragged handle stays live. body.set runs before
   // selStop switches: re-pointing blurs a dirty channel field, whose commit must land on the old stop.
@@ -277,8 +307,9 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
     rerender ? renderHandles() : reflectSel();
   };
 
-  // A new stop's color: the bracketing stops interpolated in OKLCH at the EASED progress, so it lands invisibly on the
-  // ramp the bar draws.
+  // A new stop's color: the bracketing stops mixed at the EASED progress as CSS mixes a gradient's, in the space the bar
+  // blends through, alpha premultiplied and hue the shorter way round, so it lands invisibly on the ramp the bar draws
+  // (red to blue in RGB passes purple, not OKLCH's violet; red to transparent fades red, not toward black).
   const colorAt = (pos: number) => {
     const ss = sorted();
     let lo = ss[0],
@@ -291,17 +322,29 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
       }
     // a pos outside the outermost stops never extrapolates
     const t = easingAt(parseEasing(easing), hi.pos > lo.pos ? clamp((pos - lo.pos) / (hi.pos - lo.pos), 0, 1) : 0);
-    const a = parseColor(lo.color),
-      b = parseColor(hi.color);
-    // CSS missing-hue: a ~zero-chroma stop carries no hue, so the other's holds (white→red stays red).
-    const ach = (c: Oklcha) => c[1] < 1e-4;
-    let dh = b[2] - a[2];
-    if (dh > 180) dh -= 360;
-    else if (dh < -180) dh += 360;
-    if (ach(a) || ach(b)) dh = 0;
+    const m = body.mode(),
+      sp = (m === "hex" || m === "css" ? "srgb" : m) as Space,
+      h: number = sp === "hsl" || sp === "hwb" ? 0 : sp === "oklch" || sp === "lch" ? 2 : -1; // the hue's index, if a polar space
+    // CSS missing hue: a ~zero-chroma stop carries none, so the other's holds (white→red stays red).
+    const at = (c: string) => {
+      const o: Oklcha = parseColor(c);
+      return { v: convert([o[0], o[1], o[2]], "oklch", sp), a: o[3], ach: o[1] < 1e-4 };
+    };
+    const a = at(lo.color),
+      b = at(hi.color),
+      al = a.a + (b.a - a.a) * t;
+    if (h >= 0) {
+      if (a.ach) a.v[h] = b.v[h];
+      if (b.ach) b.v[h] = a.v[h];
+      b.v[h] = a.v[h] + ((((b.v[h] - a.v[h]) % 360) + 540) % 360) - 180;
+    }
+    // premultiplied, bar the hue; two clear stops mix straight
+    const mix = a.v.map((x, i) =>
+      i === h || !al ? x + (b.v[i] - x) * t : (x * a.a + (b.v[i] * b.a - x * a.a) * t) / al,
+    ) as Vec3;
+    const [L, C, H] = convert(mix, sp, "oklch");
     // normalize to [0,360) so the picker reads it cleanly
-    const H = ((((ach(a) && !ach(b) ? b[2] : a[2]) + dh * t) % 360) + 360) % 360;
-    return oklchStr(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, H, a[3] + (b[3] - a[3]) * t);
+    return oklchStr(L, C, ((H % 360) + 360) % 360 || 0, al);
   };
   const removeStop = (s: GradientStop) => {
     if (stops.length <= 2) return;
@@ -319,6 +362,7 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
   const insertStopAt = (pos: number) => {
     const s = { color: colorAt(pos), pos: clamp(pos, 0, 1) };
     stops.push(s);
+    stops.sort(byPos);
     select(s, true);
     reflectCount();
     change();
@@ -379,7 +423,7 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
         easing = easingName(es);
         reflectEase();
       }
-      const next = normalizeStops(v).sort((a, b) => a.pos - b.pos);
+      const next = normalizeStops(v).sort(byPos);
       if (next.length === stops.length) {
         // Same count (a host mirroring values back): update the stop objects in place, paired in
         // position order, so a live drag keeps its handle and the picker its stop.
@@ -388,6 +432,7 @@ function createGradient(meta: Meta, onChange: OnChange): Control {
           h.style.left = h._stop.pos * 100 + "%";
           h.style.setProperty("--stop", h._stop.color);
         }
+        reflectSel();
       } else {
         const selPos = selStop.pos;
         stops = next;

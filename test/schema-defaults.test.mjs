@@ -32,11 +32,9 @@ test("a verbose slider / interval without min/max derives its range from the val
   assert.equal(s.getAttribute("aria-valuemin"), "0");
   assert.equal(s.getAttribute("aria-valuemax"), "150"); // the shorthand's 0–3×value
   // The interval's ends each widen its range (0–240 for [20, 80]), so both handles can move out;
-  // a range locked to the value tuple pinned them at the ends.
-  for (const h of [i0, i1]) {
-    assert.equal(h.getAttribute("aria-valuemin"), "0");
-    assert.equal(h.getAttribute("aria-valuemax"), "240");
-  }
+  // a range locked to the value tuple pinned them at the ends. Each handle is bounded by the other end, so the range
+  // reads off the low end's minimum and the high end's maximum.
+  assert.deepEqual([i0.getAttribute("aria-valuemin"), i1.getAttribute("aria-valuemax")], ["0", "240"]);
   p.set("i", [0, 200]);
   assert.deepEqual(p.params.i, [0, 200]);
   // The markup path agrees: one meta derivation for every entry point.
@@ -52,7 +50,7 @@ test("a verbose slider / interval without min/max derives its range from the val
   ih.innerHTML = '<div data-twk="interval" data-value="20,80"></div>';
   document.body.append(ih);
   enhance(ih);
-  for (const h of ih.querySelectorAll("[role=slider]")) assert.equal(h.getAttribute("aria-valuemax"), "240");
+  assert.equal(ih.querySelectorAll("[role=slider]")[1].getAttribute("aria-valuemax"), "240");
   ih.remove();
 });
 
@@ -64,13 +62,13 @@ test("a negative default spans either side of zero, so it can cross it", () => {
     v: { type: "slider", value: -5 },
     i: { type: "interval", value: [-20, 10] },
   });
-  const [rotate, nudge, tilt, v, i0] = p.el.querySelectorAll("[role=slider]");
+  const [rotate, nudge, tilt, v, i0, i1] = p.el.querySelectorAll("[role=slider]");
   const range = (h) => [h.getAttribute("aria-valuemin"), h.getAttribute("aria-valuemax")];
   assert.deepEqual(range(rotate), ["-135", "135"]);
   assert.deepEqual(range(nudge), ["-1", "1"]);
   assert.deepEqual(range(tilt), ["-30", "30"]);
   assert.deepEqual(range(v), ["-15", "15"]);
-  assert.deepEqual(range(i0), ["-60", "60"]);
+  assert.deepEqual([range(i0)[0], range(i1)[1]], ["-60", "60"]);
   p.set("rotate", 45);
   assert.equal(p.params.rotate, 45, "a positive value is in range now");
   p.destroy();
@@ -132,7 +130,7 @@ test("an explicit range narrower than the finest band steps within itself", () =
   assert.equal(p.params.t, 5e-6);
   assert.deepEqual([t.getAttribute("aria-valuemin"), t.getAttribute("aria-valuemax")], ["0", "0.00001"]);
   assert.deepEqual(p.params.i, [2e-6, 8e-6]);
-  for (const h of [i0, i1]) assert.equal(h.getAttribute("aria-valuemax"), "0.00001");
+  assert.deepEqual([i0.getAttribute("aria-valuemax"), i1.getAttribute("aria-valuemax")], ["0.000008", "0.00001"]);
   p.set("t", 7e-6);
   assert.equal(p.params.t, 7e-6);
   t.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
@@ -553,8 +551,8 @@ test("an inferred step fits the min too, and the max when a finer step reaches i
       ["0.25", "50"],
       ["0.125", "1"],
       ["0", "2.25"],
-      ["0.25", "4"],
-      ["0.25", "4"],
+      ["0.25", "2.25"], // each end reaches the other
+      ["1.25", "4"],
     ],
   );
   for (const h of [a, b, c, d, i0]) press(h);
@@ -581,8 +579,8 @@ test("float noise in a bound doesn't cost a step", async () => {
     [ends(s), ends(i0), ends(j0)],
     [
       ["0.3", "1"],
-      ["0", "1"],
-      ["0.3", "1"],
+      ["0", "0.7"], // a low end reaches up to the high one
+      ["0.3", "0.7"],
     ],
   );
   press(s);
@@ -626,7 +624,7 @@ test("a lone bound past the default derives the other from itself, so the range 
       ["10", "30"],
       ["-9", "-3"],
       ["-1", "0"],
-      ["500", "1500"],
+      ["500", "500"], // both ends clamp to 500, so the low one reaches only that far
       ["500", "1500"],
     ]);
     assert.deepEqual(
@@ -746,13 +744,17 @@ test("the interval shorthand derives missing bounds as the verbose form does; gi
   });
   await p.ready;
   const hs = sliders(p);
-  assert.deepEqual(hs.filter((_, k) => k % 2 === 0).map(ends), [
-    ["0", "240"],
-    ["0", "240"],
-    ["-60", "60"],
-    ["-60", "60"],
-    ["10", "90"],
-  ]);
+  // each pair's range: the low end's minimum to the high end's maximum
+  assert.deepEqual(
+    [0, 2, 4, 6, 8].map((k) => [ends(hs[k])[0], ends(hs[k + 1])[1]]),
+    [
+      ["0", "240"],
+      ["0", "240"],
+      ["-60", "60"],
+      ["-60", "60"],
+      ["10", "90"],
+    ],
+  );
   for (const k of [0, 2, 4, 6, 8]) press(hs[k]);
   assert.deepEqual(
     [p.params.a, p.params.b, p.params.c, p.params.d, p.params.e],

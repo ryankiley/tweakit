@@ -8,6 +8,7 @@ import {
   clamp,
   carrySkin,
   portalTo,
+  placeBelow,
   words,
   quietFocus,
   stepPrecision,
@@ -22,6 +23,7 @@ import {
   onReady,
   onLive,
   sayNow,
+  numeric,
 } from "./shared.js";
 import type { Built, NumSpec, NumField, OnChange } from "./shared.js";
 import type { Meta } from "./schema.js";
@@ -164,10 +166,16 @@ function dragGesture(
     for (const t of AWAY) document.removeEventListener(t, end, true);
     document.removeEventListener("keydown", key, true);
   };
+  // A press the browser cancels (it took the touch for a scroll or a system gesture) puts the value back, as the
+  // slider's does: the person didn't finish that drag.
   const end = (e: PointerEvent) => {
     if (activeId === null || e.pointerId !== activeId) return;
     stop();
-    onEnd();
+    try {
+      if (e.type === "pointercancel" && node.isConnected) putBack();
+    } finally {
+      onEnd();
+    }
   };
   // only listening while a press is on
   const key = (e: KeyboardEvent) => {
@@ -349,10 +357,10 @@ function numField(spec: NumSpec, onChange?: (v: number) => void): NumField {
   wrap.append(grab, inp);
   if (spec.unit) wrap.append(txt("span", "twk-num-unit", spec.unit));
   root.append(txt("span", spec.row ? "twk-row-label" : "twk-field-label", spec.label), wrap);
+  // false: not a number (null, true, "" and [] aren't 0 or 1)
   const set = (val: number | string, fire = true) => {
-    val = +val;
-    if (!Number.isFinite(val)) return;
-    value = fit(val);
+    if (!numeric(val)) return false;
+    value = fit(+val);
     inp.value = shown();
     if (fire && onChange) onChange(value);
   };
@@ -576,10 +584,65 @@ const THEN: Record<string, string> = {
   folder: "builds a folder",
   markup: "is skipped",
 };
-const warned = new Set<string>(); // the gradient faults already said
+// The hint tip (feedback.ts's markers call it through notice()): one shared bubble, portaled where its panel's portals
+// go (<body>, or a shadow panel's portal root) so it clears the panel's overflow clip.
+let hintTip: HTMLDivElement | null = null,
+  hintTimer = 0,
+  hintAnchor: Element | null = null;
+// bound only while open; WCAG 1.4.13 (dismissable)
+const onHintKey = (e: KeyboardEvent) => {
+  if (e.key === "Escape") {
+    e.stopPropagation();
+    hideHintNow();
+  }
+};
+const hideHintNow = (owner?: Element) => {
+  if (owner && hintAnchor && !owner.contains(hintAnchor)) return;
+  clearTimeout(hintTimer);
+  document.removeEventListener("keydown", onHintKey);
+  if (hintTip) hintTip.classList.remove("is-open");
+};
+function showHint(anchor: Element, text: string) {
+  if (!hintTip) {
+    hintTip = el("div", "twk-tip twk-portal");
+    hintTip.setAttribute("role", "tooltip");
+  }
+  // each show: the last hint may have been another root's, or a host replaced <body>'s content
+  portalTo(hintTip, anchor);
+  clearTimeout(hintTimer);
+  hintTip.textContent = text;
+  carrySkin(hintTip, anchor); // resolved at show time: setTheme may have run since build
+  const wasOpen = hintTip.classList.contains("is-open");
+  hintTip.style.visibility = "hidden";
+  hintTip.classList.add("is-open");
+  placeBelow(anchor, hintTip, { align: "center", prefer: "above", gap: 8 });
+  hintTip.style.visibility = "";
+  document.addEventListener("keydown", onHintKey);
+  hintAnchor = anchor;
+  // Unmount watchdog: a host removing the panel mid-hover would strand the open tip. One rAF per frame while open.
+  if (!wasOpen)
+    requestAnimationFrame(function watch() {
+      if (!hintTip.classList.contains("is-open")) return;
+      if (!hintAnchor.isConnected) return hideHintNow();
+      requestAnimationFrame(watch);
+    });
+}
+// a short grace, so crossing marker → tip doesn't flicker
+function hideHint() {
+  if (hintTip) {
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(hideHintNow, 80);
+  }
+}
+const warned = new Set<string>(); // the gradient faults, refused writes and refused saves already said
+// A message the first time its tag comes up, nothing after.
+const once = (tag: string, msg: string) => (warned.has(tag) ? undefined : (warned.add(tag), msg));
 // The words for the core's notices (shared.ts notice()): what went wrong and the way out, downloaded only when one
-// fires. One that returns nothing has been said before.
+// fires. One that returns nothing has been said before, or is the hint tip, which comes through the same door.
 const NOTICES: Record<string, (...a: any[]) => string | void> = {
+  tip: (anchor: Element, text: string) => showHint(anchor, text),
+  tipOff: () => hideHint(),
+  tipNow: (owner?: Element) => hideHintNow(owner),
   unknownType: (where: string, type: string, known: string[], then: "control" | "folder" | "markup") => {
     const names = [...new Set(known)].filter((t) => t !== "folder" && t !== "colorpicker").sort(),
       near = nearest(type, names);
@@ -599,6 +662,19 @@ const NOTICES: Record<string, (...a: any[]) => string | void> = {
     `set("${key}", ${JSON.stringify(v)}) clamped to ${min > -Infinity ? min : "−∞"}–${max < Infinity ? max : "∞"}; widen min/max${type === "slider" || type === "number" ? ", or set soft: true to allow it" : ""}`,
   sharedKey: (k) =>
     `persist: another live panel already saves under "${k}", so each overwrites the other's values; give one its own persist key`,
+  // once per key and type: a host writing the same bad value every frame would flood the console
+  refused: (key, v, type) =>
+    once(
+      `r ${key} ${type}`,
+      `set("${key}", ${typeof v === "number" ? v : JSON.stringify(v)}) ignored — not a value a ${type} takes; it keeps its own`,
+    ),
+  newer: (k) =>
+    once(
+      `n ${k}`,
+      `persist: "${k}" holds data a newer tweakit saved; this version reads none of it and won't save over it`,
+    ),
+  unsaved: (k) =>
+    once(`s ${k}`, `persist: storage refused to save "${k}" (full, off or denied); its values aren't saved`),
   pointValue: (key, comps) => `"${key}": a point value that isn't a number starts at 0 (${comps})`,
   swap: (label, min, max) => `"${label}": min ${min} is above max ${max}, so they were swapped`,
   theme: (key) =>
@@ -606,6 +682,7 @@ const NOTICES: Record<string, (...a: any[]) => string | void> = {
   ambiguousPath: (key, n) =>
     `set("${key}") is ambiguous — ${n} controls read as that path (a key holding "." beside a folder); rename one`,
   noPath: (key) => `set("${key}") — no control at that path`,
+  resetPath: (key) => `reset("${key}") — no control, folder or tab page at that path; nothing reset`,
   noValue: (key, type) => `set("${key}") ignored — a ${type} holds no value to set`,
   ambiguousKey: (key, n, eg) =>
     `set("${key}") is ambiguous — ${n} controls share that key; use a dotted path (e.g. "${eg}")`,

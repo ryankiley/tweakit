@@ -45,7 +45,9 @@ export const examples = [
     prose: `<p>The panel is just another consumer of its own state:
       <code>panel.set(key, value)</code> moves a control programmatically (listeners
       fire, the UI follows), and <code>panel.reset()</code> restores every default,
-      the same thing the toolbar's reset button does. To move several at once, hand
+      the same thing the toolbar's reset button does. Give it a dotted path,
+      <code>panel.reset("card")</code>, and only that folder, tab page or control goes back;
+      Alt+Backspace on a folder's header does the same. To move several at once, hand
       <code>panel.setMany({ key: v, "folder.child": w })</code> a flat map: it applies the
       whole batch and notifies once, not once per key (the shuffle below sets two). Pass
       <code>{ silent: true }</code> as the last argument to <code>set</code>,

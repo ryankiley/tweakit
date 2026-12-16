@@ -128,14 +128,16 @@ export const dress = (host: Host, panel: HTMLElement, opt: boolean | { href?: st
   host.setAttribute("data-twk-settling", "");
   styled(host.shadowRoot!, href, settle);
   // Portals go to a root of their own on <body>, as a light panel's go to <body>: a transformed or clipping ancestor of
-  // the host would otherwise capture their fixed position. It's put (back) on <body> whenever a portal asks for it.
+  // the host would otherwise capture their fixed position. It's put (back) on <body> whenever a portal asks for it, or
+  // in the open <dialog> the panel is in, as a light panel's portals are (shared.ts home).
   const portalHost = el("div", "twk-portal-host"),
     portals = portalHost.attachShadow({ mode: "open" });
   styled(portals, href);
   Object.defineProperty(host, "_twPortal", {
     configurable: true,
     get: () => {
-      if (!portalHost.isConnected) document.body.append(portalHost);
+      const to = host.closest("dialog[open]") || document.body;
+      if (portalHost.parentNode !== to) to.append(portalHost);
       return portals;
     },
   });

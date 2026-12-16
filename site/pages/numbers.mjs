@@ -27,7 +27,8 @@ export const examples = [
       of 1 stays <code>576.5</code>, and copying the panel's values gives it back unchanged.
       Touching it puts it on the grid: a drag lands on a step, and an arrow key goes to the next
       one that way. Any other value, set from code, typed or restored, lands on the grid as
-      before.</p>`,
+      before. Once a value moves off its default, a small tick on the track marks where it
+      was, and the toolbar's reset wakes up.</p>`,
     target: `<div class="num-tile"></div>`,
     css: `
       .num-tile { width: 132px; height: 132px; background: #7C5CFF;
@@ -124,7 +125,8 @@ export const examples = [
     prose: `<p>A dual-handle range. Shorthand <code>[[lo, hi], min, max, step?]</code>:
       the first entry being a 2-tuple is what marks it as an interval. The value on
       <code>params</code> is a <code>[lo, hi]</code> pair; here it gates which bars count
-      as “in range”.</p>`,
+      as “in range”. Drag an end to move it, or the band between them to move both;
+      <code>unit</code> labels the readout, as on a slider.</p>`,
     target: `<div class="num-bars"></div>`,
     css: `
       .num-bars { display: flex; align-items: flex-end; gap: 4px; width: 100%; height: 160px; padding: 0 6px; }

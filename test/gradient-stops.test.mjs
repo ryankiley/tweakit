@@ -1,0 +1,96 @@
+/* A gradient stop is a slider over the span between its neighbours: its ARIA bounds are theirs, its keys keep to them,
+ * and the handles sit in the DOM in their order along the bar, so Tab runs left to right. A drag may still carry a
+ * stop past a neighbour; on release the order catches up, and the dragged stop keeps focus. */
+import test from "node:test";
+import assert from "node:assert/strict";
+import "./_setup-dom.mjs";
+import { loadSingle, key, ptr } from "./_helpers.mjs";
+
+const { tweaks } = await loadSingle();
+
+const ramp = (stops) => {
+  const p = tweaks("G", { g: { type: "gradient", value: { stops } } });
+  document.body.append(p.el);
+  const rail = p.el.querySelector(".twk-gradient-rail");
+  rail.getBoundingClientRect = () => ({ left: 0, width: 100, top: 0, bottom: 28, right: 100, height: 28, x: 0, y: 0 });
+  const handles = () => [...p.el.querySelectorAll(".twk-gradient-stop")];
+  const aria = (h) => ["valuemin", "valuenow", "valuemax", "valuetext"].map((k) => h.getAttribute(`aria-${k}`));
+  return { p, handles, aria, pos: () => p.params.g.stops.map((s) => s.pos) };
+};
+const three = [
+  { color: "#ff0000", pos: 0.8 }, // written out of order on purpose
+  { color: "#00ff00", pos: 0.1 },
+  { color: "#0000ff", pos: 0.5 },
+];
+
+test("each stop is a slider whose bounds are its neighbours, in order along the bar", () => {
+  const r = ramp(three);
+  try {
+    const hs = r.handles();
+    assert.ok(hs.every((h) => h.getAttribute("role") === "slider" && h.tabIndex === 0));
+    assert.deepEqual(hs.map(r.aria), [
+      ["0", "10", "50", "10%"],
+      ["10", "50", "80", "50%"],
+      ["50", "80", "100", "80%"],
+    ]);
+  } finally {
+    r.p.destroy();
+  }
+});
+
+test("a stop's keys keep to its span: arrows by 1%, Shift by 10%, Home and End meet the neighbours", () => {
+  const r = ramp(three);
+  try {
+    const mid = r.handles()[1];
+    mid.focus();
+    key(mid, { key: "ArrowRight" });
+    assert.deepEqual(r.pos(), [0.1, 0.51, 0.8]);
+    key(mid, { key: "ArrowUp", shiftKey: true });
+    assert.deepEqual(r.pos(), [0.1, 0.61, 0.8]);
+    key(mid, { key: "PageUp" });
+    key(mid, { key: "PageUp" });
+    assert.deepEqual(r.pos(), [0.1, 0.8, 0.8], "held at the next stop, not past it");
+    assert.deepEqual(r.aria(r.handles()[2]), ["80", "80", "100", "80%"], "the neighbour's span follows");
+    key(mid, { key: "Home" });
+    assert.deepEqual(r.pos(), [0.1, 0.1, 0.8]);
+    key(mid, { key: "End" });
+    assert.deepEqual(r.pos(), [0.1, 0.8, 0.8]);
+    key(r.handles()[0], { key: "Home" });
+    assert.equal(r.pos()[0], 0, "the first stop's span starts at the bar's start");
+  } finally {
+    r.p.destroy();
+  }
+});
+
+test("an added stop takes its place in the order", () => {
+  const r = ramp(three);
+  try {
+    r.handles()[0].focus();
+    r.p.el.querySelector(".twk-gradient-add").click(); // midway toward the next stop: 0.3
+    const at = r.handles().map((h) => +h.getAttribute("aria-valuenow"));
+    assert.deepEqual(at, [10, 30, 50, 80], "the handles run left to right");
+  } finally {
+    r.p.destroy();
+  }
+});
+
+test("a drag past a neighbour reorders the handles on release and keeps focus on the dragged one", () => {
+  const r = ramp(three);
+  try {
+    const first = r.handles()[0];
+    first.dispatchEvent(ptr("pointerdown", { clientX: 10, clientY: 14 }));
+    first.dispatchEvent(ptr("pointermove", { clientX: 65, clientY: 14 }));
+    assert.deepEqual(r.pos(), [0.5, 0.65, 0.8], "free to cross while dragging");
+    first.dispatchEvent(ptr("pointerup", { clientX: 65, clientY: 14, buttons: 0 }));
+    const hs = r.handles();
+    assert.deepEqual(
+      hs.map((h) => h.getAttribute("aria-valuenow")),
+      ["50", "65", "80"],
+    );
+    assert.equal(hs[1], first, "the dragged handle moved to its new place");
+    assert.equal(document.activeElement, first, "and kept focus");
+    assert.deepEqual(r.aria(first), ["50", "65", "80", "65%"]);
+  } finally {
+    r.p.destroy();
+  }
+});
