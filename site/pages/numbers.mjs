@@ -18,7 +18,7 @@ export const examples = [
     prose: `<p>The workhorse. <code>[value, min, max, step]</code> as shorthand, or
       <code>{ type: "slider" }</code> for options. Drag anywhere on the track, or scrub with
       the arrow keys (⇧ for coarse steps). To type a value, click the readout, or press
-      Enter on the focused track; a drag that starts on the readout still scrubs. With six or fewer stops the track snaps and
+      Enter on the focused track; a drag that starts on the readout still scrubs. With seven or fewer stops the track snaps and
       shows rule lines. <code>soft: true</code> lets a typed or scripted value run past
       <code>min</code>/<code>max</code>; dragging stays within them. <code>unit: "px"</code>
       puts a unit after the readout; the param stays the bare number. For a readout of
@@ -39,7 +39,7 @@ export const examples = [
       const tile = target.querySelector(".num-tile");
       const panel = tweaks("Slider", {
         radius: { type: "slider", value: 16, min: 0, max: 66, step: 1, unit: "px" },   // continuous: smooth square → circle; reads "16 px"
-        size: [4, 2, 6, 1],           // ≤6 stops: snaps, shows rule lines
+        size: [4, 2, 6, 1],           // ≤7 stops: snaps, shows rule lines
       });
       mount.append(panel.el);
 

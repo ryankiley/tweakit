@@ -82,10 +82,27 @@ const pick = <S extends Slot>(slots: S[], values: unknown, base: string[] = []):
   slots.map((s): [S, unknown] => [s, atPath(values, s.path.slice(base.length))]).filter(([s, v]) => fits(s, v));
 
 // Only what fits is written, through fromJSON: a bag key or a value set() would coerce stays as it is.
+// Write the hits as one restore, and hand back the rows whose control refused its value: a gradient the browser takes
+// isn't always one the control reads (a var() stop, a calc() place). Each row's first set() is the paste's; one a host
+// listener makes after it isn't asked about.
 const write = (ctx: ClipCtx, hits: Array<[Entry, unknown]>) => {
-  const out: Snapshot = {};
+  const out: Snapshot = {},
+    refused = new Set<Entry>(),
+    asked = new Set<Entry>(),
+    own = hits.map(([e]) => [e, e.set] as const);
+  for (const [e, set] of own)
+    e.set = (v: unknown) => {
+      const r = set(v);
+      if (!asked.has(e) && (asked.add(e), r === false)) refused.add(e);
+      return r;
+    };
   for (const [e, v] of hits) setAt(out, e.path, v);
-  ctx.fromJSON({ values: out });
+  try {
+    ctx.fromJSON({ values: out });
+  } finally {
+    for (const [e, set] of own) e.set = set;
+  }
+  return refused;
 };
 
 /** ⌘V on a row or folder. A row takes a bare value or its own one-key object. A folder takes its values object, or any
@@ -113,11 +130,8 @@ export function pasteScope(ctx: ClipCtx, s: Scope, text: string): number | false
       }
   }
   if (!hits.length) return false;
-  // A gradient the browser takes isn't always one the control reads (a var() stop, a calc() place), and its set()
-  // refuses that: asked again once written, a row that took it takes it again, the same value, and one that
-  // refused says so.
-  write(ctx, hits);
-  return hits.filter(([e, v]) => !/gradient\(/i.test(v as string) || e.set(v) !== false).length;
+  const refused = write(ctx, hits);
+  return hits.filter(([e]) => !refused.has(e)).length;
 }
 
 const flashes = new WeakMap<Element, ReturnType<typeof setTimeout>>();

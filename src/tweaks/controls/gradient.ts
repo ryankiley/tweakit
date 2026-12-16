@@ -261,14 +261,15 @@ function createColor(meta: Meta, onChange: OnChange): Control {
   const geom = el("div", "twk-fields twk-gradient-geom");
   geom.append(angleFld.el, xFld.el, yFld.el);
   // Flip: the stops end for end, each as far from the other end as it was from its own, so the ramp reads as its
-  // mirror whatever the kind. An easing that leans one way leans the other. ("ease" has no mirror among CSS's
-  // keywords, so it stays.) The selected stop stays selected.
+  // mirror whatever the kind. An easing that leans one way leans the other, and so does a hue that turns one way.
+  // ("ease" has no mirror among CSS's keywords, so it stays.) The selected stop stays selected.
   const flipBtn = iconBtn("twk-sides-link twk-gradient-flip", ICON_FLIP, tr("flipStops", "Flip the gradient"), () => {
     for (const s of g.stops) s.pos = 1 - s.pos;
     g.stops.reverse(); // stops that share a place swap sides too
     g.easing =
       ({ "ease-in": "ease-out", "ease-out": "ease-in" } as Partial<Record<Easing, Easing>>)[g.easing] || g.easing;
     easeSel.value = g.easing;
+    g.hue = ({ increasing: "decreasing", decreasing: "increasing" } as Record<string, string>)[g.hue!] || g.hue;
     renderHandles();
     change();
   });
@@ -302,6 +303,7 @@ function createColor(meta: Meta, onChange: OnChange): Control {
         { color: c, pos: 0 },
         { color: c === c.toLowerCase() ? clear.toLowerCase() : clear, pos: 1 }, // hex in the case it was written in
       ];
+      g.hue = undefined; // a fade to itself goes the shorter way, which is no way round: a longer one is a full turn
       selStop = g.stops[0];
       renderHandles();
     }
@@ -439,7 +441,7 @@ function createColor(meta: Meta, onChange: OnChange): Control {
   };
 
   // A new stop's color: the bracketing stops mixed at the EASED progress as CSS mixes a gradient's, in the space the bar
-  // blends through, alpha premultiplied and hue the shorter way round, so it lands invisibly on the ramp the bar draws
+  // blends through, alpha premultiplied and hue the gradient's way round, so it lands invisibly on the ramp the bar draws
   // (red to blue in RGB passes purple, not OKLCH's violet; red to transparent fades red, not toward black).
   const colorAt = (pos: number) => {
     const ss = sorted();
@@ -466,7 +468,20 @@ function createColor(meta: Meta, onChange: OnChange): Control {
     if (h >= 0) {
       if (a.ach) a.v[h] = b.v[h];
       if (b.ach) b.v[h] = a.v[h];
-      b.v[h] = a.v[h] + ((((b.v[h] - a.v[h]) % 360) + 540) % 360) - 180;
+      // CSS's hue fixup: the turn from a to b, in [0, 360), taken the way the gradient says
+      const d = ((((b.v[h] - a.v[h]) % 360) + 360) % 360) as number,
+        short = d >= 180 ? d - 360 : d; // [-180, 180), as before
+      b.v[h] =
+        a.v[h] +
+        (g.hue == "increasing"
+          ? d
+          : g.hue == "decreasing"
+            ? d && d - 360
+            : g.hue == "longer"
+              ? short > 0
+                ? short - 360
+                : short + 360
+              : short);
     }
     // premultiplied, bar the hue; two clear stops mix straight
     const mix = a.v.map((x, i) =>

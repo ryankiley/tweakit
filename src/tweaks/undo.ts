@@ -42,7 +42,11 @@ export const createUndo = (
   const onPress = (e: Event) => {
     const p = e as PointerEvent;
     if (p.type !== "pointerdown") presses.delete(p.pointerId);
-    else if (p.button === 0 && !p.ctrlKey) presses.add(p.pointerId);
+    else if (p.button === 0 && !p.ctrlKey) {
+      // a new press after an edit still settling (a drag let go, a key) starts a step of its own
+      if (!presses.size) flush();
+      presses.add(p.pointerId);
+    }
   };
   const lift = () => presses.clear();
   const PRESS = ["pointerdown", "pointerup", "pointercancel"];

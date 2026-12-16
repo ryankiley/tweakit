@@ -381,8 +381,12 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   // Delete the records nothing names any more: not the saved values, not a preset. Only records this panel knows,
   // loaded or written: another tab's panel on the same key may have just stored one this panel has never seen.
   const pruneImages = () => imgs?.prune([readStore(persistKey!), listPresets()]);
-  // Debounced save; destroy() flushes a pending write rather than dropping it. saveNow writes at once.
-  let saveNow = () => {};
+  // Debounced save; destroy() flushes a pending write rather than dropping it. saveNow writes at once. `lastSaved`: the
+  // values as this tab last saved or took from storage, and `lastRec` the record's own, so a row edited here since is
+  // told apart, and so is a row another tab's save moved.
+  let saveNow = () => {},
+    lastSaved: Snapshot | null = null,
+    lastRec: Snapshot | null = null;
   const persist = persistKey
     ? (() => {
         let saveT = 0;
@@ -401,6 +405,8 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
             }
             if (!inline.length || !writeValues(snap)) return notice("unsaved", persistKey);
           }
+          lastSaved = snapshot();
+          lastRec = snap;
           pruneImages();
         };
         saveNow = save;
@@ -492,7 +498,9 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     resetEach(entries);
   };
   // A reset of `list` alone, one notify; `key` is what on() is told changed.
+  // Its own undo step, as randomize and a paste are: an edit still settling is committed first, not folded in.
   const resetEach = (list: Entry[], key?: string) => {
+    undoApi?.flush();
     for (const e of list) {
       try {
         assignDefault(e);
@@ -502,6 +510,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     }
     last = key;
     notify();
+    undoApi?.flush();
   };
   // The controls at or under a dotted path, or all of them; none there is said, as a typo would otherwise do nothing.
   const under = (fn: string, path?: string) => {
@@ -788,7 +797,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
 
   // Conditional controls — `render` shows/hides, `disabled` grays-out + locks, both re-evaluated on every change;
   // `hint` is a static tooltip.
-  const conditionals: Array<{ node: HTMLElement; m: Meta }> = [];
+  const conditionals: Array<{ node: HTMLElement; m: Meta; near: Target }> = [];
   // fold.ts is a lazy chunk the first pass imports, so that pass just toggles; foldRow returns whether the row was
   // revealed (re-measure).
   let fold: typeof import("./fold.js").fold | undefined;
@@ -799,9 +808,10 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     else node.classList.toggle("twk-cond-hidden", hide);
     return !hide;
   };
-  const registerCond = (node: HTMLElement, m: Meta) => {
+  // `near`: the object holding the row's siblings' values, which its predicate's get() reads first
+  const registerCond = (node: HTMLElement, m: Meta, near: Target) => {
     if (m.hint) addHintMarker(node, m.hint);
-    if (m.render || m.disabled != null) conditionals.push({ node, m });
+    if (m.render || m.disabled != null) conditionals.push({ node, m, near });
   };
   // UI state for toJSON/fromJSON, keyed by path
   const folderEls: Array<{ path: string[]; el: HTMLElement; setCollapsed: (c: boolean) => void }> = [],
@@ -827,7 +837,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
           sub[page.key] = psub;
           build(tabsCtrl.bodies[i], page.children, psub, [...basePath, m.key, page.key]);
         });
-        registerCond(tabsCtrl.el, m);
+        registerCond(tabsCtrl.el, m, target);
         container.append(tabsCtrl.el);
         continue;
       }
@@ -849,7 +859,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
         scopes.set(f.el, { kind: "folder", path, label: m.label });
         build(f.body, m.children, sub, path);
         const to = entries.length;
-        registerCond(f.el, m);
+        registerCond(f.el, m, target);
         container.append(f.el);
         continue;
       }
@@ -907,7 +917,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
         wireReset(ctrl, entry);
         scopes.set(ctrl.el, { kind: "row", entry, label: m.label });
       }
-      registerCond(ctrl.el, m);
+      registerCond(ctrl.el, m, target);
       container.append(ctrl.el);
     }
   };
@@ -948,7 +958,10 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   // re-read at replay: a delete queued ahead of it wins
   const loadPreset = (nm: string) => {
     const all = listPresets();
-    if (all[nm]) restore(all[nm]);
+    if (!all[nm]) return;
+    undoApi?.flush(); // one undo step of its own
+    restore(all[nm]);
+    undoApi?.flush();
   };
   const deletePreset = (nm: string) => {
     const all = listPresets();
@@ -1468,16 +1481,23 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     built = cleanups.length;
     using(opts.strings, () => build(controls, metas, params));
     if (conditionals.length) {
-      // first wins
+      // A key no sibling has, and no dotted path from the top reaches, reads the first control so keyed anywhere.
       const byKey = new Map<string, Entry>();
       for (const e of entries) if (!byKey.has(e.key)) byKey.set(e.key, e);
-      const getVal = (k: string) => {
+      // get(): a sibling's value first, as two folders of one shape each read their own; then a dotted path
+      const reader = (near: Target) => (k: string) => {
+        if (hasOwn(near, k)) return near[k];
+        const at = String(k)
+          .split(".")
+          .reduce<any>((o, s) => (o && typeof o == "object" && hasOwn(o, s) ? o[s] : undefined), params);
+        if (at !== undefined) return at;
         const e = byKey.get(k);
         return e ? e.target[e.key] : params[k];
       };
       const applyConditionals = () => {
         let revealed = false;
-        for (const { node, m } of conditionals) {
+        for (const { node, m, near } of conditionals) {
+          const getVal = reader(near);
           // A throwing predicate leaves the node as-is rather than aborting the pass.
           try {
             if (m.render && foldRow(node, !m.render(getVal))) revealed = true;
@@ -1501,7 +1521,11 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     }
     // Restore last session, notifying: on the lazy path a host may already have subscribed. An untuned row keeps the
     // value it built on.
-    if (persistKey) restore(untuned(readStore(persistKey))[0]);
+    if (persistKey) {
+      lastRec = unwrap(readStore(persistKey), "values");
+      restore(untuned(readStore(persistKey))[0]);
+      lastSaved = snapshot();
+    }
     undoApi?.arm();
     // A listener on that notify, or a value's toJSON in that snapshot, may have destroyed the panel. Nothing below runs
     // host code, so nothing can between here and `live`.
@@ -1523,19 +1547,39 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
       // A row the other tab left at its default takes this tab's default, or a reset there would never reach here.
       const mirror = (e: StorageEvent) => {
         if (e.key !== persistKey) return;
-        const [snap, rows] = untuned(readStore(persistKey));
+        const rec = readStore(persistKey),
+          vals = unwrap(rec, "values"),
+          now = snapshot(),
+          // what this tab last saw stored for a row: the record's value, or its default when it held none
+          was = (r: Entry) => (holder(lastRec, r) ? atPath(lastRec, r.path) : defaults()[pathKey(r.path)]),
+          // A row edited here since, which that save left as it was, keeps its value: this tab's save, still waiting,
+          // writes it on top. A row both tabs changed takes the save that came last.
+          mine = entries.filter(
+            (r) =>
+              valueChanged(atPath(now, r.path), atPath(lastSaved, r.path)) &&
+              !valueChanged(atPath(vals, r.path), was(r)),
+          );
+        const [snap, rows] = untuned(rec);
         if (!snap) return;
+        for (const r of mine) drop(snap, r);
+        // nor does a played row move where it rests in that save, playing or played to its end: that tab left it there
+        for (const r of entries)
+          if (r.rest && holder(snap, r) && !valueChanged(atPath(snap, r.path), r.rest[0])) drop(snap, r);
         mirroring = true;
         try {
           for (const r of rows)
-            try {
-              // but not under a play that rests there already: it would start over at each save from that tab
-              if (!(r.rest && r.live?.() && !valueChanged(r.rest[0], r.def))) assignDefault(r);
-            } catch {}
+            if (!mine.includes(r))
+              try {
+                // but not under a play that rests there already: it would start over at each save from that tab
+                if (!(r.rest && !valueChanged(r.rest[0], r.def))) assignDefault(r);
+              } catch {}
           restore(snap);
         } finally {
           mirroring = false;
         }
+        lastSaved = snapshot();
+        lastRec = unwrap(readStore(persistKey), "values");
+        for (const r of mine) drop(lastSaved, r); // still this tab's own, until its save
         undoApi?.arm();
       };
       window.addEventListener("storage", mirror);
@@ -1725,7 +1769,9 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
       const values = state.values && typeof state.values === "object" ? { ...state.values } : state.values,
         ui = state.ui && typeof state.ui === "object" ? { ...state.ui } : state.ui;
       later(() => {
+        undoApi?.flush(); // one history step, an edit still settling kept apart from it
         if (values) applySnapshot(values, silent);
+        undoApi?.flush();
         applyUI(ui);
       });
     },

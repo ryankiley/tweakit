@@ -75,7 +75,7 @@ export const examples = [
       stops, and the eye reads where a straight blend starts and stops as an edge, most
       visibly in a fade to transparent. Pick <code>ease-in-out</code> and the ramp eases between
       each pair of stops instead. No browser eases a gradient natively, so the value carries the
-      curve as 16 stops per segment, each a <code>color-mix()</code> in the ramp’s own blend
+      curve as 14 stops per segment, each a <code>color-mix()</code> in the ramp’s own blend
       space; read back, those stops are the easing again.</p>`,
     css: `
       #ex-gradient .ex-live { min-height: 200px; transition: background 0.15s; }`,

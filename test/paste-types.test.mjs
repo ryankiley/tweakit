@@ -202,6 +202,27 @@ test("a gradient the color control can't read is refused, and counted out of a f
   }
 });
 
+// The paste was counted by asking the row a second time, after listeners had heard it: a host that answered the paste
+// with a set() of its own was then overwritten in the row but not in params.
+test("a host that answers a pasted gradient with its own set() is what the row and params both show", async () => {
+  const p = tweaks("Host", { tint: "#7c5cff" });
+  document.body.append(p.el);
+  await p.ready;
+  p.on((v) => {
+    if (/gradient\(/.test(v.tint)) p.set("tint", "#ff0000");
+  });
+  try {
+    board = JSON.stringify("linear-gradient(90deg, #ff0000, #0000ff)");
+    pressBeside(p, p.el.querySelector(".twk-controls > .twk-color"));
+    assert.equal(await press("v"), "ok");
+    assert.equal(p.params.tint, "#ff0000");
+    const text = p.el.querySelector(".twk-color-text");
+    assert.deepEqual([text.hidden, text.value.toLowerCase()], [false, "#ff0000"], "the row shows the host's color");
+  } finally {
+    p.destroy();
+  }
+});
+
 // The refusal was first judged by the value: a gradient that left the row as it was counted as refused, unless the text
 // pasted was the row's own CSS to the byte. So the same clipboard pasted twice, or one gradient written two ways,
 // said "Nothing to paste". The row is asked now: a gradient it reads is pasted, whatever it already shows.

@@ -130,7 +130,7 @@ Every `{ type }` form also takes `label`, `hint` (a tooltip), `render: (get) => 
 | `button` | `action, label` | none |
 | `buttongroup` | `buttons: { Label: fn }` or `[{ label, action }]` | none |
 | `separator` | none | none |
-| `tabs` | `pages: { Title: schema }`, keyed by the tab’s title | nested under each title’s slug, lower-case with other characters as `-`: `pages: { Layout: { gap } }` reads as `params.tabs.layout.gap` |
+| `tabs` | `pages: { Title: schema }`, keyed by the tab’s title | nested under each title’s slug (`Big Type!` → `big-type`): `pages: { Layout: { gap } }` reads as `params.tabs.layout.gap` |
 
 ## The less obvious forms, written out
 

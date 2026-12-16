@@ -520,6 +520,34 @@ test("another tab's save mid-play doesn't rewind the play; one that moved the pl
   }
 });
 
+// Once a play has run to its end it isn't live, but its row still rests where the play started: a snapshot holding that
+// value from another tab's save leaves the playhead at the end. (A restore of its own still moves it: see below.)
+test("a play run to its end stays there through another tab's save that left it where it rests", async () => {
+  const { p, f, play, end } = await stage(
+    { p: { type: "progress", duration: 400, value: 0.2 }, size: [10, 0, 100, 1] },
+    { persist: "prog-end" },
+  );
+  const other = (values) => {
+    const rec = JSON.stringify({ v: 1, values, defaults: { p: 0.2, size: 10 } });
+    localStorage.setItem("tw:prog-end", rec);
+    window.dispatchEvent(new window.StorageEvent("storage", { key: "tw:prog-end", newValue: rec }));
+  };
+  try {
+    play.click();
+    f.step();
+    for (let i = 0; i < 6; i++) f.step(100);
+    assert.equal(p.params.p, 1, "the play ran to its end");
+    other({ p: 0.2, size: 30 });
+    assert.equal(p.params.size, 30, "the other tab's edit arrives");
+    assert.equal(p.params.p, 1, "and the playhead stays at the end");
+    other({ p: 0.5, size: 30 });
+    assert.equal(p.params.p, 0.5, "one that moved it there moves it here");
+  } finally {
+    end();
+    localStorage.removeItem("tw:prog-end");
+  }
+});
+
 // The same with the playhead resting at its default, the usual case: the other tab's record leaves that row out as
 // untuned, and the mirror put every such row back to its default, which started the play over at each save there.
 test("another tab's save doesn't rewind a play that rests at its default either", async () => {
