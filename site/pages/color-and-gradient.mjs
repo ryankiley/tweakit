@@ -134,7 +134,7 @@ export const examples = [
       keeps the XMP that holds only its gain map, so it stays HDR. <code>upload: false</code> leaves only the tiles,
       <code>clear: false</code> leaves out Clear for a choice that must keep a value, and
       <code>cols</code> sets the tiles per row, up to 6.</p>`,
-    target: `<div class="img-tile"><span>Pick a texture, or drop one on the control →</span></div>`,
+    target: `<div class="img-tile"><span>Pick a photo, or drop one on the control →</span></div>`,
     css: `
       .img-tile { display: grid; place-items: center; width: 220px; height: 170px; border-radius: 16px;
                   background-color: var(--demo-fill-soft); background-size: cover; background-position: center;
@@ -144,17 +144,24 @@ export const examples = [
     run: ({ tweaks, mount, target }) => {
       const tile = target.querySelector(".img-tile");
       const panel = tweaks("Image", {
-        texture: {
+        photo: {
           type: "image",
-          value: "./textures/dusk.svg",
-          options: ["./textures/dusk.svg", "./textures/waves.svg", "./textures/grid.svg", "./textures/dots.svg"],
+          value: "./photos/dunes.webp",
+          options: [
+            { value: "./photos/dunes.webp", label: "Dunes" },
+            { value: "./photos/lake.webp", label: "Lake" },
+            { value: "./photos/balloons.webp", label: "Balloons" },
+            { value: "./photos/moss.webp", label: "Moss" },
+            { value: "./photos/coast.webp", label: "Coast" },
+            { value: "./photos/ice.webp", label: "Ice" },
+          ],
         },
       });
       mount.append(panel.el);
 
       const apply = (p) => {
-        tile.style.backgroundImage = p.texture ? `url(${p.texture})` : "none";
-        tile.querySelector("span").style.opacity = p.texture ? 0 : 1;
+        tile.style.backgroundImage = p.photo ? `url(${p.photo})` : "none";
+        tile.querySelector("span").style.opacity = p.photo ? 0 : 1;
       };
       panel.on(apply);
       panel.ready.then(() => apply(panel.params));

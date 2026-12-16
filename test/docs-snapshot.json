@@ -2,7 +2,7 @@
   "color-and-gradient.mjs › color": [{"values":{"tint":"#7C5CFF"},"ui":{}}],
   "color-and-gradient.mjs › gradient": [{"values":{"ramp":{"stops":[{"color":"oklch(0.72 0.19 25)","pos":0},{"color":"oklch(0.86 0.17 95)","pos":0.5},{"color":"oklch(0.72 0.16 280)","pos":1}],"interpolation":"oklch","easing":"linear"},"angle":90},"ui":{}}],
   "color-and-gradient.mjs › shadow": [{"values":{"lift":{"inset":false,"x":0,"y":12,"blur":32,"spread":-4,"color":"rgb(124 92 255 / 0.35)","css":"0px 12px 32px -4px rgb(124 92 255 / 0.35)"}},"ui":{}}],
-  "color-and-gradient.mjs › image": [{"values":{"texture":"./textures/dusk.svg"},"ui":{}}],
+  "color-and-gradient.mjs › image": [{"values":{"photo":"./photos/dunes.webp"},"ui":{}}],
   "getting-started.mjs › first-panel": [{"values":{"radius":18,"visible":true,"tint":"#7C5CFF"},"ui":{}}],
   "getting-started.mjs › reading-values": [{"values":{"size":40,"speed":1.5,"mode":"calm"},"ui":{}}],
   "imports.mjs › ready": [{"values":{"motion":{"stiffness":220,"damping":18,"mass":1},"speed":1},"ui":{}}],
