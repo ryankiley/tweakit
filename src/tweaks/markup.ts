@@ -106,6 +106,7 @@ const DATA_VALUE: Partial<Record<SchemaObject["type"], (d: DOMStringMap, host: H
       duration: num(d.duration),
     }),
     cubicbezier: (d) => ({ value: d.value ? d.value.split(",").map(Number) : undefined }),
+    progress: (d) => ({ value: num(d.value), duration: num(d.duration), loop: flag(d.loop) }),
     point: (d) => {
       const vals = (d.value || "").split(",").map((s) => parseFloat(s));
       return {

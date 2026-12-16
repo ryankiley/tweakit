@@ -114,9 +114,9 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   const entries: Entry[] = []; // flattened across folders, for reset + persist
   // dotted path → type of each button, monitor, separator: set() says it holds no value
   const valueless = new Map<string, string>();
-  const listeners = new Set<(p: Params, last?: string) => void>();
-  const own = new Set<(p: Params, last?: string) => void>(); // undo + conditionals: all a silent write calls
-  const watch = (fn: () => void) => {
+  const listeners = new Set<(p: Params, last?: string, live?: boolean) => void>();
+  const own = new Set<(p: Params, last?: string, live?: boolean) => void>(); // undo + conditionals: all a silent write calls
+  const watch = (fn: (p?: Params, last?: string, live?: boolean) => void) => {
     listeners.add(fn);
     own.add(fn);
   };
@@ -417,17 +417,19 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   // `last` is read once, so a write one listener makes can't change the key the rest are told.
   // a listener may destroy() the panel: arm no save behind it
   // `mirroring`: values another tab saved are coming in, and aren't saved back (see the storage listener in build).
+  // `live`: a value passing through (a play's frame), not an edit. Arming a save for each would hold every save off
+  // for as long as the play runs, a looping one for good; undo skips them for the same reason.
   let mirroring = false;
-  const notify = (silent?: boolean, changed = last) => {
+  const notify = (silent?: boolean, changed = last, live?: boolean) => {
     (silent ? own : listeners).forEach((fn) => {
       try {
-        fn(params, changed);
+        fn(params, changed, live);
       } catch (e) {
         console.error("[tweaks] listener threw:", e);
       }
     });
     dimReset();
-    if (!destroyed() && !mirroring) persist();
+    if (!destroyed() && !mirroring && !live) persist();
   };
   // Reset reads as having nothing to do while every value is at its default, unless opts.onReset gives it work of its
   // own. aria-disabled, not disabled: it stays in the tab order, and says why it does nothing.
@@ -489,14 +491,14 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     last = key;
     notify();
   };
-  // reset("card"): a folder's, a tab page's or a control's values back to their defaults, by dotted path. opts.onReset
-  // stands in for the whole panel's reset only.
   // The controls at or under a dotted path, or all of them; none there is said, as a typo would otherwise do nothing.
   const under = (fn: string, path?: string) => {
     const hit = path == null ? entries : entries.filter((e) => e.id === path || e.id.startsWith(path + "."));
     if (!hit.length && path != null) notice("noneAt", fn, path);
     return hit;
   };
+  // reset("card"): a folder's, a tab page's or a control's values back to their defaults, by dotted path. opts.onReset
+  // stands in for the whole panel's reset only.
   const resetThese = (hit: Entry[]) => {
     if (hit.length) resetEach(hit, hit.length > 1 ? undefined : hit[0].id);
   };
@@ -693,17 +695,10 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   const resetKey = (e: KeyboardEvent) =>
     e.altKey && !e.metaKey && !e.ctrlKey && (e.key === "Backspace" || e.key === "Delete");
   // Per-control reset. The target is LABEL_SEL — the hint marker's list, so the two can't drift — or the root.
-  const resetEntry = (e: Entry) => {
-    assignDefault(e);
-    last = e.id;
-    notify();
-  };
-  const wireReset = (root: HTMLElement, entry: Entry) => {
-    // :scope: the control's own readout, not a slider inside a spring's or a motion's editor
-    const t =
-      root.querySelector<HTMLElement>(":scope > .twk-slider > .twk-slider-value") ||
-      root.querySelector<HTMLElement>(LABEL_SEL) ||
-      root;
+  const resetEntry = (e: Entry) => resetEach([e], e.id);
+  const wireReset = ({ el: root, resetOn }: Control, entry: Entry) => {
+    // a slider's readout, as the control names it (a selector would find a spring's editor sliders too), else the label
+    const t = resetOn || root.querySelector<HTMLElement>(LABEL_SEL) || root;
     t.classList.add("twk-resettable");
     // A slider's readout types on a click, so a double-click there is no reset: the hold, the keys and the toolbar are.
     const types = t.matches(".twk-slider:not(.twk-interval) > .twk-slider-value");
@@ -849,12 +844,12 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
       const ctrl = createControl(
         m,
         valued
-          ? (v: unknown) => {
+          ? (v: unknown, live?: boolean) => {
               if (!valueChanged(target[m.key], v)) return;
               if (entry) waiting.delete(entry);
               target[m.key] = v;
               last = dotted;
-              notify();
+              notify(false, dotted, live);
             }
           : () => {},
       );
@@ -884,7 +879,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
           range: ctrl.range,
         };
         entries.push(entry);
-        wireReset(ctrl.el, entry);
+        wireReset(ctrl, entry);
         scopes.set(ctrl.el, { kind: "row", entry, label: m.label });
       }
       registerCond(ctrl.el, m);

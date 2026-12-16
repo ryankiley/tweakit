@@ -294,12 +294,7 @@ const shrink = async (file: File, fit: number, quality: number): Promise<string>
     if (src) URL.revokeObjectURL(src);
   }
 };
-const ICON_UPLOAD = icon(
-  '<path d="M13.33 9.83v1.5a2 2 0 0 1-2 2H4.67a2 2 0 0 1-2-2v-1.5M8 2.67v7.5M5 5.67l3-3 3 3"/>',
-  "",
-  1.5,
-  16,
-);
+const ICON_UPLOAD = icon('<path d="M13.33 9.83v1.5a2 2 0 0 1-2 2H4.67a2 2 0 0 1-2-2v-1.5M8 2.67v7.5M5 5.67l3-3 3 3"/>');
 
 function createImage(meta: Meta, onChange: OnChange): Control {
   const tr = words();

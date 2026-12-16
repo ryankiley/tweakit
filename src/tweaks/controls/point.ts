@@ -16,17 +16,12 @@ import type { Meta, PointComponent } from "../schema.js";
 import type { Control } from "../types.js";
 
 // A chain's two hooks on the kit's 16px grid (icons.ts), each a half circle open to the other: joined by the bar
-// through both, or parted, with a pair of marks off each of the two corners they leave bare. Two glyphs, since under
-// the pointer both states are one color.
-const linkIcon = (rest: string) =>
-  icon(
-    `<path d="M6.67 3.67l.5-.5a4 4 0 0 1 5.66 5.66l-.5.5M3.67 6.67l-.5.5a4 4 0 0 0 5.66 5.66l.5-.5${rest}"/>`,
-    "",
-    1.5,
-    16,
-  );
-const ICON_LINK = linkIcon("M6.67 9.33l2.66-2.66"),
-  ICON_UNLINK = linkIcon("M2.67 4.33l-1.34-.33m3-1.33L4 1.33m9.33 10.34 1.34.33m-3 1.33.33 1.34");
+// through both, or parted, with a pair of marks off each of the two corners they leave bare. Two shapes, since under
+// the pointer both states are one color; both are in the one icon, and the button's pressed state shows one (the
+// stylesheet draws the bar in and lets the marks out).
+const ICON_LINK = icon(
+  '<path d="M6.67 3.67l.5-.5a4 4 0 0 1 5.66 5.66l-.5.5M3.67 6.67l-.5.5a4 4 0 0 0 5.66 5.66l.5-.5"/><path class="twk-link-bar" d="M6.67 9.33l2.66-2.66"/><path class="twk-link-marks" d="M2.67 4.33l-1.34-.33m3-1.33L4 1.33m9.33 10.34 1.34.33m-3 1.33.33 1.34"/>',
+);
 // A factor `t` held where `r × t` stays between lo and hi.
 const within = (t: number, r: number, lo: number, hi: number) =>
   clamp(t, Math.min(lo / r, hi / r), Math.max(lo / r, hi / r));
@@ -153,7 +148,6 @@ function createPoint(meta: Meta, onChange: OnChange): Control {
     const reflect = (on: boolean) => {
       if ((linked = on)) keepRatio();
       link.setAttribute("aria-pressed", String(on));
-      link.innerHTML = on ? ICON_LINK : ICON_UNLINK;
     };
     const link = iconBtn("twk-sides-link twk-point-link", ICON_LINK, tr("linkAxes", "Keep proportions"), () =>
         reflect(!linked),

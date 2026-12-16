@@ -41,7 +41,6 @@ test("a press inside the band moves both ends, keeping the width, and stops the 
   const { p, track, at } = await mount({ span: [[20, 80], 0, 100, 1] });
   try {
     at("pointerdown", 50);
-    assert.ok(track.classList.contains("is-band"));
     at("pointermove", 60);
     assert.deepEqual(p.params.span, [30, 90]);
     at("pointermove", 95);
@@ -49,7 +48,6 @@ test("a press inside the band moves both ends, keeping the width, and stops the 
     at("pointermove", 0);
     assert.deepEqual(p.params.span, [0, 60], "and at the bottom one");
     at("pointerup", 0);
-    assert.ok(!track.classList.contains("is-band"));
   } finally {
     p.destroy();
   }

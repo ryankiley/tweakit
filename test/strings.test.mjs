@@ -84,6 +84,7 @@ const schema = {
   t9: { type: "tabs", pages: { p1: { k26: 1 }, p2: { k27: 2 } } },
   k28: { type: "color", value: "#336699", label: undefined },
   k29: { type: "monitor", get: () => 2, label: undefined },
+  k33: { type: "progress" },
 };
 const shown = (roots) =>
   roots
@@ -159,6 +160,11 @@ test("with every word replaced, every control and pane, in every state the revie
     scan();
     for (const b of p.el.querySelectorAll(".twk-sides-link")) b.click();
     scan();
+    // A progress row's button reads Pause only while it plays.
+    const play = p.el.querySelector(".twk-progress-btn");
+    play.click();
+    scan();
+    play.click();
     texts.push(document.querySelector(".twk-sr[role=status]")?.textContent ?? "");
     // A marker's own key and a hex value aren't words shown.
     const left = [...new Set(texts.map((t) => t.replace(/«\w+»|#[0-9a-f]{3,8}\b/gi, "")))].filter((t) =>

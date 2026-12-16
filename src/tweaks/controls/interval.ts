@@ -170,7 +170,6 @@ function createInterval(meta: Meta, onChange: OnChange): Control {
       track.style.transition = ""; // a re-press mid spring-home stretches 1:1
       track.classList.add("is-active");
       press(e.clientX);
-      track.classList.toggle("is-band", active === "band");
       // a press beside the band lands its end at once; one on an end or the band waits for the pointer to move
       if (!off && active !== "band") grab(e.clientX);
       // preventDefault killed click-to-focus; focus without a ring
@@ -184,7 +183,7 @@ function createInterval(meta: Meta, onChange: OnChange): Control {
       rubberRelease(track);
       rect = null;
       active = null;
-      track.classList.remove("is-active", "is-band");
+      track.classList.remove("is-active");
     },
     // where the press found them
     hold: () => () => {
@@ -223,6 +222,7 @@ function createInterval(meta: Meta, onChange: OnChange): Control {
     },
     get: () => [lo, hi],
     range: [min, max],
+    resetOn: valueEl,
   };
 }
 

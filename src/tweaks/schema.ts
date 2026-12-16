@@ -95,6 +95,9 @@ interface Meta {
   quality?: number;
   upload?: boolean;
   clear?: boolean;
+  // Progress: ms for a play from 0 to 1, and the loop toggle's first state.
+  duration?: number;
+  loop?: boolean;
   // Button / button group.
   action?: () => void;
   buttons?: Record<string, () => void> | Array<{ label: string; action: () => void }>;
@@ -161,6 +164,7 @@ const TYPED_META: Partial<Record<SchemaObject["type"], (v: any, depth: number, k
   }),
   // no step: the number control (heavy.ts) fits one to the default
   number: (v) => ({ value: v.value ?? 0, min: v.min, max: v.max, step: v.step, soft: v.soft, unit: unitOf(v.unit) }),
+  progress: (v) => ({ value: v.value ?? 0, duration: v.duration, loop: v.loop }),
   checkbox: (v) => ({ value: !!v.value }),
   radiogrid: radiogridMeta,
   segmented: radiogridMeta,
