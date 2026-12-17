@@ -3,25 +3,22 @@
 export const meta = {
   slug: "monitors",
   title: "Monitors",
-  description: "Read-only controls: live value readouts with sparkline graphs, and the FPS meter under real load.",
+  description: "Readouts and graphs of changing values, and an FPS meter.",
 };
 
 export const intro = `
-<p>Monitors flow the other way: instead of editing a value, they watch one. Hand them
-a <code>get</code> function (or a static <code>value</code>) and they poll it. Numbers draw
-a scrolling graph by default; <code>graph: false</code> keeps a plain text readout.</p>`;
+<p>A monitor watches a value. Give it a <code>get</code> function or a static
+<code>value</code>. A number draws a scrolling graph, and <code>graph: false</code> shows
+text.</p>`;
 
 export const examples = [
   {
     id: "monitor",
     title: "Monitor",
-    prose: `<p>Two monitors over the same signal, a noisy sine the page generates.
-      <code>min</code>/<code>max</code>
-      frame the graph, <code>interval</code> sets the poll rate (ms),
-      <code>decimals</code> trims the readout. <code>view: "graph"</code> or
-      <code>"text"</code> forces one form whatever the value’s type, and
-      <code>rows</code> turns the text form into a scrolling buffer of the last
-      <em>n</em> values.</p>`,
+    prose: `<p><code>min</code> and <code>max</code> frame the graph, <code>interval</code>
+      sets the poll rate in ms, and <code>decimals</code> trims the readout.
+      <code>view: "graph"</code> or <code>"text"</code> forces a form, and <code>rows</code>
+      turns the text into a log of the last <em>n</em> values.</p>`,
     run: ({ tweaks, mount }) => {
       const signal = () => Math.sin(Date.now() / 600) * 50 + (Math.random() - 0.5) * 12;
       const panel = tweaks("Monitor", {
@@ -34,10 +31,8 @@ export const examples = [
   {
     id: "fpsgraph",
     title: "FPS graph",
-    prose: `<p><code>{ type: "fpsgraph" }</code> measures the page’s real frame rate;
-      no <code>get</code> needed. To prove it’s honest, the slider spawns blurred,
-      endlessly-spinning tiles. Push it up and watch the trace dip; pull it back and
-      the frame rate recovers.</p>`,
+    prose: `<p><code>{ type: "fpsgraph" }</code> measures the page’s frame rate, with no
+      <code>get</code>. Drag the Load slider to add spinning tiles.</p>`,
     target: `<div class="fps-field"></div>`,
     css: `
       .fps-field { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start;
