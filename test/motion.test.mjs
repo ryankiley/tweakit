@@ -7,6 +7,15 @@ import assert from "node:assert/strict";
 import "./_setup-dom.mjs";
 import { loadSingle, wait, mounter, warnings, ptr } from "./_helpers.mjs";
 
+// The reduced-motion query, one object the kit holds from its load, so a test can turn it on.
+const reduce = {
+  matches: false,
+  media: "(prefers-reduced-motion: reduce)",
+  addEventListener() {},
+  removeEventListener() {},
+};
+const mm = globalThis.matchMedia;
+globalThis.matchMedia = window.matchMedia = (q) => (q === reduce.media ? reduce : mm(q));
 const { tweaks, enhance } = await loadSingle();
 let runs = [];
 window.HTMLElement.prototype.animate = function (frames, opts) {
@@ -495,4 +504,39 @@ test('a spring reads null, "" and true as no value, where `+x` read them as 0 or
     p.destroy();
   });
   assert.deepEqual(w, [], "and nothing was clamped");
+});
+
+// A run that has finished holds its last frame (fill: forwards), which outranks the transform a reduced-motion jump
+// writes: turned on mid-session, reduced motion left the box where the last run put it.
+test("reduced motion turned on after a run: the box jumps, with no finished run left holding it", async () => {
+  const animate = window.HTMLElement.prototype.animate;
+  window.HTMLElement.prototype.animate = function (frames, opts) {
+    const run = { el: this, frames, ...opts };
+    runs.push(run);
+    return {
+      cancel() {
+        run.cancelled = true;
+      },
+    };
+  };
+  const p = await mount({ m: { type: "motion" } });
+  const pop = p.el.querySelector(".twk-motion-pop"); // its own: an earlier test's pane may still be on the page
+  await open(p);
+  try {
+    const stage = pop.querySelector(".twk-motion-stage");
+    Object.defineProperty(stage, "clientWidth", { value: 200 });
+    const box = pop.querySelector(".twk-motion-box"),
+      boxRuns = () => runs.filter((r) => r.el === box),
+      last = boxRuns().at(-1);
+    assert.ok(last, "opening ran the preview");
+    reduce.matches = true;
+    stage.click();
+    assert.equal(boxRuns().at(-1), last, "no run under reduced motion");
+    assert.ok(last.cancelled, "the run before it lets go of the box");
+    assert.match(box.style.transform, /^translateX\(/);
+  } finally {
+    reduce.matches = false;
+    window.HTMLElement.prototype.animate = animate;
+    await close(p);
+  }
 });

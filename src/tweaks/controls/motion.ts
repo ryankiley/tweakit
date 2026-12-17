@@ -130,8 +130,11 @@ function createMotion(meta: Meta, onChange: OnChange): Control {
     emit();
   });
   curve = bezier.get() as Curve; // as the editor fitted it, so no invalid cubic-bezier()
-  // Host-written physics the editor can't draw exactly: it shows the nearest, clamped here so it doesn't warn as well.
+  // Host-written physics the editor can't draw exactly: it shows the nearest (`shown`), clamped here so it doesn't warn
+  // as well. They're the value while the editor still shows that, Escape mid-drag putting it back too; an edit there
+  // moves it off, and the editor's spring is the value.
   let exact: SpringOut | null = null,
+    shown: SpringOut | null = null,
     said = false;
   const editorTime = (inp: MotionInput) => {
     exact = exactSpring(inp);
@@ -144,13 +147,17 @@ function createMotion(meta: Meta, onChange: OnChange): Control {
     }
     return { mode: "time" as const, visualDuration: vd, bounce: exact.bounce };
   };
-  // Time mode only; its Mode row is hidden (tweaks.css). An edit there drops the kept physics.
+  // Time mode only; its Mode row is hidden (tweaks.css).
   const spring = Spring({ ...meta, type: "spring", label: "", value: editorTime(init) } as Meta, () => {
-    exact = null;
     update();
     emit();
   });
-  const springNow = () => exact ?? (spring.get() as SpringOut);
+  const keep = () => (shown = exact && (spring.get() as SpringOut));
+  keep();
+  const springNow = () => {
+    const s = spring.get() as SpringOut;
+    return exact && shown && (["stiffness", "damping", "mass"] as const).every((k) => s[k] === shown![k]) ? exact : s;
+  };
   // Soft, as the spring's is: the track spans a second, and a longer one typed or authored holds up to DUR_MAX.
   const durFld = softSlider(
     { label: tr("duration", "Duration"), value: dur, min: 0, max: 1000, step: 10, unit: "ms" },
@@ -210,11 +217,12 @@ function createMotion(meta: Meta, onChange: OnChange): Control {
     const travel = Math.max(0, stage.clientWidth - box.offsetWidth - 2 * STAGE_PAD);
     const from = `translateX(${far ? 0 : travel}px)`,
       to = `translateX(${far ? travel : 0}px)`;
+    // a run that has finished still holds its last frame (fill), over the transform a reduced-motion jump writes
+    anim?.cancel();
     if (REDUCE_MOTION.matches || typeof box.animate !== "function") {
       box.style.transform = to;
       return;
     }
-    anim?.cancel();
     const frames = [{ transform: from }, { transform: to }];
     try {
       anim = box.animate(frames, { duration: v.duration, easing: v.easing, fill: "forwards" });
@@ -260,7 +268,7 @@ function createMotion(meta: Meta, onChange: OnChange): Control {
       )
       .join(" ");
   };
-  // The revealed editor built at 0×0 and onLive may have dropped its resize listener while the pop was detached, so
+  // The editor built at 0×0, and hears no resize while its pane is closed and out of the document: on each reveal,
   // re-point it at its own value, which redraws at real size.
   const resync = () => {
     if (mode === "easing") bezier.set(curve.slice());
@@ -319,7 +327,10 @@ function createMotion(meta: Meta, onChange: OnChange): Control {
       durFld.set(clamp(+inp.duration!, 0, DUR_MAX));
       dur = durFld.get() as number;
     }
-    if (springKeys(inp)) spring.set(editorTime(inp));
+    if (springKeys(inp)) {
+      spring.set(editorTime(inp));
+      keep();
+    }
     modeSeg.set(mode);
     showMode();
     update();

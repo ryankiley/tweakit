@@ -14,6 +14,10 @@ interface PanelEl extends HTMLElement {
   _twTheme?: ThemeVars | null;
   ready?: Promise<Panel>;
 }
+/** A pane (popover), tagged with the row it opens from: while that row is in the page, so is the closed pane. */
+interface PaneEl extends HTMLElement {
+  _twRow?: Element;
+}
 /** A node applyThemeVars has written to; remembers which properties, to clear them next time. */
 interface ThemedEl extends HTMLElement {
   _twAppliedVars?: string[] | null;
@@ -347,25 +351,32 @@ const onReady = (fn: () => void) => {
   requestAnimationFrame(fn);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fn);
 };
-// Listen on global targets for a DOM-bound owner: the first event after the owner has left
-// the document drops the listener set. "Left" means it was connected once, so an event
-// between build and the host's append is skipped, not fatal. Returns the release fn.
+// Whether a node is in the page: connected, or in a closed pane whose row is (a pane is taken out of the document
+// once it has faded, and put back on the next open).
+const inPage = (n: Element | null | undefined): boolean =>
+  !!n && (n.isConnected || inPage(n.closest<PaneEl>(".twk-portal")?._twRow));
+// The life of a node bound to page-wide events, as a test of whether it's over: pending until it's first in the page
+// (a host appends right after building, so that's looked for next frame as well as on each test), then in the page
+// (connected, or parked in a closed pane), then gone once it has left the page. destroy() marks the owner: gone even
+// if it never mounted.
+const lifeOf = (owner: Element) => {
+  let seen = false;
+  const gone = () => {
+    const here = inPage(owner);
+    seen ||= here;
+    return !here && (seen || !!owner.closest("[data-twk-destroyed]"));
+  };
+  gone();
+  if (!seen) requestAnimationFrame(gone);
+  return gone;
+};
+// Listen on global targets for a DOM-bound owner while it's connected; the first event after it's gone (lifeOf) drops
+// the listener set. Returns the release fn.
 const onLive = (owner: Element, targets: Array<[EventTarget, string]>, fn: (e?: Event) => void) => {
-  let mounted = owner.isConnected;
-  // A host appends right after building, before any event can arrive: note that mount next
-  // frame, so an unmount with no event in between still releases on the first event after.
-  if (!mounted)
-    requestAnimationFrame(() => {
-      if (owner.isConnected) mounted = true;
-    });
-  // destroy() marks the owner; release even if never mounted
+  const gone = lifeOf(owner);
   const h = (e: Event) => {
-    if (!owner.isConnected) {
-      if (mounted || owner.closest("[data-twk-destroyed]")) off();
-      return;
-    }
-    mounted = true;
-    fn(e);
+    if (gone()) off();
+    else if (owner.isConnected) fn(e);
   };
   const off = () => targets.forEach(([t, ev]) => t.removeEventListener(ev, h));
   targets.forEach(([t, ev]) => t.addEventListener(ev, h));
@@ -641,6 +652,7 @@ function popover(
   // preventScroll: a pane closed by a scroll that took its row out of view mustn't scroll the page back to it.
   const refocus = () => trigger.focus({ focusVisible: !byPointer, preventScroll: true });
   pop.classList.add("twk-portal"); // portal-wide CSS rules key off this
+  (pop as PaneEl)._twRow = trigger; // what its content's lifeOf asks, once it's closed and out of the document
   // A pane is a dialog named for its row, unless it says what it is (a list's listbox, the presets menu).
   if (!pop.hasAttribute("role")) pop.setAttribute("role", "dialog");
   if (!trigger.hasAttribute("aria-haspopup")) trigger.setAttribute("aria-haspopup", pop.getAttribute("role")!);
@@ -1294,6 +1306,7 @@ export {
   stopPointerLeak,
   onReady,
   onLive,
+  lifeOf,
   requestReflow,
   wireHoverClass,
   popover,

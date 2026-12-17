@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import "./_setup-dom.mjs";
-import { loadSingle, key, ptr } from "./_helpers.mjs";
+import { loadSingle, key, ptr, wait } from "./_helpers.mjs";
 import { bundle } from "./_bundle.mjs";
 
 const { tweaks } = await loadSingle();
@@ -126,3 +126,64 @@ test("a stop added after one that met its neighbour stays on that stop's side of
     r.p.destroy();
   }
 });
+
+// A stop's drag can outlive what it moves: Solid picked with it held (a second finger, or the keyboard), or the handles
+// rebuilt under it (Delete on another stop, a set() from code). From then on it moves nothing and drops nothing.
+const opened = async (css) => {
+  const p = tweaks("G", { g: css });
+  document.body.append(p.el);
+  await p.ready;
+  p.el.querySelector(".twk-color .twk-trigger").click();
+  await wait(40);
+  const pop = document.querySelector(".twk-color-pop.is-open"),
+    rail = pop.querySelector(".twk-gradient-rail");
+  rail.getBoundingClientRect = () => ({ left: 0, width: 100, top: 0, bottom: 28, right: 100, height: 28, x: 0, y: 0 });
+  const seg = (v) => [...pop.querySelectorAll(".twk-seg-btn")].find((b) => b.dataset.value === v);
+  return { p, pop, seg, handles: () => [...pop.querySelectorAll(".twk-gradient-stop")] };
+};
+
+test("a stop dragged off the bar while Solid is picked is kept, and so is the gradient", async () => {
+  const { p, pop, seg, handles } = await opened(three);
+  try {
+    const mid = handles()[1];
+    mid.dispatchEvent(ptr("pointerdown", { clientX: 50, clientY: 14 }));
+    mid.dispatchEvent(ptr("pointermove", { clientX: 50, clientY: 120 }));
+    assert.equal(mid.dataset.removing, "true");
+    seg("solid").click();
+    const solid = p.params.g;
+    mid.dispatchEvent(ptr("pointermove", { clientX: 70, clientY: 130 }));
+    mid.dispatchEvent(ptr("pointerup", { clientX: 70, clientY: 130, buttons: 0 }));
+    assert.equal(p.params.g, solid, "the release dropped no stop and re-pointed nothing");
+    seg("linear").click();
+    assert.equal(parseGradient(p.params.g).stops.length, 3, "the kept gradient comes back whole");
+    seg("solid").click();
+    pop.querySelector(".twk-gradient-del").click(); // hidden while Solid shows: a click from code
+    assert.equal(p.params.g, solid, "nor does a delete");
+  } finally {
+    p.destroy();
+  }
+});
+
+test("a stop's drag whose handles are rebuilt under it ends cleanly on release", async () => {
+  const { p, handles } = await opened(three),
+    errors = [],
+    onError = (e) => errors.push(e.error?.name);
+  window.addEventListener("error", onError);
+  try {
+    const last = handles()[2];
+    last.dispatchEvent(ptr("pointerdown", { clientX: 80, clientY: 14 }));
+    last.dispatchEvent(ptr("pointermove", { clientX: 70, clientY: 14 }));
+    handles()[0].focus();
+    key(handles()[0], { key: "Delete" }); // the mouse still held
+    const after = p.params.g;
+    last.dispatchEvent(ptr("pointermove", { clientX: 20, clientY: 14 }));
+    document.dispatchEvent(ptr("pointerup", { clientX: 20, clientY: 14, buttons: 0 }));
+    assert.deepEqual(errors, [], "nothing thrown");
+    assert.equal(p.params.g, after, "the old handle moved nothing");
+    assert.deepEqual(r2(handles()), [50, 70]);
+  } finally {
+    window.removeEventListener("error", onError);
+    p.destroy();
+  }
+});
+const r2 = (hs) => hs.map((h) => +h.getAttribute("aria-valuenow"));

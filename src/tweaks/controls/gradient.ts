@@ -202,6 +202,7 @@ function createColor(meta: Meta, onChange: OnChange): Control {
         if (made === seen) made = body.get(); // the same color in another notation: the kept gradient is still its own
         paint();
       },
+      target: () => on && selStop,
     },
     (c) => {
       if (on) {
@@ -391,7 +392,10 @@ function createColor(meta: Meta, onChange: OnChange): Control {
           select(s, false);
           offBar = false;
         },
+        // A drag outlives what it moves when Solid is picked mid-drag, or the handles are rebuilt under it (a Delete, a
+        // set() from code): from then on it moves nothing, and its release drops nothing.
         onMove: (e) => {
+          if (!on || h.parentNode !== rail) return;
           // One rail rect for X and the off-bar Y test.
           const r = rail.getBoundingClientRect();
           moveStop(h, (e.clientX - r.left) / (r.width || 1));
@@ -402,10 +406,11 @@ function createColor(meta: Meta, onChange: OnChange): Control {
         // A drag that ends once its pane has closed (a click on its row, destroy(); fading out or gone) was let go of, not
         // dropped off the bar.
         onEnd: () => {
-          if (offBar && !pop.inert && h.isConnected) removeStop(s);
+          const live = h.parentNode === rail; // a pane faded out keeps its rail: its handles still catch up
+          if (offBar && on && live && !pop.inert && h.isConnected) removeStop(s);
           else {
             h.dataset.removing = "false";
-            reorder(h);
+            if (live) reorder(h);
           }
         },
         // Escape puts the stop back where it was, and back on the bar: it isn't dropped off it.
@@ -496,8 +501,9 @@ function createColor(meta: Meta, onChange: OnChange): Control {
     // normalize to [0,360) so the picker reads it cleanly
     return oklchStr(L, C, turn(H) || 0, al);
   };
+  // only while a gradient shows, as insertStopAt: one color has no stops to take from
   const removeStop = (s: Stop) => {
-    if (g.stops.length <= 2) return;
+    if (!on || g.stops.length <= 2) return;
     const i = g.stops.indexOf(s);
     if (i < 0) return; // a stale reference (rebuilt via set) must not splice(-1)
     g.stops.splice(i, 1);

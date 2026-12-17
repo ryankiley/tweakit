@@ -95,6 +95,29 @@ test("the color plane and hue strip: Escape gives the color back exactly as writ
   }
 });
 
+// The picker is pointed at another stop while a drag on its plane is held (Tab, with the mouse still down): the color
+// the drag began from was the first stop's, and Escape mustn't write it onto the second.
+test("Escape after the picker moves to another stop mid-drag leaves both stops as they are", async () => {
+  const { p } = await mount({ g: "linear-gradient(90deg, #ff0000 0%, #0000ff 100%)" });
+  try {
+    await openPane(p, ".twk-color .twk-trigger");
+    const pop = document.body.querySelector(".twk-color-pop.is-open"),
+      area = pop.querySelector(".twk-wg-area");
+    area.getBoundingClientRect = box();
+    area.dispatchEvent(ptr("pointerdown", { clientX: 20, clientY: 70 }));
+    area.dispatchEvent(ptr("pointermove", { clientX: 30, clientY: 80 }));
+    const dragged = p.params.g;
+    assert.ok(dragged.includes("#0000ff"), "the drag edits the first stop");
+    pop.querySelectorAll(".twk-gradient-stop")[1].focus();
+    const e = esc(document.activeElement);
+    assert.ok(e.defaultPrevented, "the Escape still ends the drag");
+    assert.equal(p.params.g, dragged, "the second stop keeps its own color");
+    area.dispatchEvent(ptr("pointerup", { clientX: 30, clientY: 80, buttons: 0 }));
+  } finally {
+    p.destroy();
+  }
+});
+
 test("a point's pad, an interval and a curve handle each come back on Escape", async () => {
   const { p } = await mount({
     at: { type: "point", value: { x: 0, y: 0 } },
@@ -321,6 +344,51 @@ test("undo: a second finger's release mid-drag doesn't end the step, and a right
     p.undo();
     assert.equal(p.params.r, 60, "two edits are still two steps");
   } finally {
+    p.destroy();
+  }
+});
+
+// A curve's two handles are one press: a second finger on the other handle moves nothing, and Escape puts back the
+// curve as the first press found it (the second's snapshot held the first's move).
+test("a finger on each of a curve's handles: the second moves nothing, and Escape puts back what the first found", async () => {
+  const { p } = await mount({ c: { type: "cubicbezier", value: [0.25, 0.1, 0.25, 1] } });
+  try {
+    p.el.querySelector(".twk-bezier-graph").getBoundingClientRect = box(216, 216);
+    const [h1, h2] = p.el.querySelectorAll(".twk-bezier-handle"),
+      at = (y) => 208 - ((y + 0.25) / 1.5) * 200; // y's px in the view −0.25–1.25
+    h1.dispatchEvent(ptr("pointerdown", { pointerId: 1, clientX: 60, clientY: at(0.1) }));
+    h1.dispatchEvent(ptr("pointermove", { pointerId: 1, clientX: 100, clientY: at(0.5) }));
+    const moved = p.params.c.slice();
+    assert.notDeepEqual(moved, [0.25, 0.1, 0.25, 1]);
+    h2.dispatchEvent(ptr("pointerdown", { pointerId: 2, clientX: 60, clientY: at(1) }));
+    h2.dispatchEvent(ptr("pointermove", { pointerId: 2, clientX: 120, clientY: at(0.8) }));
+    assert.deepEqual(p.params.c, moved, "the second handle moved nothing");
+    assert.ok(esc(h2).defaultPrevented);
+    assert.deepEqual(p.params.c, [0.25, 0.1, 0.25, 1]);
+  } finally {
+    p.destroy();
+  }
+});
+
+// Physics a host wrote that the motion's spring editor can only show the nearest of stay the value until the editor
+// is moved off what it showed: a drag taken back with Escape doesn't move it.
+test("Escape mid-drag on a motion's spring preview keeps physics the editor can't draw", async () => {
+  const warn = console.warn;
+  console.warn = () => {};
+  const { p } = await mount({ m: { type: "motion", value: { mode: "spring", stiffness: 2000, damping: 1, mass: 1 } } });
+  try {
+    await openPane(p, ".twk-motion .twk-trigger");
+    const viz = document.body.querySelector(".twk-motion-pop.is-open .twk-spring-viz");
+    viz.getBoundingClientRect = box(200, 100);
+    const was = { ...p.params.m };
+    viz.dispatchEvent(ptr("pointerdown", { clientX: 150, clientY: 20 }));
+    viz.dispatchEvent(ptr("pointermove", { clientX: 160, clientY: 30 }));
+    assert.notEqual(p.params.m.stiffness, 2000, "the drag moves the spring");
+    esc(viz);
+    assert.deepEqual({ ...p.params.m }, was);
+    assert.deepEqual(p.changes(), {});
+  } finally {
+    console.warn = warn;
     p.destroy();
   }
 });

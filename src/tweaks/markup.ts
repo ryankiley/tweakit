@@ -291,7 +291,11 @@ async function enhance(root: Document | Element, kit: MarkupKit, strings?: Words
         announce(host, key, v);
       };
       const ctrl = using(strings, () => createControl(meta, emit));
-      if (!ctrl) continue;
+      // A chunk that didn't load lets go of its host, for the next enhance() to try again; one that threw keeps it.
+      if (!ctrl) {
+        if (!getControl(meta.type)) host.removeAttribute("data-twk-bound");
+        continue;
+      }
       if (!host.closest(".twk-panel, .twk-portal")) host.classList.add("twk-portal"); // a bare host gets the token scope
       host.append(ctrl.el);
       if (host.dataset.hint) addHintMarker(ctrl.el, host.dataset.hint);

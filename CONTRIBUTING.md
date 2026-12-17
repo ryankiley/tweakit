@@ -72,6 +72,13 @@ A few things aren’t obvious from the file tree and will trip you up otherwise:
   page and shown nowhere. The build also writes a Markdown mirror of every page, `llms.txt`
   and `llms-full.txt`, and a version-stamped copy of `AGENTS.md`; `test/agents-md.test.mjs`
   holds the guide to the control registry and the README to the install prompt.
+- **A gesture or a lifecycle is one variable.** Its shape names the state, and its states and transitions are written
+  where it’s declared: the panel’s `Phase`, the header’s and the slider’s `press`, `dragGesture` in heavy.ts. Flags
+  that only mean something together belong in it; a flag with a lifetime of its own (a pane’s `moved`) stays apart.
+  Whether a node bound to page-wide events is still in the page (a closed pane’s content is) is `lifeOf` in shared.ts,
+  not a `wasMounted` of its own.
+  Host code (an `on()` listener, a value’s `toJSON`, a `render` predicate) can call back into the panel or destroy it,
+  so move the state before running host code, and check it again after rather than trust a check made before.
 - **Theming runs entirely on `--twk-*`.** New visual values go through tokens, not
   hardcoded colors. A color that differs by scheme is one `light-dark(light, dark)` value in
   the token block; the panel’s `color-scheme` picks the arm, and `[data-twk-scheme]` pins only
