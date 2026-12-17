@@ -412,7 +412,7 @@ function numField(spec: NumSpec, onChange?: (v: number) => void): NumField {
       by = d * step * (e.shiftKey ? 10 : 1);
     set(stepToward(from, from + by, anchor, step));
   });
-  // Drag-to-scrub on the number's own box, as DialKit has it: 1px ≈ one step (Shift ×10, Alt ×0.1), counted from the
+  // Drag-to-scrub on the number's own box: 1px ≈ one step (Shift ×10, Alt ×0.1), counted from the
   // press once it has moved 3px, and re-anchored on a modifier change so the value never jumps. A press that doesn't
   // move is a click, which opens the field for typing; while it's being typed in, a press is the text's own (caret,
   // selection). The box stays lit through the drag and a dotted line runs from the press to the cursor. Every end path
