@@ -315,13 +315,17 @@ test("Escape hands focus back to the row as the pane was opened: quietly after a
     trigger.click();
     await wait(60);
     esc();
-    assert.deepEqual(calls.at(-1), { focusVisible: false }, "opened by a click: no ring");
+    assert.deepEqual(calls.at(-1), { focusVisible: false, preventScroll: true }, "opened by a click: no ring");
     await wait(230);
     document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     trigger.click();
     await wait(60);
     esc();
-    assert.deepEqual(calls.at(-1), { focusVisible: true }, "opened from the keyboard: the ring shows where focus went");
+    assert.deepEqual(
+      calls.at(-1),
+      { focusVisible: true, preventScroll: true },
+      "opened from the keyboard: the ring shows where focus went",
+    );
   } finally {
     p.destroy();
   }

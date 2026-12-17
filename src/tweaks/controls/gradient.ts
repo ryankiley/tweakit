@@ -365,7 +365,11 @@ function createColor(meta: Meta, onChange: OnChange): Control {
     });
     reflectSel();
   };
+  // A focused handle taken out of the rail would drop focus to <body>, which closes the pane in Chromium: the pane
+  // holds it while the handles are rebuilt (a Delete, a set() from code), then the selected stop takes it.
   const renderHandles = () => {
+    const had = rail.contains(activeIn(rail));
+    if (had) pop.focus({ preventScroll: true });
     rail.replaceChildren();
     for (const s of g.stops) {
       const h = el("div", "twk-gradient-stop") as StopHandle; // a button can't be a slider
@@ -429,6 +433,7 @@ function createColor(meta: Meta, onChange: OnChange): Control {
       rail.append(h);
     }
     reflectSel();
+    if (had) handleFor(selStop)?.focus({ preventScroll: true });
   };
   // A drag only flips the selected flag, so the dragged handle stays live. body.set runs before
   // selStop switches: re-pointing blurs a dirty channel field, whose commit must land on the old stop.

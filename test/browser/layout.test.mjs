@@ -441,6 +441,138 @@ test("in a modal dialog a press inside an open pane lands: a list option is pick
   await page.close();
 });
 
+// Chromium drops focus to <body> when a focused node leaves the page, which a pane reads as focus leaving it; an Escape
+// the panel takes but doesn't prevent still closes a modal <dialog>; an Enter that blurs a field strands focus.
+test("in a modal dialog the keyboard stays put: Delete on a gradient stop, Enter in a pane's field, and the Escapes the panel takes", async () => {
+  const { page, errors } = await fixture();
+  await page.evaluate(async () => {
+    const { tweaks } = await import("/tweaks/core.js");
+    const d = document.createElement("dialog"),
+      p = tweaks("Keys", {
+        fill: "linear-gradient(90deg, #f00 0%, #ff0 33%, #0f0 66%, #00f 100%)",
+        at: { type: "point", value: { x: 0, y: 10 } },
+        size: { type: "slider", value: 5, min: 0, max: 10, step: 1, hint: "How big" },
+      });
+    d.append(p.el);
+    document.body.append(d);
+    d.showModal();
+    await p.ready;
+    window.k = { d, p, pane: () => d.querySelector(".twk-portal.is-open") };
+  });
+  const state = () =>
+    page.evaluate(() => {
+      const a = document.activeElement;
+      return { open: k.d.open, pane: !!k.pane(), inPane: !!k.pane()?.contains(a), focus: a.className };
+    });
+  // a gradient's pane, from the keyboard: focus lands on its selected stop
+  await page.evaluate(() => k.p.el.querySelector(".twk-trigger").focus());
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(350);
+  for (const key of ["Delete", "Backspace"]) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(50);
+    const s = await state();
+    assert.ok(s.open && s.pane && s.inPane && /twk-gradient-stop/.test(s.focus), `${key}: ${JSON.stringify(s)}`);
+  }
+  assert.equal(await page.evaluate(() => k.p.params.fill.match(/%/g).length), 2, "each took a stop");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(250);
+  // a point's pane: Enter in its x field commits and stays there
+  await page.evaluate(() => k.p.el.querySelectorAll(".twk-trigger")[1].click());
+  await page.waitForTimeout(350);
+  await page.evaluate(() => k.pane().querySelector("input.twk-num").focus());
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("4");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(50);
+  let s = await state();
+  assert.ok(s.open && s.pane && s.inPane && /twk-num/.test(s.focus), `Enter: ${JSON.stringify(s)}`);
+  assert.equal(await page.evaluate(() => k.p.params.at.x), 4);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(250);
+  // the slider's editor, then its hint, then a pick: each Escape is the panel's alone
+  await page.evaluate(() => k.p.el.querySelector(".twk-slider").focus());
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => k.d.open), true, "the editor's Escape left the dialog open");
+  await page.evaluate(() => k.p.el.querySelector(".twk-hint").focus());
+  await page.waitForTimeout(100);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => k.d.open), true, "the hint's Escape left the dialog open");
+  const row = await page.evaluate(() => {
+    const b = k.p.el.querySelector(".twk-controls > :last-child").getBoundingClientRect(),
+      pb = k.p.el.getBoundingClientRect();
+    return { x: pb.left + 3, y: b.top + b.height / 2 };
+  });
+  await page.mouse.click(row.x, row.y); // a press beside a row picks it
+  assert.ok(await page.evaluate(() => !!k.p.el.querySelector(".is-picked")), "a row is picked");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => k.d.open), true, "dropping the pick left the dialog open");
+  // what it says is said inside the dialog, where a screen reader still hears it
+  await page.evaluate(() => k.p.el.querySelector(".twk-slider").focus());
+  await page.keyboard.press("ControlOrMeta+c");
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => document.querySelector(".twk-sr[role=status]")?.parentNode === k.d), true);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("a pane a scroll closes hands focus back to its row without scrolling the page back to it", async () => {
+  const { page, errors } = await fixture();
+  await build(page, "Scrolls", { tint: "#7c5cff" });
+  await page.evaluate(() => {
+    const p = window.built.Scrolls;
+    document.body.prepend(p.el);
+    document.body.style.minHeight = "5000px";
+  });
+  await page.evaluate(() => window.built.Scrolls.el.querySelector(".twk-trigger").focus());
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(350);
+  assert.ok(await page.evaluate(() => !!document.querySelector(".twk-portal.is-open")), "the pane opened");
+  await page.evaluate(() => window.scrollTo(0, 3000));
+  await page.waitForTimeout(150);
+  const r = await page.evaluate(() => ({
+    y: scrollY,
+    open: !!document.querySelector(".twk-portal.is-open"),
+    focus: document.activeElement.className,
+  }));
+  assert.equal(r.open, false, "the scroll closed it");
+  assert.match(r.focus, /twk-trigger/, "focus is back on its row");
+  assert.equal(r.y, 3000, "and the page stays where it was scrolled to");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test(
+  "in forced colors a list's chosen option and a picked row still show it",
+  { skip: ENGINE !== "chromium" }, // forced colors are emulated in Chromium only
+  async () => {
+    const { page, errors } = await fixture();
+    await page.emulateMedia({ forcedColors: "active" });
+    await build(page, "Forced", { list: ["alpha", "beta", "gamma"], n: 3 });
+    const panel = panelOf(page, "Forced");
+    await panel.locator(".twk-select-trigger").click();
+    await page.waitForTimeout(350);
+    const opts = await page.evaluate(() =>
+      [...document.querySelectorAll(".twk-portal.is-open .twk-select-option")].map(
+        (o) => getComputedStyle(o).backgroundColor,
+      ),
+    );
+    assert.notEqual(opts[0], opts[1], `the chosen option differs: ${opts}`);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(250);
+    const b = await panel.locator(".twk-controls > :last-child").boundingBox(),
+      pb = await panel.boundingBox();
+    await page.mouse.click(pb.x + 3, b.y + b.height / 2);
+    const edge = await page.evaluate(() =>
+      parseFloat(getComputedStyle(document.querySelector(".is-picked"), "::before").borderTopWidth),
+    );
+    assert.ok(edge > 0, "the picked row's band has edges");
+    assert.deepEqual(errors, []);
+    await page.close();
+  },
+);
+
 // The editor's width was counted in ch, and a "." is narrower than a figure: "1.0" opened wider than its pill.
 test("a slider's editor opens exactly over its readout's target, decimals and units alike", async () => {
   const { page, errors } = await fixture();

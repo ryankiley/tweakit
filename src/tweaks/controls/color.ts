@@ -783,7 +783,7 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
     bar.setAttribute("aria-valuemax", String(max));
     grabSurface(bar, (e) => put(boxFrac(e, bar)[0] * max), hold);
     bar.addEventListener("keydown", (e) => {
-      const nv = rangeStep(e, get(), step, 0, max);
+      const nv = rangeStep(e, get(), step, 0, max, max / 10); // Page Up/Down a tenth, as every slider
       if (nv == null) return;
       e.preventDefault();
       put(clamp(nv, 0, max));

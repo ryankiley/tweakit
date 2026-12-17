@@ -1405,6 +1405,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   const onClipKey = (e: KeyboardEvent) => {
     if (e.key === "Escape") {
       if (pick) {
+        e.preventDefault(); // nor a host <dialog>
         e.stopPropagation();
         unpick();
       }

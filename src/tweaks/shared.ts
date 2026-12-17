@@ -531,6 +531,16 @@ const home = (n: Node): Node => {
   return h ? h._twPortal || (h.matches(".twk-host, .twk-portal-host") ? h.shadowRoot : top(h)) : top(n as Element);
 };
 const activeIn = (n: Node) => (n.getRootNode() as Document | ShadowRoot).activeElement;
+// Focus in `box`, or in an open pane opened from inside it: a pane is portaled out of its row.
+const focusIn = (box: Node) => {
+  let t: Node | null = activeIn(box);
+  if (box.contains(t)) return true;
+  for (let i = openPops.length; i--;) {
+    const p = openPops[i];
+    if (p.pop.contains(t) || p.pop.contains(activeIn(p.pop))) t = p.trigger;
+  }
+  return !!t && box.contains(t);
+};
 const holds = (box: Node, t: Node | null) => !!t && (box.contains(t) || t === (box.getRootNode() as ShadowRoot).host);
 // opts.shadow (a panel, mountControl, createColorPicker): `root` goes in a shadow root on a host of its own, hidden
 // until shadow-root.ts has styled it. Returns what goes in the page, the promise `ready` waits for (it holds the
@@ -602,8 +612,22 @@ function popover(
   // Whether `has` holds for this pane or one opened from inside it, which counts as part of it.
   const mine = (has: (p: HTMLElement) => boolean) => openPops.slice(openPops.indexOf(me)).some((p) => has(p.pop));
   // Focus goes back to the row as the pane was opened: quietly after a click, even when an Escape closes it.
-  const refocus = () => trigger.focus({ focusVisible: !byPointer });
+  // preventScroll: a pane closed by a scroll that took its row out of view mustn't scroll the page back to it.
+  const refocus = () => trigger.focus({ focusVisible: !byPointer, preventScroll: true });
   pop.classList.add("twk-portal"); // portal-wide CSS rules key off this
+  // A pane is a dialog named for its row, unless it says what it is (a list's listbox, the presets menu).
+  if (!pop.hasAttribute("role")) pop.setAttribute("role", "dialog");
+  if (!trigger.hasAttribute("aria-haspopup")) trigger.setAttribute("aria-haspopup", pop.getAttribute("role")!);
+  const named = pop.hasAttribute("aria-label") || pop.hasAttribute("aria-labelledby");
+  // ⌥⌫ (the panel's reset chord) in a pane is its row's: the pane is portaled out of the row that listens for it.
+  pop.addEventListener("keydown", (e) => {
+    if (!e.altKey || e.metaKey || e.ctrlKey || (e.key != "Backspace" && e.key != "Delete") || e.defaultPrevented)
+      return;
+    e.stopPropagation();
+    const K = (trigger.ownerDocument.defaultView || window).KeyboardEvent, // the row's own window's (an iframe's)
+      k = new K("keydown", { key: e.key, altKey: true, bubbles: true, cancelable: true, composed: true });
+    if (!trigger.dispatchEvent(k)) e.preventDefault();
+  });
   // A closed pop stays in the DOM at opacity 0; inert keeps it out of the tab order and a11y tree.
   pop.inert = true;
   // Relay pointerdowns to the host panel's edit hook — on <body>, its own listener can't see them.
@@ -715,6 +739,15 @@ function popover(
     open = st.open = true;
     root.classList.add("is-open");
     trigger.setAttribute("aria-expanded", "true");
+    // the row's name as it reads now (a fill's trigger says Solid or gradient), not its readout; a label's first text,
+    // before any hint marker
+    if (!named) {
+      const l = trigger.querySelector(".twk-trigger-label") || root.querySelector(".twk-row-label, .twk-select-label");
+      pop.setAttribute(
+        "aria-label",
+        trigger.getAttribute("aria-label") || (l?.firstChild || trigger).textContent!.trim(),
+      );
+    }
     // Reopened mid-fade, it's still in the page; re-appending would kill the transition, so it reverses in place.
     // a pop parked in its row isn't fading
     clearTimeout(removeTimer);
@@ -1168,7 +1201,14 @@ const announce = (msg: string) => {
     srEl = el("div", "twk-sr");
     srEl.setAttribute("role", "status");
   }
-  if (!srEl.isConnected) document.body.appendChild(srEl); // re-home after a host replaced <body>'s content
+  // Beside where focus is: inside an open <dialog>, as a modal one makes the rest of the page inert and unheard (and
+  // re-homed after a host replaced <body>'s content).
+  let a: Element | null = document.activeElement;
+  while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+  let d: Element | null = a;
+  while (d && d.localName != "dialog") d = d.parentElement || ((d.getRootNode() as ShadowRoot).host ?? null);
+  const h = d && (d as HTMLDialogElement).open ? d : document.body;
+  if (srEl.parentNode !== h) h.appendChild(srEl);
   srEl.textContent = "";
   clearTimeout(srT);
   srT = setTimeout(() => {
@@ -1239,6 +1279,7 @@ export {
   watchScheme,
   atPath,
   activeIn,
+  focusIn,
   portalTo,
   isolate,
   foldBody,
