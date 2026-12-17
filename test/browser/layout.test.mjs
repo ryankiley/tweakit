@@ -574,7 +574,7 @@ test(
 );
 
 // The editor's width was counted in ch, and a "." is narrower than a figure: "1.0" opened wider than its pill.
-test("a slider's editor opens exactly over its readout's target, decimals and units alike, in a pane too", async () => {
+test("a slider's editor opens exactly over its readout's target, its unit kept where it reads, in a pane too", async () => {
   const { page, errors } = await fixture();
   await build(page, "Pill", {
     one: [1, 0, 2, 0.1],
@@ -584,7 +584,10 @@ test("a slider's editor opens exactly over its readout's target, decimals and un
   });
   const opensOver = async (row) => {
     const readout = row.locator(".twk-slider-value"),
-      text = await readout.boundingBox();
+      text = await readout.boundingBox(),
+      unit =
+        (await readout.locator(".twk-slider-unit").count()) &&
+        (await readout.locator(".twk-slider-unit").boundingBox());
     await readout.click();
     const field = await row.locator(".twk-slider-input").boundingBox(),
       label = await row.locator(".twk-slider-label").textContent();
@@ -593,7 +596,25 @@ test("a slider's editor opens exactly over its readout's target, decimals and un
       Math.abs(field.width - (text.width + 20)) < 0.5 && Math.abs(field.x - (text.x - 10)) < 0.5,
       `${label}: the readout is ${text.width}px from ${text.x}, its editor ${field.width}px from ${field.x}`,
     );
+    // The unit stays where it read, a suffix after the typed figures, so the pill holds just what it shows.
+    if (unit) {
+      assert.equal(await row.locator(".twk-slider-input-unit").count(), 1, `${label}: the editor keeps its unit`);
+      const kept = await row.locator(".twk-slider-input-unit").boundingBox();
+      assert.ok(
+        kept &&
+          Math.abs(kept.x - unit.x) < 0.5 &&
+          Math.abs(kept.width - unit.width) < 0.5 &&
+          Math.abs(kept.y - unit.y) < 0.5,
+        `${label}: the unit read at ${unit.x},${unit.y} (${unit.width}px), the editor's at ${kept?.x},${kept?.y} (${kept?.width}px)`,
+      );
+      const pad = await row.locator(".twk-slider-input").evaluate((i) => parseFloat(getComputedStyle(i).paddingRight));
+      assert.ok(
+        Math.abs(pad - (6 + unit.width)) < 0.5,
+        `${label}: the field's text ends where the unit begins (${pad}px)`,
+      );
+    }
     await page.keyboard.press("Escape");
+    assert.equal(await row.locator(".twk-slider-input-unit").count(), 0, `${label}: the suffix goes with the field`);
   };
   // the panel's own rows: the motion row holds its pane's sliders, built and out of sight, until the pane opens
   const inPanel = await panelOf(page, "Pill").locator(".twk-controls > .twk-slider-wrap > .twk-slider").all();
