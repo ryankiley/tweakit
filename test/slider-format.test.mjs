@@ -60,6 +60,22 @@ test("with parse, the editor shows the formatted text and reads a typed one back
   p.destroy();
 });
 
+test("with parse, ↑ in the editor steps the value and shows it formatted", async () => {
+  const { p, track } = await build({ format: clock, parse: unclock });
+  track.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  const input = track.querySelector(".twk-slider-input");
+  input.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+  assert.equal(p.params.time, 465);
+  assert.equal(input.value, "7:45 AM");
+  input.value = "9 pm";
+  input.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+  assert.equal(p.params.time, 1275, "from what's typed, a step on");
+  assert.equal(input.value, "9:15 PM");
+  input.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  assert.equal(p.params.time, 1275, "and Enter doesn't read the shown text back as a change");
+  p.destroy();
+});
+
 test("with only format, the editor edits the digits", async () => {
   const { p, track, readout } = await build({ format: clock });
   assert.deepEqual(typeIn(track, "600"), { shown: "450", mode: "decimal", width: "max(0px, 3ch)" });

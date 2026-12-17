@@ -169,15 +169,59 @@ test("slider: Enter on the focused track opens the inline editor, Escape cancels
   const input2 = p.el.querySelector(".twk-slider-input");
   input2.value = "42";
   key(input2, { key: "ArrowUp" });
-  assert.equal(p.params.a, 3, "an arrow typed into the editor does not step the track underneath");
+  assert.equal(p.params.a, 43, "an arrow steps from what's typed, once: the track underneath doesn't step it too");
   key(input2, { key: "Enter" });
-  assert.equal(p.params.a, 42, "Enter commits the typed value");
+  assert.equal(p.params.a, 43, "Enter keeps it");
   assert.equal(
     p.el.querySelector(".twk-slider-input"),
     null,
     "and closes the editor (the track's own Enter must not reopen it)",
   );
   assert.equal(document.activeElement, track);
+  p.destroy();
+});
+
+test("slider: ↑ and ↓ in the typed field step it as on the track, and Escape puts back the value it opened with", () => {
+  const p = mount({ a: [3, 0, 100, 1], u: { type: "slider", value: 40, min: 0, max: 100, unit: "%" } });
+  const seen = [];
+  p.on((v, k) => seen.push(`${k}=${v[k]}`));
+  const [track, unitTrack] = p.el.querySelectorAll(".twk-slider");
+  track.focus();
+  key(track, { key: "Enter" });
+  const input = p.el.querySelector(".twk-slider-input");
+  assert.ok(key(input, { key: "ArrowUp" }).defaultPrevented, "the key is the field's, not the caret's");
+  assert.equal(p.params.a, 4, "one step up, committed at once");
+  assert.equal(input.value, "4", "the field shows it");
+  assert.equal(p.el.querySelector(".twk-slider-input"), input, "and stays open");
+  assert.equal(document.activeElement, input);
+  assert.deepEqual([input.selectionStart, input.selectionEnd], [0, 1], "selected, so typing replaces it");
+  key(input, { key: "ArrowUp", shiftKey: true });
+  assert.equal(p.params.a, 14, "⇧ steps ten, as on the track");
+  key(input, { key: "ArrowDown" });
+  assert.equal(p.params.a, 13);
+  assert.ok(!key(input, { key: "ArrowLeft" }).defaultPrevented, "← stays the caret's");
+  assert.equal(p.params.a, 13);
+  key(input, { key: "Escape" });
+  assert.equal(p.params.a, 3, "Escape puts back the value it opened with");
+  assert.equal(p.el.querySelector(".twk-slider-input"), null, "and closes it");
+  assert.deepEqual(seen, ["a=4", "a=14", "a=13", "a=3"], "each step told, and the return");
+  p.set("a", 99);
+  track.focus();
+  key(track, { key: "Enter" });
+  const top = p.el.querySelector(".twk-slider-input");
+  key(top, { key: "ArrowUp", shiftKey: true });
+  key(top, { key: "ArrowUp" });
+  assert.equal(p.params.a, 100, "held to the range");
+  key(top, { key: "Enter" });
+  assert.equal(p.params.a, 100, "Enter keeps a stepped value");
+  unitTrack.focus();
+  key(unitTrack, { key: "Enter" });
+  const pct = p.el.querySelector(".twk-slider-input");
+  key(pct, { key: "ArrowDown" });
+  assert.equal(pct.value, "39", "the number alone");
+  assert.equal(pct.nextElementSibling.textContent, "%", "beside its unit");
+  key(pct, { key: "Escape" });
+  assert.equal(p.params.u, 40);
   p.destroy();
 });
 

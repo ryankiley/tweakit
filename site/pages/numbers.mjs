@@ -18,7 +18,8 @@ export const examples = [
     prose: `<p>The workhorse. <code>[value, min, max, step]</code> as shorthand, or
       <code>{ type: "slider" }</code> for options. Drag anywhere on the track, or scrub with
       the arrow keys (⇧ for coarse steps). To type a value, click the readout, or press
-      Enter on the focused track; a drag that starts on the readout still scrubs. With seven or fewer stops the track snaps and
+      Enter on the focused track; a drag that starts on the readout still scrubs. In the field, ↑ and ↓ step it as they do
+      the track, and Escape puts back the value it opened with. With seven or fewer stops the track snaps and
       shows rule lines. <code>soft: true</code> lets a typed or scripted value run past
       <code>min</code>/<code>max</code>; dragging stays within them. <code>unit: "px"</code>
       puts a unit after the readout; the param stays the bare number. For a readout of
