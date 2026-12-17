@@ -35,8 +35,8 @@ export const script = () => {
 };
 
 // What the hero says: the page sets it inside the demo, and the Markdown mirror as prose.
-const ABOUT = `A dependency-free, code-split, real-time parameter panel. Hand it a plain schema;
-  it builds a live control for each value: sliders, color, curves, springs, and more.`;
+const ABOUT = `A dependency-free, code-split, real-time parameter panel. Hand it a plain schema and it
+  builds a live control for each value: sliders, colors, curves, springs and more.`;
 const PILLS = ["No framework", "{{size-split}} gzip code-split", "TypeScript types included"];
 
 export const md = [

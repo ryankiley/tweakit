@@ -3,32 +3,23 @@
 export const meta = {
   slug: "numbers",
   title: "Numbers",
-  description: "Tweakit’s numeric controls, live: slider, number field, dual-handle interval, and the 2D point pad.",
+  description: "Slider, number field, interval, box sides and point.",
 };
 
 export const intro = `
-<p>Four ways to edit a number, or two, or four of them at once. Sliders are built in;
-<code>number</code>, <code>interval</code> and <code>point</code> load on
-first use on the code-split build.</p>`;
+<p>Sliders are in core. The others here load on first use.</p>`;
 
 export const examples = [
   {
     id: "slider",
     title: "Slider",
-    prose: `<p>The workhorse. <code>[value, min, max, step]</code> as shorthand, or
-      <code>{ type: "slider" }</code> for options. Drag anywhere on the track, or scrub with
-      the arrow keys (⇧ for coarse steps). To type a value, click the readout, or press
-      Enter on the focused track; a drag that starts on the readout still scrubs. With seven or fewer stops the track snaps and
-      shows rule lines. <code>soft: true</code> lets a typed or scripted value run past
-      <code>min</code>/<code>max</code>; dragging stays within them. <code>unit: "px"</code>
-      puts a unit after the readout; the param stays the bare number. For a readout of
-      your own, see the next example.</p>
-      <p>A default is kept exactly as written, even between steps: <code>576.5</code> on a step
-      of 1 stays <code>576.5</code>, and copying the panel’s values gives it back unchanged.
-      Touching it puts it on the grid: a drag lands on a step, and an arrow key goes to the next
-      one that way. Any other value, set from code, typed or restored, lands on the grid as
-      before. Once a value moves off its default, a small tick on the track marks where it
-      was, and the toolbar’s reset wakes up.</p>`,
+    prose: `<p><code>[value, min, max, step]</code>, or <code>{ type: "slider" }</code> for
+      options. Arrow keys step it (⇧ for coarse), and a click on the readout types a value.
+      A slider with seven or fewer steps snaps to them and draws a line at each. <code>soft: true</code> lets a typed or set
+      value pass <code>min</code>/<code>max</code>, and <code>unit: "px"</code> labels the
+      readout.</p>
+      <p>A default stays as written, even off the step grid, until moved. Then a tick on the
+      track marks where it was.</p>`,
     target: `<div class="num-tile"></div>`,
     css: `
       .num-tile { width: 132px; height: 132px; background: #7C5CFF;
@@ -54,12 +45,9 @@ export const examples = [
   {
     id: "slider-format",
     title: "Formatted readout",
-    prose: `<p><code>format</code> draws a slider’s readout from its value, in place of its
-      digits, and <code>parse</code> reads a typed readout back, so the inline editor shows
-      and takes the same text. Here the value is minutes of the day and the readout is a
-      clock. Like <code>unit</code>, it is display only: the param stays the number. A
-      format that throws falls back to the digits. When <code>parse</code> can’t read the
-      text, have it return <code>NaN</code>, and the slider keeps its value.</p>`,
+    prose: `<p><code>format</code> turns the value into readout text and <code>parse</code>
+      turns typed text back (return <code>NaN</code> to reject it). The param stays a number.
+      Here the readout is a clock.</p>`,
     target: `<div class="num-clock">7:30 AM</div>`,
     css: `
       .num-clock { display: grid; place-items: center; width: 200px; height: 120px; border-radius: 18px;
@@ -92,12 +80,9 @@ export const examples = [
   {
     id: "number",
     title: "Number",
-    prose: `<p><code>{ type: "number" }</code> is a plain numeric field with a
-      drag-to-scrub grab handle, for values where a track makes no sense. Drag the
-      handle to scrub it (⇧ ×10, ⌥ ×0.1), click the field to type, or step it with ↑/↓.
-      <code>min</code>/<code>max</code>
-      clamp; omit them for unbounded, or add <code>soft: true</code> to keep the bounds
-      advisory rather than clamping. <code>unit</code> works here too.</p>`,
+    prose: `<p><code>{ type: "number" }</code> is a field with a grab handle. Drag it (⇧ ×10,
+      ⌥ ×0.1), click to type, or press ↑/↓. <code>min</code>, <code>max</code>,
+      <code>soft</code> and <code>unit</code> work as on a slider, and without <code>min</code> and <code>max</code> it’s unbounded.</p>`,
     target: `<div class="num-rotor"><div class="num-rotor-card">12°</div></div>`,
     css: `
       .num-rotor { display: grid; place-items: center; width: 200px; height: 200px; }
@@ -122,11 +107,9 @@ export const examples = [
   {
     id: "interval",
     title: "Interval",
-    prose: `<p>A dual-handle range. Shorthand <code>[[lo, hi], min, max, step?]</code>:
-      the first entry being a 2-tuple is what marks it as an interval. The value on
-      <code>params</code> is a <code>[lo, hi]</code> pair; here it gates which bars count
-      as “in range”. Drag an end to move it, or the band between them to move both;
-      <code>unit</code> labels the readout, as on a slider.</p>`,
+    prose: `<p>Two handles, <code>[[lo, hi], min, max, step?]</code>, giving
+      <code>[lo, hi]</code>. Drag an end, or the band to move both. <code>unit</code> labels
+      it.</p>`,
     target: `<div class="num-bars"></div>`,
     css: `
       .num-bars { display: flex; align-items: flex-end; gap: 4px; width: 100%; height: 160px; padding: 0 6px; }
@@ -157,14 +140,11 @@ export const examples = [
   {
     id: "sides",
     title: "Box sides",
-    prose: `<p><code>{ type: "sides" }</code> is one row for a four-sided length: padding,
-      margin, border width, or with <code>corners: true</code> a border radius. Linked, it is
-      one number for all four; the button beside it opens the row in place, four fields in a
-      line under it in CSS order, each under a glyph for its side or corner.
-      The param is the four numbers plus the shorthand they collapse to, so
-      <code>el.style.borderRadius = p.radius.css</code> is the whole wiring. Author it as one
-      number, <code>[vertical, horizontal]</code>, the four, or a CSS string like
-      <code>"1rem 2rem"</code>, whose unit the control keeps unless <code>unit</code> says otherwise.</p>`,
+    prose: `<p><code>{ type: "sides" }</code> edits padding, margin, border width or, with
+      <code>corners: true</code>, a radius. One number sets all four until you unlink it for four fields in CSS order. The param is the four numbers plus a ready
+      <code>css</code> string. Write the value as a number, <code>[vertical, horizontal]</code>,
+      four numbers, or CSS like <code>"1rem 2rem"</code>, whose unit it keeps unless
+      <code>unit</code> is set.</p>`,
     target: `<div class="sd-card"><div class="sd-inner">Card</div></div>`,
     css: `
       .sd-card { display: inline-block; padding: 12px; background: #7C5CFF; transition: border-radius 0.1s; }
@@ -190,14 +170,10 @@ export const examples = [
   {
     id: "point",
     title: "Point",
-    prose: `<p>An n-dimensional vector: one scrubbable field per component, plus a
-      draggable 2D pad for the first two (on by default; <code>pad: false</code> opts
-      out). The value is a plain map of component keys. Add a third component for 3D, a
-      fourth for 4D; the pad stays 2D, the fields stack. The pad points +Y up;
-      <code>invertY: true</code> flips it for screen-space coordinates.</p>
-      <p><code>linked</code> puts a link beside the fields. While it’s closed the components keep
-      their proportion, as a width and a height do: edit one and the rest follow, and the pad
-      runs along that one line. Open it to set a new proportion, close it to keep that one.</p>`,
+    prose: `<p>A field per component plus a 2D pad for the first two (<code>pad: false</code>
+      hides it). The param maps keys to values. +Y is up, and <code>invertY: true</code> flips it
+      for screen coordinates. <code>linked</code> adds a lock that keeps the components’
+      proportion.</p>`,
     target: `<div class="num-field"><div class="num-dot"></div></div>`,
     css: `
       .num-field { position: relative; width: 220px; height: 220px; border-radius: 16px;

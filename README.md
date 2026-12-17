@@ -2,9 +2,9 @@
 
 [![npm](https://img.shields.io/npm/v/tweakit)](https://www.npmjs.com/package/tweakit)
 
-A live panel for tuning values in the browser. Hand it a plain object and it builds a control for
+Tweakit is a panel for tuning values in a running page. Pass it a plain object and it builds a control for
 each value: sliders, toggles, lists, a wide-gamut color picker, and editors for gradients, shadows,
-easing and springs. No dependencies.
+easing and springs, with no dependencies.
 
 **[Docs & live examples →](https://ryankiley.github.io/tweakit/)**
 
@@ -58,7 +58,7 @@ function Card() {
 
 ## Coding agents
 
-Hand your agent the whole job:
+Or have a coding agent set it up:
 
 ```text
 Install tweakit in this repo. Read https://ryankiley.github.io/tweakit/AGENTS.md first.
