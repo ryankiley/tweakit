@@ -74,7 +74,7 @@ test("a string keeps its unit when its sides agree; an explicit unit wins; mixed
   assert.equal(v.e.css, "8px 0");
   assert.equal(v.f.css, "0 2rem", "0px is 0 in any unit, so it doesn't disagree");
   const a = p.el.querySelectorAll(".twk-sides")[0];
-  assert.equal(a.querySelector(".twk-sides-sum").textContent, "1 2 1 2rem");
+  assert.equal(a.querySelector(".twk-sides-sum").textContent, "Mixed", "sides that differ read Mixed, with no unit");
   assert.equal(
     a.querySelector(".twk-sides-multi .twk-num").getAttribute("aria-label"),
     "Top (rem)",
@@ -163,7 +163,11 @@ test("linked by default when the four agree; the toggle opens the fields; linkin
     flds.map((i) => i.getAttribute("aria-label")),
     ["Top (px)", "Right (px)", "Bottom (px)", "Left (px)"],
   );
-  assert.equal(root.querySelector(".twk-sides-sum").textContent, "8 8 8 8px", "the readout carries the unit once");
+  assert.equal(
+    root.querySelector(".twk-sides-sum").textContent,
+    "8px",
+    "sides that agree read as their one value, with the unit",
+  );
   assert.equal(
     root.querySelector(".twk-sides-head").lastElementChild,
     root.querySelector(".twk-sides-multi .twk-sides-link"),
@@ -179,7 +183,7 @@ test("linked by default when the four agree; the toggle opens the fields; linkin
   flds[1].dispatchEvent(new window.Event("change", { bubbles: true }));
   assert.deepEqual(four(p.params.pad), [8, 20, 8, 8]);
   assert.equal(p.params.pad.css, "8px 20px 8px 8px");
-  assert.equal(root.querySelector(".twk-sides-sum").textContent, "8 20 8 8px");
+  assert.equal(root.querySelector(".twk-sides-sum").textContent, "Mixed");
   root.querySelector(".twk-sides-multi .twk-sides-link").click();
   assert.ok(root.classList.contains("is-linked"));
   assert.deepEqual(four(p.params.pad), [8, 8, 8, 8], "linking takes the first side");
@@ -222,9 +226,9 @@ test("set() in any form re-judges the link; corners wear corner glyphs, clockwis
   assert.deepEqual(
     [...root.querySelectorAll(".twk-sides-multi .twk-num")].map((i) => i.value),
     ["1", "2", "3", "4"],
-    "the fields, the readout and the shorthand share one order",
+    "the fields and the shorthand share one order",
   );
-  assert.equal(root.querySelector(".twk-sides-sum").textContent, "1 2 3 4px");
+  assert.equal(root.querySelector(".twk-sides-sum").textContent, "Mixed");
   assert.equal(p.params.r.css, "1px 2px 3px 4px");
   p.set("r", "24px");
   assert.ok(root.classList.contains("is-linked"));

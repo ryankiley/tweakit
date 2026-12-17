@@ -156,21 +156,16 @@ test("every one-line control is one 32px row, its label 12px in", async () => {
   await page.close();
 });
 
-test("every chip (segment, radio cell, group button, tab, the motion editor's mode toggle) is 24px on a px line-height", async () => {
+test("every chip (segment, radio cell, tab, the motion editor's mode toggle) is 24px, and a group's button is a row high, on a px line-height", async () => {
   const { page, errors } = await fixture();
   await panelOf(page, "Rows").locator(".twk-motion .twk-trigger").click();
   await page.waitForFunction(() => document.querySelectorAll(".twk-motion-pop.is-open .twk-seg-btn").length >= 2);
-  for (const sel of [
-    ".twk-seg-btn",
-    ".twk-motion-pop .twk-seg-btn",
-    ".twk-radiogrid-btn",
-    ".twk-buttongroup-btn",
-    ".twk-tabs-tab",
-  ]) {
+  for (const sel of [".twk-seg-btn", ".twk-motion-pop .twk-seg-btn", ".twk-radiogrid-btn", ".twk-tabs-tab"]) {
     const got = await boxes(page, sel);
     assert.ok(got.length >= 2, `found ${got.length} ${sel}`);
     pinned(got, 24);
   }
+  pinned(await boxes(page, ".twk-buttongroup-btn"), 32); // each its own box, as the Go button is
   assert.deepEqual(errors, []);
   await page.close();
 });

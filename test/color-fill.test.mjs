@@ -289,7 +289,7 @@ test("the remove button takes the selected stop, down to two", async () => {
     assert.equal(del.disabled, true, "a gradient keeps two");
     // at two it stays where it is, dimmed as any tool that can't act: nothing in the row moves when a stop goes
     assert.ok(!css.includes(".twk-gradient-del"), "the minus has no rule of its own to fold or hide it");
-    assert.match(css, /\.twk-gradient-tool:disabled \{ opacity: 0\.35; cursor: default; pointer-events: none; \}/);
+    assert.match(css, /\.twk-gradient-tool:disabled \{ opacity: 0\.4; cursor: default; pointer-events: none; \}/);
     del.click();
     assert.equal(colors().length, 2);
     row().querySelector(".twk-gradient-add").click();

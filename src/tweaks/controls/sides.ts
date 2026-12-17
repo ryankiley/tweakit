@@ -17,9 +17,9 @@ const ICON_SPLIT = icon(
 const ICON_CORNER = icon(
   '<path d="M13.33 2.67H11.2c-2.99 0-4.48 0-5.62.58-1 .51-1.82 1.33-2.33 2.33-.58 1.14-.58 2.63-.58 5.62v2.13"/>',
 );
-// a bar over a rounded box, its top side; turned per side
+// the top side of a box: two of that corner's turns at half size, joined; centered on the box, so it turns in place
 const ICON_EDGE = icon(
-  '<path d="M2.67 2.67h10.66M4.67 5.33h6.66a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4.67a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z"/>',
+  '<path d="M2.67 11.33V8.67c0-1.4 0-2.1.27-2.64.24-.47.62-.85 1.09-1.09.54-.27 1.24-.27 2.64-.27h2.66c1.4 0 2.1 0 2.64.27.47.24.85.62 1.09 1.09.27.54.27 1.24.27 2.64v2.66"/>',
 );
 const LEN_RE = /^(-?\d*\.?\d+)([a-z%]*)$/i;
 const num = (v: unknown) => (v != null && v !== "" && Number.isFinite(+v) ? +v : null);
@@ -132,11 +132,14 @@ function createSides(meta: Meta, onChange: OnChange): Control {
   const split = corners ? tr("splitCorners", "Independent corners") : tr("splitSides", "Independent sides");
   const link = iconBtn("twk-sides-link", ICON_SPLIT, split, () => toggle());
   // The head has the row's geometry, so opening moves nothing: the readout takes the field's place, with the unit once.
+  // The four fields under it show each number, so the readout says the one they share, or that they differ.
   const multi = el("div", "twk-sides-multi"),
     head = el("div", "twk-sides-head"),
     sum = el("span", "twk-sides-sum"),
-    nums = document.createTextNode("");
-  sum.append(nums, txt("span", "twk-sides-unit", unit));
+    nums = document.createTextNode(""),
+    unitEl = txt("span", "twk-sides-unit", unit),
+    mixed = tr("mixed", "Mixed");
+  sum.append(nums, unitEl);
   head.append(txt("span", "twk-row-label", meta.label), sum);
   const fields = el("div", "twk-fields");
   const flds: NumField[] = shown.map((n, i) =>
@@ -173,7 +176,10 @@ function createSides(meta: Meta, onChange: OnChange): Control {
     (linked ? all.el : head).append(link);
     all.set(v[0]);
     flds.forEach((f, i) => f.set(v[i]));
-    nums.data = v.map(fmt).join(" ");
+    const same = v.every((x) => x === v[0]);
+    nums.data = same ? fmt(v[0]) : mixed;
+    if (same) sum.append(unitEl);
+    else unitEl.remove();
   };
   const toggle = () => {
     linked = !linked;
