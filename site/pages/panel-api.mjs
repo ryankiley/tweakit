@@ -119,8 +119,10 @@ export const examples = [
     prose: `<p><code>panel.toJSON()</code> returns every value plus UI state (open folders,
       the current tab) as a plain object to store anywhere. <code>panel.fromJSON(state)</code>
       restores it. It also accepts a partial state, so
-      <code>panel.fromJSON({ ui: { folders: { shadow: true } } })</code> right after
-      <code>tweaks()</code> starts that folder closed.</p>`,
+      <code>panel.fromJSON({ ui: { folders: { shadow: true } } })</code> closes that folder.</p>
+      <p>To start folders closed, pass <code>collapsed: ["shadow"]</code> to <code>tweaks()</code>
+      (<code>true</code> folds the panel itself). <code>panel.collapse("shadow")</code> folds one
+      later, and <code>panel.collapse("shadow", false)</code> opens it.</p>`,
     target: `
       <div class="pa-save">
         <div class="pa-save-row">
@@ -338,6 +340,7 @@ export const examples = [
         <tr><td><code>floating</code></td><td>start floated: <code>true</code> or <code>{ x, y }</code></td></tr>
         <tr><td><code>draggable</code></td><td>header dragging, on by default; <code>false</code> pins</td></tr>
         <tr><td><code>toolbar</code></td><td><code>false</code> for a bare panel (no copy / reset / presets)</td></tr>
+        <tr><td><code>collapsed</code></td><td>start folded: <code>true</code> for the panel, or a list of folder paths such as <code>["card.shadow"]</code></td></tr>
         <tr><td><code>undo</code></td><td>debounced undo/redo history</td></tr>
         <tr><td><code>onReset</code></td><td>replace the default reset behavior</td></tr>
         <tr><td><code>strings</code></td><td>its words, by key; see below</td></tr>

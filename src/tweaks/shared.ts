@@ -1266,6 +1266,7 @@ async function copyText(text: string) {
 
 export {
   titleCase,
+  setCollapsed,
   clamp,
   isObj,
   numeric,
