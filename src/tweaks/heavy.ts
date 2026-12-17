@@ -26,6 +26,7 @@ import {
   sayNow,
   numeric,
   optValue,
+  zoomOf,
 } from "./shared.js";
 import type { Built, NumSpec, NumField, OnChange } from "./shared.js";
 import type { Meta } from "./schema.js";
@@ -110,6 +111,7 @@ const dragPane = (pop: HTMLElement, st: { open: boolean; moved: boolean }, place
       sy = e.clientY,
       ox = parseFloat(pop.style.left),
       oy = parseFloat(pop.style.top),
+      z = zoomOf(pop), // the pointer moves in the screen's px, the pane in its own
       wasMoved = st.moved;
     let going = false;
     try {
@@ -122,8 +124,8 @@ const dragPane = (pop: HTMLElement, st: { open: boolean; moved: boolean }, place
         going = st.moved = true;
         pop.classList.add("is-moving");
       }
-      pop.style.left = ox + m.clientX - sx + "px";
-      pop.style.top = oy + m.clientY - sy + "px";
+      pop.style.left = ox + (m.clientX - sx) / z + "px";
+      pop.style.top = oy + (m.clientY - sy) / z + "px";
       place();
     };
     const end = (m: PointerEvent) => {

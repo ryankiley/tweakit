@@ -634,6 +634,22 @@ test("mid-play, a refused write leaves where the play rested; one that lands on 
   }
 });
 
+test("a play's own frame written back mid-play stays where it is, though it's off the scrubber's grid", async () => {
+  const { p, f, play, end } = await stage({ p: { type: "progress", duration: 1000 } });
+  try {
+    play.click();
+    f.step();
+    f.step(37);
+    const at = p.params.p;
+    assert.ok(Math.abs(at * 100 - Math.round(at * 100)) > 1e-6, "the frame is between steps");
+    p.set("p", at);
+    assert.equal(p.params.p, at, "not rounded onto a step");
+    assert.deepEqual(p.changes(), { p: at }, "and it rests there, as any write does");
+  } finally {
+    end();
+  }
+});
+
 test("off the page, disabled, or destroyed, a play stops where it is", async () => {
   const { p, f, play, heard, end } = await stage({
     on: true,

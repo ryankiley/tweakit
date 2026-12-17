@@ -38,7 +38,7 @@ export interface PickerOptions {
 export interface PickerBody extends Control {
   el: HTMLDivElement;
   /** `keep` holds the notation it is in, as a seeded mode does: a gradient's stops are edited in its blend space. */
-  set(v: string, keep?: boolean): void;
+  set(v: string, keep?: boolean): void | false;
   get(): string;
   /** The color at another alpha, in the notation it writes. */
   at(alpha: number): string;
@@ -848,7 +848,7 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
     set: (v: string, keep?: boolean) => {
       if (!isColor(v)) {
         console.warn(`[tweaks] color: "${String(v).slice(0, 40)}" isn’t a color — kept ${colorStr()}`);
-        return;
+        return false; // refused, as a number field's set() says it: a paste counts it out
       }
       const ae = activeIn(root) as HTMLElement;
       if (ae && root.contains(ae) && ae.matches("input")) ae.blur();

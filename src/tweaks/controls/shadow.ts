@@ -1,7 +1,19 @@
 // ── Shadow — a box-shadow editor; its color row opens the kit's own picker in a pane beside it. The value carries
 // the CSS as `css`, built only from the numbers and a color the picker accepted as one color token (isColor) — a host
 // string reaching a `style` sink could splice in a url(). Lazy. ──
-import { el, txt, popover, placeBelow, onScreen, createSegmented, registerControl, isObj, words } from "../shared.js";
+import {
+  el,
+  txt,
+  popover,
+  placeBelow,
+  onScreen,
+  zoomOf,
+  inPx,
+  createSegmented,
+  registerControl,
+  isObj,
+  words,
+} from "../shared.js";
 import { numField, triggerRow } from "../heavy.js";
 import { createPickerBody, isColor } from "./color.js";
 import type { OnChange, NumField } from "../shared.js";
@@ -30,6 +42,12 @@ function createShadow(meta: Meta, onChange: OnChange): Control {
   const tr = words();
   const read = (v: unknown): ShadowInput | null => (typeof v === "string" ? parseShadow(v) : isObj(v) ? v : null);
   const init = read(meta.value ?? meta) || {}; // the fields may sit on the meta itself (verbose form)
+  // A string it can't read starts on the default, but says so, as sides does: a shadow that quietly lost its value
+  // looks like the page's bug.
+  if (typeof meta.value === "string" && !parseShadow(meta.value))
+    console.warn(
+      `[tweaks] shadow "${meta.label || meta.key}": can’t read ${JSON.stringify(meta.value.slice(0, 60))}, so it starts on the default; it takes one layer of two to four px lengths and a color, like "0 4px 12px #0000004d"`,
+    );
   let inset = !!init.inset;
 
   // ── Row — label, chip, summary. ──
@@ -126,8 +144,9 @@ function createShadow(meta: Meta, onChange: OnChange): Control {
   // as the color changes. With room on neither side it goes against its row, as any pane.
   const beside: typeof placeBelow = (row, cp, o) => {
     placeBelow(row, cp, o);
-    const r = pop.getBoundingClientRect(),
-      [sl, st, sr, sb] = onScreen(),
+    const z = zoomOf(cp),
+      r = inPx(pop.getBoundingClientRect(), z),
+      [sl, st, sr, sb] = onScreen(z),
       w = cp.offsetWidth,
       x = r.right + w + 14 <= sr ? r.right + 6 : r.left - w - 14 >= sl ? r.left - w - 6 : NaN;
     if (x != x) return;

@@ -596,7 +596,7 @@ function createColor(meta: Meta, onChange: OnChange): Control {
     else if (!lone && /gradient\(/i.test(v as string)) return false;
     else {
       on &&= !isColor(v as string);
-      body.set(v as string, on);
+      if (body.set(v as string, on) === false) return false; // refused: a paste counts it out
     }
     reflect();
     paint();

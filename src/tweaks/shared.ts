@@ -409,12 +409,37 @@ const quietFocus = (input: HTMLElement) => {
 // The part of the page on screen, as [left, top, right, bottom] in the px that getBoundingClientRect and position:
 // fixed use. Pinch zoom or an on-screen keyboard leaves it smaller than the window, so a pane placed by the window could
 // open off screen or under the keyboard.
-const onScreen = (): [number, number, number, number] => {
-  const v = window.visualViewport;
-  return v
-    ? [v.offsetLeft, v.offsetTop, v.offsetLeft + v.width, v.offsetTop + v.height]
-    : [0, 0, window.innerWidth, window.innerHeight];
+// `z`: in the px of a node drawn at that zoom (zoomOf).
+const onScreen = (z = 1): [number, number, number, number] => {
+  const v = window.visualViewport,
+    s: number[] = v
+      ? [v.offsetLeft, v.offsetTop, v.offsetLeft + v.width, v.offsetTop + v.height]
+      : [0, 0, window.innerWidth, window.innerHeight];
+  return s.map((n) => n / z) as [number, number, number, number];
 };
+// The zoom a node is drawn at: CSS `zoom` on it or an ancestor, <html>'s included. A portal's left, top and width are
+// in its own px, which that zoom scales again, where getBoundingClientRect and the pointer give the screen's: under
+// `zoom: 2` a pane landed twice as far off and twice as wide. Where the browser has no currentCSSZoom, the product of
+// each ancestor's computed zoom, which is the same number.
+const zoomOf = (n: Element) => {
+  const cz = (n as Element & { currentCSSZoom?: number }).currentCSSZoom;
+  if (cz) return cz;
+  let z = 1;
+  for (let e: Element | null = n; e; e = e.parentElement) z *= parseFloat(getComputedStyle(e).zoom) || 1;
+  return z;
+};
+// A screen rect in the px of a node drawn at zoom `z`.
+const inPx = (r: DOMRect, z: number) =>
+  z === 1
+    ? r
+    : {
+        left: r.left / z,
+        right: r.right / z,
+        top: r.top / z,
+        bottom: r.bottom / z,
+        width: r.width / z,
+        height: r.height / z,
+      };
 /** Place a portaled popover under its trigger, flipping above when it won't fit, clamped into
  *  the part of the page on screen. width:"match" sizes it to the trigger; align:"end" lines up the right edges.
  *  `tall` is the tallest it grows while open: the side it opens on has room for that. */
@@ -437,8 +462,9 @@ export const placeBelow = (
     prefer?: "above" | "below";
   } = {},
 ) => {
-  const r = trigger.getBoundingClientRect(),
-    [sl, st, sr, sb] = onScreen();
+  const z = zoomOf(pop),
+    r = inPx(trigger.getBoundingClientRect(), z),
+    [sl, st, sr, sb] = onScreen(z);
   if (width === "match") pop.style.width = r.width + "px";
   // drawn width, which min-width may hold above a match
   const w = pop.offsetWidth || (width === "match" ? r.width : width || 0);
@@ -640,7 +666,7 @@ function popover(
   const st = { open: false, moved: false };
   let dragBound = false;
   const keepInView = (m = 8) => {
-    const [sl, st, sr, sb] = onScreen();
+    const [sl, st, sr, sb] = onScreen(zoomOf(pop));
     // its top-left corner stays on screen when it's bigger than the room, as placeBelow keeps it
     pop.style.left = Math.max(sl + 8, Math.min(parseFloat(pop.style.left), sr - pop.offsetWidth - 8)) + "px";
     pop.style.top = Math.max(st + m, Math.min(parseFloat(pop.style.top), sb - pop.offsetHeight - m)) + "px";
@@ -650,7 +676,7 @@ function popover(
     if (st.moved) keepInView();
     else if (hold) keepInView(6);
     else (opts.place || placeBelow)(anchor, pop, { ...opts, width: opts.width ?? "match" });
-    const r = anchor.getBoundingClientRect();
+    const r = inPx(anchor.getBoundingClientRect(), zoomOf(pop));
     dx = parseFloat(pop.style.left) - r.left;
     dy = parseFloat(pop.style.top) - r.top;
   };
@@ -678,8 +704,9 @@ function popover(
       (sr?.height && (r.bottom < sr.top || r.top > sr.bottom))
     )
       return close();
-    pop.style.left = r.left + dx + "px";
-    pop.style.top = r.top + dy + "px";
+    const z = zoomOf(pop);
+    pop.style.left = r.left / z + dx + "px";
+    pop.style.top = r.top / z + dy + "px";
   };
   // the path, as a shadow host retargets e.target
   const onOutside = (e: PointerEvent) => {
@@ -1270,6 +1297,8 @@ export {
   wireHoverClass,
   popover,
   onScreen,
+  zoomOf,
+  inPx,
   closeActivePopover,
   resolveTheme,
   applyThemeVars,

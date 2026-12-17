@@ -12,6 +12,7 @@ import {
   boxFrac,
   notice,
   SPRING_DUR,
+  decimalStep,
 } from "../heavy.js";
 import type { OnChange, NumField } from "../shared.js";
 import type { Meta } from "../schema.js";
@@ -156,7 +157,9 @@ function createSpring(meta: Meta, onChange: OnChange): Control {
       ["mass", "Mass", 0.1],
     ] as const
   ).forEach(([key, lab, step]) => {
-    flds[key] = numField({ label: tr(key, lab), value: phys[key], step, min: step, hold }, (v) => {
+    // as the number control: a value written off the step shows as written, and stays so until edited
+    const at = Math.min(step, decimalStep(phys[key]));
+    flds[key] = numField({ label: tr(key, lab), value: phys[key], step: at, min: step, exact: true, hold }, (v) => {
       phys[key] = v;
       draw();
       emit();

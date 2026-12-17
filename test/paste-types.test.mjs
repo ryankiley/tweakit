@@ -202,6 +202,35 @@ test("a gradient the color control can't read is refused, and counted out of a f
   }
 });
 
+// The browser takes these, so the clip let them through, but the picker can't read them: its set() warned and kept the
+// color, and the paste was announced all the same.
+test("a color the picker can't read is refused like a gradient it can't, on its row and in a folder", async () => {
+  const p = tweaks("Unread2", { tint: "#7c5cff", card: { fill: "#00ff00", size: [5, 0, 10, 1] } });
+  document.body.append(p.el);
+  await p.ready;
+  const tint = p.el.querySelector(".twk-controls > .twk-color"),
+    card = p.el.querySelector(".twk-folder-header");
+  const paste = async (onto, value) => {
+    board = JSON.stringify(value);
+    pressBeside(p, onto);
+    const flash = await press("v");
+    await wait(130);
+    return [flash, document.querySelector(".twk-sr[role=status]").textContent];
+  };
+  const quiet = console.warn;
+  console.warn = () => {};
+  try {
+    for (const v of ["rgb(var(--brand) 0 0)", "oklch(from #ff0000 l c 200)", "hsl(calc(120 + 30) 50% 50%)"])
+      assert.deepEqual(await paste(tint, v), ["failed", "Nothing to paste"], v);
+    assert.equal(p.params.tint, "#7c5cff");
+    assert.deepEqual(await paste(card, { fill: "rgb(var(--x) 0 0)", size: 7 }), ["ok", "1 value pasted"]);
+    assert.deepEqual(p.params.card, { fill: "#00ff00", size: 7 });
+  } finally {
+    console.warn = quiet;
+    p.destroy();
+  }
+});
+
 // The paste was counted by asking the row a second time, after listeners had heard it: a host that answered the paste
 // with a set() of its own was then overwritten in the row but not in params.
 test("a host that answers a pasted gradient with its own set() is what the row and params both show", async () => {
