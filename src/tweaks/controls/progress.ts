@@ -6,7 +6,7 @@ import type { OnChange } from "../shared.js";
 import type { Meta } from "../schema.js";
 import type { Control } from "../types.js";
 
-// On the kit's 16px grid (icons.ts). Pause is two outlined bars, so it can't be read as the number field's grip.
+// On the kit's 16px grid (icons.ts). Pause is two outlined bars, so it reads as a button, not a grip.
 const ICON_PLAY = icon(
   '<path d="M13.12 6.33 7.1 2.37C5.77 1.5 4 2.45 4 4.04v7.92c0 1.59 1.77 2.54 3.1 1.67l6.02-3.96c1.21-.79 1.21-2.55 0-3.34z"/>',
 );

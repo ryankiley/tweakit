@@ -679,7 +679,7 @@ export interface Strings {
   /** "Button" — a group button with no label */ button?: string;
   /** "Tab" — a tab page whose title is blank */ tab?: string;
   /** "Folder" — a markup folder with no data-label */ folder?: string;
-  /** "Drag to adjust" — a number field's grip */ dragToAdjust?: string;
+  /** "Drag to adjust" — a number field's box, which scrubs on a drag */ dragToAdjust?: string;
   /** "{label} minimum" */ intervalMin?: Word<{ label: string }>;
   /** "{label} maximum" */ intervalMax?: Word<{ label: string }>;
   /** "Monitor" — a monitor with no label */ monitor?: string;

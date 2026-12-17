@@ -145,7 +145,7 @@ test("linked by default when the four agree; the toggle opens the fields; linkin
     ["8", "8", "8", "8"],
   );
   assert.deepEqual(
-    [...root.querySelectorAll(".twk-field-label")].map((l) => [
+    [...root.querySelectorAll(".twk-sides-glyph")].map((l) => [
       l.textContent,
       l.title,
       l.dataset.at,
@@ -197,15 +197,42 @@ test("linked by default when the four agree; the toggle opens the fields; linkin
   p.destroy();
 });
 
+test("unlinked, the fields sit two by two, clockwise, each with its glyph and unit inside its box", async () => {
+  const p = await mount({ r: { type: "sides", value: [4, 8, 12, 16], corners: true } });
+  const boxes = [...p.el.querySelectorAll(".twk-sides-multi .twk-num-wrap")];
+  assert.deepEqual(
+    boxes.map((b) => [b.firstElementChild.className, b.firstElementChild.dataset.at, b.lastElementChild.textContent]),
+    [
+      ["twk-sides-glyph", "top-left", "px"],
+      ["twk-sides-glyph", "top-right", "px"],
+      ["twk-sides-glyph", "bottom-right", "px"],
+      ["twk-sides-glyph", "bottom-left", "px"],
+    ],
+    "the glyph first, where the eye starts, and the unit after the number",
+  );
+  const css = distCss();
+  assert.ok(
+    css.includes(".twk-sides-multi .twk-fields{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}"),
+  );
+  // CSS order is clockwise, so the third and fourth take the second row right to left: TL TR / BL BR, top right / left bottom
+  assert.ok(css.includes(".twk-sides-multi .twk-field:nth-child(3){grid-area:2 / 2}"));
+  assert.ok(css.includes(".twk-sides-multi .twk-field:nth-child(4){grid-area:2 / 1}"));
+  assert.ok(
+    !/\.twk-sides-multi \.twk-field \.twk-num-unit\{display:none/.test(css),
+    "half the row has room for the unit",
+  );
+  p.destroy();
+});
+
 test("set() in any form re-judges the link; corners wear corner glyphs, clockwise like the shorthand; min/max fit the value; hostile input is ignored", async () => {
   const p = await mount({ r: { type: "sides", value: 16, corners: true, min: 0, max: 48 } });
   const root = p.el.querySelector(".twk-sides");
   assert.equal(root.querySelector(".twk-sides-link").getAttribute("aria-label"), "Independent corners");
-  const labels = [...root.querySelectorAll(".twk-field-label")];
+  const labels = [...root.querySelectorAll(".twk-sides-glyph")];
   assert.deepEqual(
     labels.map((l) => l.dataset.at),
     ["top-left", "top-right", "bottom-right", "bottom-left"],
-    "the line reads clockwise, the order the shorthand is written in",
+    "the fields read clockwise, the order the shorthand is written in",
   );
   assert.ok(
     labels.every((l) => l.textContent === "" && l.querySelector("svg[aria-hidden]")),
@@ -257,7 +284,7 @@ test("markup: data-value as a shorthand, or the sides as attributes", async () =
   assert.deepEqual([four(b), b.css], [[4, 8, 0, 0], "4rem 8rem 0 0"]);
   assert.equal(c.css, "1rem 2rem", "data-value's unit, as a schema string's");
   assert.deepEqual([d.css, msgs], ["0", []], "a host with no sides at all starts at 0, quietly");
-  assert.deepEqual([...holder.querySelectorAll(".twk-field-label")].map((l) => l.dataset.at).slice(0, 8), [
+  assert.deepEqual([...holder.querySelectorAll(".twk-sides-glyph")].map((l) => l.dataset.at).slice(0, 8), [
     "top",
     "right",
     "bottom",

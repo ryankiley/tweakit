@@ -81,8 +81,8 @@ export const examples = [
   {
     id: "number",
     title: "Number",
-    prose: `<p><code>{ type: "number" }</code> is a field with a grab handle. Drag it (⇧ ×10,
-      ⌥ ×0.1), click to type, or press ↑/↓. <code>min</code>, <code>max</code>,
+    prose: `<p><code>{ type: "number" }</code> is a field you drag sideways (⇧ ×10,
+      ⌥ ×0.1), click to type into, or step with ↑/↓. <code>min</code>, <code>max</code>,
       <code>soft</code> and <code>unit</code> work as on a slider, and without <code>min</code> and <code>max</code> it’s unbounded.</p>`,
     target: `<div class="num-rotor"><div class="num-rotor-card">12°</div></div>`,
     css: `

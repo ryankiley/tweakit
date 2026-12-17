@@ -17,7 +17,6 @@ import {
   asWritten,
   readNum,
   stepToward,
-  icon,
   getControl,
   registerControl,
   announce,
@@ -176,11 +175,14 @@ function dragGesture(
     onMove,
     onEnd,
     hold,
+    skip,
   }: {
     onDown: (e: PointerEvent) => void;
     onMove: (e: PointerEvent) => void;
     onEnd: () => void;
     hold: () => () => void;
+    /** A press this returns true for is left to the node's own default, as a field being typed in keeps its caret. */
+    skip?: (e: PointerEvent) => boolean;
   },
 ) {
   let activeId: number | null = null, // one captured pointer; a second finger can't fork the drag
@@ -214,14 +216,14 @@ function dragGesture(
     try {
       if (here) putBack();
     } finally {
-      onEnd(); // even when a listener the put-back fired throws: the guide and the drag's classes still go
+      onEnd(); // even when a listener the put-back fired throws: the drag's classes still go
       try {
         node.releasePointerCapture(id);
       } catch {}
     }
   };
   node.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || activeId !== null) return;
+    if (e.button !== 0 || activeId !== null || skip?.(e)) return;
     activeId = e.pointerId;
     try {
       node.setPointerCapture(e.pointerId);
@@ -293,37 +295,29 @@ const triggerRow = (cls: string, label: string, chipCls?: string) => {
   return { root, trigger, right, chip, valueEl };
 };
 
-// A 2-bar drag handle (the icon sets' grips are dots).
-const ICON_GRIP = icon('<path d="M6.25 5v6m3.5-6v6"/>'); // two bars, on the kit's 16px grid (icons.ts)
-
-// Grab guide — a dotted line from the grab point to the cursor plus a value bubble, portaled
-// to <body> for a drag. Its four spans (line, dot, arrow, bubble) are addressed by index.
-interface GuideEl extends HTMLDivElement {
+// The scrub's line: dotted, from where the press landed to the cursor, at the box's middle, with an arrowhead at the
+// cursor pointing the drag's way. Portaled to <body> so it can run past the panel, in the panel's theme and scheme.
+// Its two spans (line, arrow) are addressed by index.
+interface LineEl extends HTMLDivElement {
   readonly children: HTMLCollectionOf<HTMLSpanElement>;
 }
-function makeGrabGuide() {
-  let g: GuideEl | null = null,
-    y = 0,
-    x0 = 0,
-    bx = 0;
+function makeScrubLine() {
+  let g: LineEl | null = null,
+    x0 = 0;
   return {
-    show(x: number, atY: number, bubbleX: number, anchor: Element) {
-      g = el("div", "twk-grab-guide twk-portal") as GuideEl;
-      g.innerHTML = `<span class="twk-grab-line"></span><span class="twk-grab-dot"></span><span class="twk-grab-arrow"></span><span class="twk-grab-bubble"></span>`;
-      y = atY;
-      x0 = x;
-      bx = bubbleX; // bubble anchors over the field center, not the cursor
-      g.children[1].style.cssText = `left:${x}px;top:${y}px`;
+    show(anchor: Element, from: number) {
+      g = el("div", "twk-grab-guide twk-portal") as LineEl;
+      g.innerHTML = `<span class="twk-grab-line"></span><span class="twk-grab-arrow"></span>`;
+      x0 = from;
       carrySkin(g, anchor); // the anchor panel's theme + scheme, like every portal
       portalTo(g, anchor);
     },
-    move(x: number, text: string) {
+    // `box` is read on every move, for its middle: the panel can scroll under a drag.
+    move(x: number, box: DOMRect) {
       if (!g) return;
+      const y = box.top + box.height / 2;
       g.children[0].style.cssText = `left:${Math.min(x0, x)}px;top:${y}px;width:${Math.abs(x - x0)}px`;
-      // arrowhead at the cursor, pointing in the drag direction
-      g.children[2].style.cssText = `left:${x}px;top:${y}px;transform:translate(-50%,-50%) scaleX(${x >= x0 ? 1 : -1})`;
-      g.children[3].style.cssText = `left:${bx}px;top:${y - 16}px`;
-      g.children[3].textContent = text;
+      g.children[1].style.cssText = `left:${x}px;top:${y}px;transform:translate(-50%,-50%) scaleX(${x >= x0 ? 1 : -1})`;
     },
     hide() {
       if (g) {
@@ -335,8 +329,8 @@ function makeGrabGuide() {
 }
 
 // ── The labeled numeric field — ONE numeric engine: a sanitized step, min-anchored
-// round-to-step, optional `soft`, a text input committing on change/Enter, and the grab
-// handle. Two chromes: the boxed field, and with `spec.row` the row that IS the Number control. ──
+// round-to-step, optional `soft`, a text input committing on change/Enter, and a scrub on the number's own box.
+// Two chromes: the boxed field, and with `spec.row` the row that IS the Number control. ──
 function numField(spec: NumSpec, onChange?: (v: number) => void): NumField {
   // A 0/negative/non-finite step breaks round-to-step (reachable via a point component's step).
   const step = Number.isFinite(+spec.step) && +spec.step > 0 ? +spec.step : 1;
@@ -369,23 +363,29 @@ function numField(spec: NumSpec, onChange?: (v: number) => void): NumField {
   let value = fit(Number.isFinite(+spec.value) ? +spec.value : 0);
   const root = el("div", spec.row ? "twk-row" : "twk-field");
   const wrap = el("div", "twk-num-wrap");
-  const grab = el("span", "twk-num-grab", ICON_GRIP);
-  grab.setAttribute("aria-hidden", "true");
-  grab.title = words()("dragToAdjust", "Drag to adjust");
+  wrap.title = words()("dragToAdjust", "Drag to adjust");
   const inp = el("input", "twk-num");
   inp.type = "text";
   inp.inputMode = "decimal";
   inp.setAttribute("aria-label", spec.unit ? `${spec.label} (${spec.unit})` : spec.label);
-  inp.value = shown();
+  // A Number row's field is as wide as its text, so its box hugs the figures (CSS caps it; field-sizing does this
+  // itself where a browser has it). Every path that writes the text calls it, and typing and Escape do too.
+  const size = () => inp.style.setProperty("--ch", "" + (inp.value.length || 1));
+  const show = () => {
+    inp.value = shown();
+    size();
+  };
+  show();
+  inp.addEventListener("input", size);
   quietFocus(inp); // click-to-edit stays ringless; Tab rings
-  wrap.append(grab, inp);
+  wrap.append(inp);
   if (spec.unit) wrap.append(txt("span", "twk-num-unit", spec.unit));
   root.append(txt("span", spec.row ? "twk-row-label" : "twk-field-label", spec.label), wrap);
   // false: not a number (null, true, "" and [] aren't 0 or 1)
   const set = (val: number | string, fire = true) => {
     if (!numeric(val)) return false;
     value = fit(+val);
-    inp.value = shown();
+    show();
     if (fire && onChange) onChange(value);
   };
   // Typed text is read strictly as a whole number, as the slider's editor reads it (not parseFloat, which takes "1,000"
@@ -396,9 +396,10 @@ function numField(spec: NumSpec, onChange?: (v: number) => void): NumField {
   inp.addEventListener("change", () => {
     const n = typed();
     if (Number.isFinite(n) && fit(n) !== value) set(n);
-    else inp.value = shown();
+    else show();
   });
   escapeReverts(inp, shown);
+  inp.addEventListener("keydown", size); // after the revert's own listener, so an Escape's text is the one measured
   // ↑/↓ step off the half-typed value (a typed "4" then ↑ reads 5), the keyboard twin of the scrub.
   inp.addEventListener("keydown", (e) => {
     // Enter commits and keeps focus here: a blur would drop it to <body> (closing a pane it's in)
@@ -411,36 +412,65 @@ function numField(spec: NumSpec, onChange?: (v: number) => void): NumField {
       by = d * step * (e.shiftKey ? 10 : 1);
     set(stepToward(from, from + by, anchor, step));
   });
-  // Drag-to-scrub on the grab handle: 1px ≈ one step (Shift ×10, Alt ×0.1), re-anchoring on a modifier change so the
-  // value never jumps. Every end path matters: capture lost mid-scrub must still hide the full-screen guide.
+  // Drag-to-scrub on the number's own box, as DialKit has it: 1px ≈ one step (Shift ×10, Alt ×0.1), counted from the
+  // press once it has moved 3px, and re-anchored on a modifier change so the value never jumps. A press that doesn't
+  // move is a click, which opens the field for typing; while it's being typed in, a press is the text's own (caret,
+  // selection). The box stays lit through the drag and a dotted line runs from the press to the cursor. Every end path
+  // matters: however the drag ends, its class and its line go.
+  // Typing, not focus, hands a press to the text: a pane that opens onto this field focuses it, as Tab does, and its
+  // first press still scrubs. A click that didn't drag, or an edit, starts typing; leaving the field ends it.
+  let typing = false;
+  const typeIn = (on: boolean) => {
+    typing = on;
+    wrap.classList.toggle("is-typing", on);
+  };
+  inp.addEventListener("input", () => typeIn(true));
+  inp.addEventListener("blur", () => typeIn(false));
+  const editing = () => typing && inp.matches(":focus"); // not activeElement, which is a shadow root's host
+  const keyK = (e: PointerEvent) => (e.shiftKey ? 10 : e.altKey ? 0.1 : 1);
+  const line = makeScrubLine();
   let downX = 0,
     downV = 0,
-    curK = 1;
-  const gd = makeGrabGuide();
-  dragGesture(grab, {
+    curK = 1,
+    moved = false;
+  // A press on the text would focus it and start a selection before it's known to be a drag; a click focuses it below.
+  wrap.addEventListener("mousedown", (e) => {
+    if (!editing()) e.preventDefault();
+  });
+  wrap.addEventListener("click", () => {
+    if (moved || editing()) return;
+    inp.focus();
+    typeIn(true);
+    inp.select();
+  });
+  dragGesture(wrap, {
+    skip: editing,
     onDown: (e) => {
       e.preventDefault();
       downX = e.clientX;
       downV = value;
-      curK = 1;
-      grab.classList.add("is-dragging");
-      const br = wrap.getBoundingClientRect();
-      gd.show(e.clientX, br.top + br.height / 2, br.left + br.width / 2, wrap);
-      gd.move(e.clientX, inp.value);
+      curK = keyK(e);
+      moved = false;
     },
     onMove: (e) => {
-      const k = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
+      if (!moved) {
+        if (Math.abs(e.clientX - downX) < 3) return;
+        moved = true;
+        wrap.classList.add("is-dragging");
+        line.show(wrap, downX); // where the press landed: a modifier's re-anchor below doesn't move it
+      }
+      const k = keyK(e);
       if (k !== curK) {
         curK = k;
         downX = e.clientX;
         downV = value;
       }
       set(fit(downV + (e.clientX - downX) * step * k, true));
-      gd.move(e.clientX, inp.value);
+      line.move(e.clientX, wrap.getBoundingClientRect());
     },
     onEnd: () => {
-      grab.classList.remove("is-dragging");
-      gd.hide();
+      wrap.classList.remove("is-dragging");
+      line.hide();
     },
     // An owner keeping a finer value than this field shows (a color channel, a spring, a curve) puts back its own;
     // otherwise the field's value, and nothing when the scrub never moved it.

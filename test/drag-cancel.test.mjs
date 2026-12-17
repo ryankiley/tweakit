@@ -18,7 +18,7 @@ const mount = async (schema) => {
 test("a number's scrub: pointercancel puts the number back and ends the scrub; pointerup keeps it", async () => {
   const p = await mount({ n: { type: "number", value: 10, min: 0, max: 100, step: 1 } });
   try {
-    const grab = p.el.querySelector(".twk-num-grab");
+    const grab = p.el.querySelector(".twk-num-wrap");
     grab.dispatchEvent(ptr("pointerdown", { clientX: 0, clientY: 0 }));
     grab.dispatchEvent(ptr("pointermove", { clientX: 15, clientY: 0 }));
     assert.equal(p.params.n, 25);

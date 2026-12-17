@@ -836,26 +836,37 @@
 .twk-monitor-log { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; height: auto; padding: 9px 10px 10px 12px; line-height: 14px; }
 .twk-monitor-buffer { grid-column: 1 / -1; margin: 6px 0 0; height: calc(var(--twk-monitor-rows, 4) * 1.45em); overflow: hidden; font-family: var(--twk-font-sans); font-variant-numeric: tabular-nums; font-size: 11px; line-height: 1.45; color: var(--twk-text-secondary); white-space: pre; word-break: break-all; }
 
-/* ── Number grab handle (drag to scrub) ── */
-.twk-num-wrap { display: flex; align-items: center; gap: 4px; }
+/* ── Number field — its box is the handle: a drag scrubs, a click types ── */
+/* The box takes the press (pan-y: a vertical swipe still scrolls the panel). It's a resize cursor until the field is
+ * being typed in (.is-typing: clicked into, or edited), then the text's own; a field only focused still scrubs. */
+.twk-num-wrap { display: flex; align-items: center; gap: 4px; touch-action: pan-y; }
+.twk-num-wrap:not(.is-typing), .twk-num-wrap:not(.is-typing) .twk-num { cursor: ew-resize; }
 .twk-slider-unit { color: var(--twk-text-tertiary); } /* the slider readout's unit ("24 px") */
 /* The unit shares the input's size and line box, so centering lands both on one baseline. */
 .twk-num-unit { flex-shrink: 0; font-size: 13px; line-height: normal; color: var(--twk-text-tertiary); padding-right: 2px; user-select: none; -webkit-user-select: none; }
 .twk-num-wrap .twk-num { flex: 0 0 auto; width: 6ch; text-overflow: ellipsis; } /* a wide value shows it is cut */
-.twk-row > .twk-num-wrap .twk-num { width: 9ch; } /* the Number row has room a field grid lacks */
-.twk-num-grab { display: flex; align-items: center; justify-content: center; width: 12px; height: 18px; flex-shrink: 0; color: var(--twk-text-tertiary); cursor: ew-resize; touch-action: none; transition: color 0.15s, transform 0.18s var(--twk-ease-spring); }
-.twk-num-grab svg { width: 16px; height: 16px; flex: none; display: block; } /* wider than its handle: the bars are its middle 5px */
-.twk-num-grab.is-dragging { color: var(--twk-text-primary); transform: scale(1.2); }
+/* A Number row's field is as wide as its figures, so its box hugs them; a long value still stops at the 9ch the row
+ * has room for. --ch is its character count, for where field-sizing isn't. */
+.twk-row > .twk-num-wrap .twk-num { width: calc(var(--ch, 4) * 1ch); max-width: 9ch; }
+@supports (field-sizing: content) { .twk-row > .twk-num-wrap .twk-num { width: auto; min-width: 1ch; field-sizing: content; } }
+/* In a row the box is the slider readout's pill: the row's 4px frame, 6px past the text each side (the negative margin
+ * keeps the figures where they were), lit on hover after 0.12s so a sweep down the panel doesn't flash each row's,
+ * and held through a drag and while typing. */
+.twk-row > .twk-num-wrap { align-self: stretch; margin-block: 2px; margin-right: -6px; padding: 0 6px; border-radius: calc(var(--twk-radius) - 2px); transition: background-color 0.15s; }
+.twk-row > .twk-num-wrap:is(.is-dragging, :focus-within) { background-color: color-mix(in srgb, var(--twk-surface-active) 60%, transparent); }
+/* A boxed field lights with the film every pressable box takes. */
+.twk-field > .twk-num-wrap.is-dragging { background-image: linear-gradient(var(--twk-surface-hover) 0 0); }
+/* Through a drag the number lights as a focused one does: the value shows where it lives. */
+.twk-num-wrap.is-dragging > .twk-num { color: var(--twk-text-focus); }
 @media (hover: hover) and (pointer: fine) {
-  .twk-num-grab:hover { color: var(--twk-text-primary); transform: scale(1.2); }
+  .twk-row > .twk-num-wrap:hover { background-color: color-mix(in srgb, var(--twk-surface-active) 60%, transparent); transition-delay: 0.12s; }
+  .twk-field > .twk-num-wrap:hover:not(:focus-within) { background-image: linear-gradient(var(--twk-surface-hover) 0 0); }
+  .twk-num-wrap:hover:not(:focus-within) > .twk-num { color: var(--twk-text-focus); }
 }
-/* Grab guide — portaled to <body> while scrubbing a number field. */
+/* The scrub's line — portaled to <body> through a drag: from where the press landed to the cursor, an arrowhead there. */
 .twk-grab-guide { position: fixed; inset: 0; z-index: 100001; pointer-events: none; } /* tops the kit's z ladder */
 /* round dots with a controllable gap (`dotted` packs them too tightly) */
 .twk-grab-line { position: fixed; height: 2px; border: 0; transform: translateY(-50%); background: radial-gradient(circle closest-side, var(--twk-text-label) 99%, transparent) 0 50% / var(--twk-grab-gap, 7px) 2px repeat-x; }
-.twk-grab-dot { position: fixed; width: 5px; height: 5px; border-radius: 50%; background: var(--twk-text-label); transform: translate(-50%, -50%); }
-.twk-grab-bubble { position: fixed; transform: translate(-50%, -100%); padding: 2px 7px; border-radius: calc(var(--twk-radius) - 2px); background: var(--twk-dropdown-bg); border: 1px solid var(--twk-border); box-shadow: var(--twk-shadow-dropdown); color: var(--twk-text-primary); font-size: 11px; font-weight: 500; white-space: nowrap; transform-origin: bottom center; animation: twk-bubble-in 0.18s var(--twk-ease-out); }
-@keyframes twk-bubble-in { from { opacity: 0; transform: translate(-50%, -100%) scale(0.95); } to { opacity: 1; transform: translate(-50%, -100%) scale(1); } }
 .twk-grab-arrow { position: fixed; width: 0; height: 0; border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 7px solid var(--twk-text-label); }
 
 /* ── Folder — collapsible titled group ── */
@@ -905,16 +916,18 @@
 .twk-sides-link:active { transform: scale(var(--twk-press-icon)); transition: color 0.15s, background 0.15s, transform 0.08s ease-out; }
 .twk-sides > .twk-row .twk-num-wrap { margin-left: auto; } /* the link is last in the row too, at the pixels the head's link takes */
 .twk-sides.is-linked .twk-sides-multi, .twk-sides:not(.is-linked) > .twk-row { display: none; }
-/* The open block: a head with the row's exact geometry (so label and link stay put on toggle), then four fields in a
- * line. Four across leaves ~38px inside a field — room for the grab and three digits, not the unit, which the head
- * shows once after the readout, ending 14px from the link like the row's "px" does. */
+/* The open block: a head with the row's exact geometry (so label and link stay put on toggle), then the four fields
+ * two by two. They keep CSS order, which is clockwise from the top (or top-left), so the third and fourth take the
+ * second row right to left: each field sits on its own side or corner. Half the row is room for the glyph, the
+ * digits and the unit. */
 .twk-sides-multi { display: flex; flex-direction: column; gap: 6px; padding: 0 10px 10px 12px; background: var(--twk-surface); border-radius: var(--twk-radius); }
 .twk-sides-head { display: flex; align-items: center; gap: 12px; height: var(--twk-row-height); }
 .twk-fields.twk-shadow-fields { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } /* 2×2: four across left one digit showing */
-.twk-sides-multi .twk-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.twk-sides-multi .twk-field .twk-num-wrap { padding: 4px 5px; }
-.twk-sides-multi .twk-field .twk-num-unit { display: none; }
-.twk-sides-glyph { display: flex; align-items: center; height: 12px; padding-left: 3px; } /* the glyph sits in a text label's line, centered over its field's grip: the 1px border, 5px inset and half the 10px grip, less half the 16px glyph */
+.twk-sides-multi .twk-fields { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.twk-sides-multi .twk-field:nth-child(3) { grid-area: 2 / 2; }
+.twk-sides-multi .twk-field:nth-child(4) { grid-area: 2 / 1; }
+.twk-sides-multi .twk-field .twk-num-wrap { gap: 4px; padding-left: 5px; }
+.twk-sides-glyph { display: flex; flex: none; color: var(--twk-text-tertiary); } /* the box's first thing, where the eye starts: which side or corner the number sets */
 .twk-sides-glyph svg { width: 16px; height: 16px; flex: none; }
 .twk-sides-glyph[data-at="top-right"] svg, .twk-sides-glyph[data-at="right"] svg { transform: rotate(90deg); }
 .twk-sides-glyph[data-at="bottom-right"] svg, .twk-sides-glyph[data-at="bottom"] svg { transform: rotate(180deg); }
@@ -969,18 +982,17 @@
 .twk-pad.is-grabbing .twk-pad-thumb { transform: translate(-50%, -50%) scale(1.3); box-shadow: 0 0 0 1px var(--twk-border-hover), 0 3px 9px rgba(0, 0, 0, 0.4); }
 .twk-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .twk-field-label { font-size: 11px; line-height: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--twk-text-tertiary); text-transform: uppercase; }
-.twk-field .twk-num-wrap { background: var(--twk-surface); border: 1px solid transparent; border-radius: calc(var(--twk-radius) - 2px); padding: 4px; gap: 2px; line-height: 15px; transition: border-color 0.15s; } /* 28px: the grab's 18, 4 each side and the border, on the kit's 4px step as a gradient's tools are */
+.twk-field .twk-num-wrap { box-sizing: border-box; height: 28px; background: var(--twk-surface); border: 1px solid transparent; border-radius: calc(var(--twk-radius) - 2px); padding: 0 4px; gap: 2px; line-height: 15px; transition: border-color 0.15s; } /* 28px, on the kit's 4px step as a gradient's tools are */
 .twk-field .twk-num-unit { line-height: inherit; } /* the input's 15px line box; with the label's 12px, a field is 44px whatever the font */
 .twk-field .twk-num-wrap:focus-within { border-color: var(--twk-border-hover); }
-/* Keyboard focus rings the whole boxed field, not the input alone inside it. */
-.twk-field .twk-num-wrap:has(> .twk-num:focus-visible:not(.twk-focus-quiet)) { outline: 2px solid var(--twk-accent, var(--twk-text-focus)); outline-offset: -1px; }
-.twk-field .twk-num-wrap > .twk-num:focus-visible { outline: none; }
+/* Keyboard focus rings the whole box, a field's or a row's pill, not the input alone inside it. */
+:is(.twk-field, .twk-row) > .twk-num-wrap:has(> .twk-num:focus-visible:not(.twk-focus-quiet)) { outline: 2px solid var(--twk-accent, var(--twk-text-focus)); outline-offset: -1px; }
+:is(.twk-field, .twk-row) > .twk-num-wrap > .twk-num:focus-visible { outline: none; }
 /* The same for the plot's expression field and a slider's inline number field. */
 .twk-plot-field:has(> .twk-plot-input:focus-visible:not(.twk-focus-quiet)) { outline: 2px solid var(--twk-accent, var(--twk-text-focus)); outline-offset: -2px; }
 .twk-slider:has(.twk-slider-input:focus-visible:not(.twk-focus-quiet)) { outline: 2px solid var(--twk-accent, var(--twk-text-focus)); outline-offset: -2px; }
 .twk-wg-area:focus-visible, .twk-wg-hue:focus-visible, .twk-wg-alpha:focus-visible { outline: 2px solid var(--twk-accent, var(--twk-text-focus)); outline-offset: 2px; }
 .twk-field .twk-num { flex: 1; width: auto; min-width: 0; }
-.twk-field .twk-num-grab { width: 10px; }
 
 /* ── Cubic bezier — interactive curve editor ── */
 .twk-bezier { display: flex; flex-direction: column; gap: 6px; }
@@ -1052,7 +1064,7 @@
 .twk-slider-handle:where([data-twk-scheme="light"] *) { box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08); }
 /* Tabular figures on the readouts. After the control rules: `font: inherit` also clears
  * font-variant-numeric, so this has to win on source order. */
-.twk-slider-value, .twk-slider-input, .twk-fps-val, .twk-num, .twk-grab-bubble,
+.twk-slider-value, .twk-slider-input, .twk-fps-val, .twk-num,
 .twk-trigger-value, .twk-color-gamut, .twk-color-chan-input, .twk-sides-sum {
   font-variant-numeric: tabular-nums;
 }
@@ -1062,8 +1074,6 @@
   /* Gentler, not none: the panes and the tip still fade, without moving, so they don't pop. */
   :is(.twk-select-dropdown, .twk-presets-menu, .twk-color-pop, .twk-tip) { transform: none !important; transition: opacity 0.16s var(--twk-ease-out) !important; }
   .twk-tip.is-open { transition-delay: 0.25s !important; }
-  /* the transition kill doesn't touch animations */
-  .twk-grab-bubble { animation: none; }
 }
 /* What a key, an undo or a restore moves lands at once: a pill, or a pane opened or closed from the keyboard (measurePill
  * and popover() in shared.ts). After the reduced-motion fade, so a keyboard pane is instant there too. */

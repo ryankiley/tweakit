@@ -1,5 +1,6 @@
 // ── Sides — one row for a four-sided length (padding, margin, border width, or with `corners` a radius): one field
-// linked; unlinked, the row opens in place and four fields sit in a line under it, in CSS order, each under its glyph.
+// linked; unlinked, the row opens in place and four fields sit two by two under it, in CSS order placed clockwise, so
+// each lands on its own side or corner, its glyph inside its box.
 // The value is the four numbers in CSS order plus the shorthand `css`, built only from the numbers and the unit —
 // never a host string. Lazy. ──
 import { el, txt, icon, registerControl, stepPrecision, words } from "../shared.js";
@@ -149,13 +150,15 @@ function createSides(meta: Meta, onChange: OnChange): Control {
       emit();
     }),
   );
-  // The input and the tooltip carry the full name; on screen each field wears its glyph, one drawing turned per place.
+  // The input and the tooltip carry the full name; on screen each field wears its glyph inside its box, before the
+  // number, one drawing turned per place.
   flds.forEach((f, i) => {
     const lab = f.el.querySelector<HTMLElement>(".twk-field-label")!;
     lab.title = shown[i];
-    lab.classList.add("twk-sides-glyph");
+    lab.className = "twk-sides-glyph";
     lab.dataset.at = names[i].toLowerCase();
     lab.innerHTML = corners ? ICON_CORNER : ICON_EDGE;
+    f.el.querySelector(".twk-num-wrap")!.prepend(lab);
     fields.append(f.el);
   });
   multi.append(head, fields);

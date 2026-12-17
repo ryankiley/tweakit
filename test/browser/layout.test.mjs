@@ -1173,8 +1173,9 @@ test("a shadow panel inside a styled #app matches an unstyled one; a light panel
 
 // The :host rules are the kit's own hosts': `hidden` hides a shadow panel, and a page's web component that loads
 // tweaks.css to hold a light panel keeps its own :host display, or the browser's when it has none, `hidden` included.
-// The page's @keyframes come along with the copied rules, so a shadow panel's tab page animates in.
-test("hidden hides a shadow panel, a page's component keeps its own :host, and a shadow root gets the kit's keyframes", async () => {
+// A @keyframes the page names for the kit comes along whole with the copied rules, so the page's own animation of
+// the kit's elements runs in a shadow panel too.
+test("hidden hides a shadow panel, a page's component keeps its own :host, and a shadow root gets the page's kit keyframes", async () => {
   const { page, errors } = await open("/fixture/bleed.html");
   await page.waitForSelector("body[data-ready]");
   const r = await page.evaluate(async () => {
@@ -1220,7 +1221,7 @@ test("hidden hides a shadow panel, a page's component keeps its own :host, and a
     "the components keep their own or the browser's display; the shadow host is a block",
   );
   assert.deepEqual(r.after, ["none", "none"], "hidden hides the plain component and the shadow panel");
-  assert.ok(r.anim.includes("twk-bubble-in"), `the kit's keyframes came with the copied rules: ${r.anim}`);
+  assert.ok(r.anim.includes("twk-page-in"), `the page's keyframes came with the copied rules: ${r.anim}`);
   assert.deepEqual(errors, []);
 });
 
@@ -1267,9 +1268,9 @@ test("a shadow panel's open pane keeps following the page's scheme pin after its
   assert.deepEqual(errors, []);
 });
 
-test("a scrub whose field leaves the page mid-drag still ends: no guide is left, and the field scrubs again", async () => {
+test("a scrub whose field leaves the page mid-drag still ends: no line or lit box is left, and the field scrubs again", async () => {
   // Regression: a press's end was heard on the node alone. The pane closing mid-scrub, or destroy(), takes the node out
-  // of the document, where it hears neither the lost capture nor the release: the guide stayed on <body>, and the grab,
+  // of the document, where it hears neither the lost capture nor the release: the line stayed on <body>, and the field,
   // back with its pane, refused every later press. Escape mid-scrub takes the scrub back instead and leaves the pane
   // open, so the pane is closed here by a click on its row, as a host's code might.
   const { page, errors } = await fixture();
@@ -1283,9 +1284,12 @@ test("a scrub whose field leaves the page mid-drag still ends: no guide is left,
     await p.ready;
   });
   const panel = panelOf(page, "Scrub"),
-    guides = () => page.evaluate(() => document.querySelectorAll(".twk-grab-guide").length),
+    dragging = () =>
+      page.evaluate(() =>
+        [".twk-num-wrap.is-dragging", ".twk-grab-guide"].map((s) => document.querySelectorAll(s).length).join(),
+      ),
     x = () => page.evaluate(() => window.scrub.params.at.x);
-  const grab = page.locator(".twk-portal.is-open .twk-num-grab").first();
+  const grab = page.locator(".twk-portal.is-open .twk-num-wrap").first();
   const press = async (dx) => {
     const b = await grab.boundingBox();
     await page.mouse.move(b.x + 3, b.y + 3);
@@ -1297,18 +1301,18 @@ test("a scrub whose field leaves the page mid-drag still ends: no guide is left,
   const spot = await grab.boundingBox();
   const start = await x();
   await press(8);
-  assert.equal(await guides(), 1, "the guide shows while scrubbing");
+  assert.equal(await dragging(), "1,1", "the box is lit and the line drawn while it scrubs");
   assert.notEqual(await x(), start);
   await page.keyboard.press("Escape");
   assert.equal(await x(), start, "Escape takes the scrub back");
-  assert.equal(await guides(), 0, "and ends it");
+  assert.equal(await dragging(), "0,0", "and ends it");
   await page.mouse.up();
-  assert.ok(await page.locator(".twk-portal.is-open .twk-num-grab").count(), "with the pane still open");
+  assert.ok(await page.locator(".twk-portal.is-open .twk-num-wrap").count(), "with the pane still open");
   await press(8);
   await page.evaluate(() => window.scrub.el.querySelector(".twk-trigger").click());
   await page.waitForTimeout(400); // the pane has faded and left
   await page.mouse.up();
-  assert.equal(await guides(), 0, "closed mid-scrub, the guide is gone once the press is over");
+  assert.equal(await dragging(), "0,0", "closed mid-scrub, the drag is over once the press is");
   const before = await x();
   // Reopened from the keyboard under a pointer already parked on the grab: a hover move first would end a stuck press
   // by itself (a move with no buttons down does), so this presses with no move before it.
@@ -1317,23 +1321,24 @@ test("a scrub whose field leaves the page mid-drag still ends: no guide is left,
   await page.keyboard.press("Enter");
   await page.waitForTimeout(300);
   const parked = await page.evaluate(
-    ([px, py]) => !!document.elementFromPoint(px, py)?.closest(".twk-portal.is-open .twk-num-grab"),
+    ([px, py]) => !!document.elementFromPoint(px, py)?.closest(".twk-portal.is-open .twk-num-wrap"),
     [spot.x + 3, spot.y + 3],
   );
   assert.ok(parked, "the pane reopens with the grab under the pointer");
+  assert.equal(await dragging(), "0,0", "and nothing of the drag is left");
   await page.mouse.down();
   await page.mouse.move(spot.x + 33, spot.y + 3, { steps: 4 });
   await page.mouse.up();
   assert.notEqual(await x(), before, "and the same field scrubs again");
   await page.keyboard.press("Escape");
   await page.waitForTimeout(300);
-  const b = await panel.locator(".twk-num-grab").boundingBox();
+  const b = await panel.locator(".twk-num-wrap").boundingBox();
   await page.mouse.move(b.x + 3, b.y + 3);
   await page.mouse.down();
   await page.mouse.move(b.x + 12, b.y + 3, { steps: 3 });
   await page.evaluate(() => window.scrub.destroy());
   await page.mouse.up();
-  assert.equal(await guides(), 0, "destroyed mid-scrub, the guide is gone too");
+  assert.equal(await dragging(), "0,0", "destroyed mid-scrub, nothing is left either");
   assert.deepEqual(errors, []);
 });
 
