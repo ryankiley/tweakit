@@ -1,8 +1,7 @@
 # Contributing
 
 Thanks for your interest in Tweakit. It’s a dependency-free, code-split parameter
-panel built from a single TypeScript source tree — `dist/` is generated, never edited by
-hand.
+panel built from a single TypeScript source tree. `dist/` is generated, so don’t edit it by hand.
 
 ## Setup
 
@@ -19,7 +18,7 @@ for the build (esbuild, typescript) and the tests (jsdom, fake-indexeddb, and Pl
 
 ## Where things live
 
-- `src/tweaks/` — the kit. `core.ts` is the public entry (re-exports only); the
+- `src/tweaks/`: the kit. `core.ts` is the public entry (re-exports only); the
   implementation is split by job: `shared.ts` (helpers, theming, the popover shell, the
   control registry), `schema.ts` (schema value → control meta), `panel.ts` (`tweaks()` and
   the panel API), `undo.ts` (the `undo: true` history, its own module so
@@ -37,17 +36,17 @@ for the build (esbuild, typescript) and the tests (jsdom, fake-indexeddb, and Pl
   `tweakit/auto` entry, its opt-in run on load), `clip.ts` (a picked row’s paste),
   `image-store.ts` (uploaded images in IndexedDB), `presets.ts` (the Presets menu),
   `shadow-root.ts` (a `shadow: true` panel’s root) and `fold.ts` (the conditional row’s fold).
-- `src/wide-gamut.ts` — the OKLCH / wide-gamut color engine.
-- `src/tweaks.css` — panel styling, entirely on `--twk-*` custom properties.
-- `site/` — the docs/examples site and its zero-dependency generator.
-- `test/` — the `npm test` suite; `test/browser/` the layout checks jsdom can’t make (row heights, label insets, overflow, drag).
+- `src/wide-gamut.ts`: the OKLCH / wide-gamut color engine.
+- `src/tweaks.css`: panel styling, entirely on `--twk-*` custom properties.
+- `site/`: the docs/examples site and its zero-dependency generator.
+- `test/`: the `npm test` suite; `test/browser/` the layout checks jsdom can’t make (row heights, label insets, overflow, drag).
 
 ## Conventions worth knowing
 
 A few things aren’t obvious from the file tree and will trip you up otherwise:
 
 - **One source, two builds.** The same `src/` produces both the code-split chunks and the
-  single inlined file via an esbuild `TW_SPLIT` define — don’t fork logic per build.
+  single inlined file via an esbuild `TW_SPLIT` define, so don’t fork logic per build.
 - **`sideEffects` in package.json** leaves out only the two entries, `dist/tweaks/core.js`
   and `dist/tweaks.js`, so a bundler can drop an unused import of the kit. Every other file
   counts as having effects, `src/` included: the build bundles `src/` under the same field, and
@@ -61,10 +60,9 @@ A few things aren’t obvious from the file tree and will trip you up otherwise:
   for reset, nested metas, a required field whose absence means “this is a folder”), and
   a `DATA_VALUE` entry when the `[data-twk]` dataset’s strings need parsing (numbers,
   flags, lists). Both entry points derive the same verbose meta, so a control wired once
-  works on every one. `test/registry.test.mjs` cross-checks the tables and the lazy map —
-  add your type’s minimal fixture there and it will tell you about any table you missed.
+  works on every one. `test/registry.test.mjs` cross-checks the tables and the lazy map. Add your type’s minimal fixture there and it will tell you about any table you missed.
 - **The docs examples are self-verifying.** Each example’s `run` function is
-  `toString()`-serialized — the exact text is *both* the displayed snippet and the script
+  `toString()`-serialized, so the exact text is both the displayed snippet and the script
   that runs the demo, so they can’t drift. Consequences: `site/pages/*.mjs` must never pass
   through esbuild, and example code must avoid nested template literals and regex literals
   (the tiny highlighter can’t parse them). Scope per-example CSS with an example-unique
@@ -89,7 +87,7 @@ random schema (every control type, shorthand and verbose, folders and tabs, a sl
 hostile values), builds it under jsdom and drives the panel API, keyboard and clicks through
 a few dozen random operations, checking the invariants after each one. A failure names its
 seed; replay it alone with `TW_STRESS_SEED=17 node --test test/stress.test.mjs` (add
-`TW_STRESS_TRACE=1` to print every operation). The default is 40 seeds — run more with
+`TW_STRESS_TRACE=1` to print every operation). The default is 40 seeds. Run more with
 `TW_STRESS_SEEDS=500 node --test test/stress.test.mjs`, or bump the fallback in the
 `SEED_COUNT` line at the top of the file to make it permanent. A seed that reproduces a
 known, unfixed bug goes in the file’s `KNOWN_BUGS` map with its symptom, which skips it
@@ -99,14 +97,12 @@ until the fix lands; `TW_STRESS_UNSKIP=1` runs those seeds anyway, to check that
 
 - `npm run format:check` passes. CI runs Prettier (120 columns) before anything else, and
   `npm run format` fixes what it finds; Markdown, CSS, HTML and JSON are left as written.
-- `npm test` is green (build + tsc + the jsdom suite — the build fails on `tsc` errors,
-  so a green build is meaningful).
+- `npm test` is green (build, tsc and the jsdom suite). The build fails on `tsc` errors, so green means it type-checks.
 - `npm run test:browser` is green if you touched CSS, layout or anything the panel draws.
   CI runs it on every PR in Chromium and in WebKit; to run WebKit locally, install it once
   with `npx playwright install webkit` and set `TW_BROWSER=webkit`.
 - Keep PRs focused; the project squash-merges, so one logical change per PR reads best.
-- If you change behavior, update the [README](README.md) and AGENTS.md. There’s no changelog
-  file — release notes live in each version’s [GitHub Release](https://github.com/ryankiley/tweakit/releases),
+- If you change behavior, update the [README](README.md) and AGENTS.md. There’s no changelog file. Release notes live in each version’s [GitHub Release](https://github.com/ryankiley/tweakit/releases),
   written when the release is cut.
 
 ## Reporting bugs

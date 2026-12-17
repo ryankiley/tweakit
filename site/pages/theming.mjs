@@ -3,26 +3,21 @@
 export const meta = {
   slug: "theming",
   title: "Theming",
-  description: "Theme tweakit panels: the theme option, live setTheme(), every token, raw --twk-* custom properties, and ready-made recipes.",
+  description: "The theme option, setTheme(), every --twk-* token, and recipes.",
 };
 
 export const intro = `
-<p>The kit’s entire appearance runs on <code>--twk-*</code> custom properties; a theme is
-just a bag of overrides. Every key is optional: a partial theme moves only what it
-names, and everything else keeps the default monochrome look.</p>`;
+<p>The panel’s look runs on <code>--twk-*</code> custom properties. A theme overrides only
+the ones it names.</p>`;
 
 export const examples = [
   {
     id: "scheme",
     title: "Light & dark",
-    prose: `<p>The kit ships both looks. Dark is the default, and panels follow the OS
-      to light on their own (<code>prefers-color-scheme</code>), like this whole site
-      does. To pin a subtree, set <code>data-twk-scheme="light"</code> or
-      <code>"dark"</code> on any ancestor: forcing beats the OS preference, and portaled
-      popovers carry the scheme with them. Flip the segmented control and the panel
-      themes itself, whatever your system is set to.</p>
-      <p>Each color token is a <code>light-dark()</code> pair picked by the panel’s
-      <code>color-scheme</code>, which needs Chrome and Edge 123, Firefox 120 or Safari 17.5.</p>`,
+    prose: `<p>Panels are dark by default and follow the OS to light. Set
+      <code>data-twk-scheme="light"</code> or <code>"dark"</code> on any ancestor to pin one,
+      popovers included. Color tokens are <code>light-dark()</code> pairs, which need Chrome
+      and Edge 123, Firefox 120 or Safari 17.5.</p>`,
     run: ({ tweaks, mount }) => {
       const panel = tweaks("Scheme", {
         scheme: { type: "segmented", options: ["Auto", "Light", "Dark"], value: "Auto" },
@@ -41,9 +36,8 @@ export const examples = [
   {
     id: "construction",
     title: "Theme at construction",
-    prose: `<p>Pass <code>{ theme }</code> as the third argument, keyed by token, each
-      value a CSS value; <code>--twk-accent</code> is the big one (the default look is
-      deliberately accentless).</p>`,
+    prose: `<p>Pass <code>{ theme }</code>, CSS values keyed by token, as the third argument.
+      Start with <code>--twk-accent</code>, since the default look has none.</p>`,
     run: ({ tweaks, mount }) => {
       const panel = tweaks("Accented", {
         warmth: [0.6, 0, 1, 0.05],
@@ -58,9 +52,8 @@ export const examples = [
   {
     id: "editor",
     title: "Live retheming",
-    prose: `<p><code>panel.setTheme(theme)</code> re-themes a mounted panel on the fly,
-      and <code>setTheme(null)</code> reverts to the default. Here one tweakit panel
-      themes another: the editor on the right drives the sample on the left.</p>`,
+    prose: `<p><code>panel.setTheme(theme)</code> rethemes a mounted panel, and
+      <code>setTheme(null)</code> restores the default.</p>`,
     target: `<div class="th-slot"></div>`,
     css: `
       .th-slot { width: 270px; }`,
@@ -93,15 +86,14 @@ export const examples = [
   },
   {
     title: "Every token",
-    prose: `<p>The tokens a theme usually moves (all optional, from the
-      <code>Theme</code> type):</p>
+    prose: `<p>Common tokens, from the <code>Theme</code> type:</p>
       <table>
         <tr><th>Token</th><th>Drives</th></tr>
         <tr><td><code>--twk-accent</code></td><td>slider fills, focus rings, active highlights</td></tr>
-        <tr><td><code>--twk-on-accent</code></td><td>text drawn on the accent (active segment, radio label); the primary text tone when unset, so set it with a light accent</td></tr>
-        <tr><td><code>--twk-base</code></td><td>panel background, reused for recessed wells</td></tr>
+        <tr><td><code>--twk-on-accent</code></td><td>text on the accent; set it when the accent is light</td></tr>
+        <tr><td><code>--twk-base</code></td><td>panel background and recessed wells</td></tr>
         <tr><td><code>--twk-dropdown-bg</code></td><td>popover / dropdown background</td></tr>
-        <tr><td><code>--twk-surface</code>, <code>-hover</code>, <code>-active</code></td><td>control surfaces and their interaction steps</td></tr>
+        <tr><td><code>--twk-surface</code>, <code>-hover</code>, <code>-active</code></td><td>control surfaces and their states</td></tr>
         <tr><td><code>--twk-border</code>, <code>--twk-border-hover</code></td><td>hairline borders</td></tr>
         <tr><td><code>--twk-selection</code></td><td>text-selection wash</td></tr>
         <tr><td><code>--twk-text-root</code>, <code>-section</code>, <code>-primary</code>, <code>-label</code>, <code>-secondary</code>, <code>-tertiary</code>, <code>-focus</code></td><td>the text hierarchy: title, section, values, labels, muted, faint, focus</td></tr>
@@ -114,13 +106,9 @@ export const examples = [
   },
   {
     id: "raw",
-    title: "Any token, or plain CSS",
-    prose: `<p>Any <code>--twk-*</code> key passes straight through as a custom
-      property, the ones the table leaves out too; a key that isn’t a token is skipped
-      with a console warning. And because the whole kit renders from these variables,
-      plain page CSS works as well: set them on <code>.twk-panel</code>, scoped by any ancestor.
-      A panel built with <code>shadow: true</code> takes them from its host instead: set them on
-      <code>.twk-host</code>, and its panes take them too.</p>`,
+    title: "Tokens in plain CSS",
+    prose: `<p>A theme takes any <code>--twk-*</code> key and skips other keys with a warning. Or set the tokens in plain CSS on <code>.twk-panel</code>, or on
+      <code>.twk-host</code> for a <code>shadow: true</code> panel.</p>`,
     code: `
       tweaks("Raw", schema, { theme: {
         "--twk-accent": "#39d353",
@@ -133,8 +121,7 @@ export const examples = [
   {
     id: "recipes",
     title: "Recipes",
-    prose: `<p>Three starting points beyond the default monochrome. Each panel below is
-      live, built with the theme object printed underneath.</p>`,
+    prose: `<p>Three starting points, each with its theme printed below.</p>`,
     target: `<div class="th-gallery"></div>`,
     noMount: true,
     css: `
