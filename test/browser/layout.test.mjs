@@ -160,12 +160,7 @@ test("every chip (segment, radio cell, tab, the motion editor's mode toggle) is 
   const { page, errors } = await fixture();
   await panelOf(page, "Rows").locator(".twk-motion .twk-trigger").click();
   await page.waitForFunction(() => document.querySelectorAll(".twk-motion-pop.is-open .twk-seg-btn").length >= 2);
-  for (const sel of [
-    ".twk-seg-btn",
-    ".twk-motion-pop .twk-seg-btn",
-    ".twk-radiogrid-btn",
-    ".twk-tabs-tab",
-  ]) {
+  for (const sel of [".twk-seg-btn", ".twk-motion-pop .twk-seg-btn", ".twk-radiogrid-btn", ".twk-tabs-tab"]) {
     const got = await boxes(page, sel);
     assert.ok(got.length >= 2, `found ${got.length} ${sel}`);
     pinned(got, 24);

@@ -163,7 +163,11 @@ test("linked by default when the four agree; the toggle opens the fields; linkin
     flds.map((i) => i.getAttribute("aria-label")),
     ["Top (px)", "Right (px)", "Bottom (px)", "Left (px)"],
   );
-  assert.equal(root.querySelector(".twk-sides-sum").textContent, "8px", "sides that agree read as their one value, with the unit");
+  assert.equal(
+    root.querySelector(".twk-sides-sum").textContent,
+    "8px",
+    "sides that agree read as their one value, with the unit",
+  );
   assert.equal(
     root.querySelector(".twk-sides-head").lastElementChild,
     root.querySelector(".twk-sides-multi .twk-sides-link"),
