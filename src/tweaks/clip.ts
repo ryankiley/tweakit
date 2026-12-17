@@ -50,7 +50,8 @@ const unflatten = (flat: Record<string, unknown>): Snapshot => {
 // A pasted value fits where it's going when it has the current value's shape: the same JSON type all the way down, a
 // finite number, a tuple (an interval, a curve) of the same length, a color or a gradient the browser can parse
 // wherever a color control stands, and for a list control one of its options. Anything else would be coerced or ignored by set() — null to 0, a stray string
-// to black, a short tuple dropped — so it's skipped, and counted as not pasted; so is anything for a disabled row.
+// to black, a short tuple dropped — so it's skipped, and counted as not pasted; so is anything for a disabled row, and
+// a gradient the color control can't read (pasteScope).
 const isCssColor = (v: unknown) =>
   isColorStr(v) &&
   (typeof CSS === "undefined" ||
@@ -81,10 +82,27 @@ const pick = <S extends Slot>(slots: S[], values: unknown, base: string[] = []):
   slots.map((s): [S, unknown] => [s, atPath(values, s.path.slice(base.length))]).filter(([s, v]) => fits(s, v));
 
 // Only what fits is written, through fromJSON: a bag key or a value set() would coerce stays as it is.
+// Write the hits as one restore, and hand back the rows whose control refused its value: a gradient the browser takes
+// isn't always one the control reads (a var() stop, a calc() place). Each row's first set() is the paste's; one a host
+// listener makes after it isn't asked about.
 const write = (ctx: ClipCtx, hits: Array<[Entry, unknown]>) => {
-  const out: Snapshot = {};
+  const out: Snapshot = {},
+    refused = new Set<Entry>(),
+    asked = new Set<Entry>(),
+    own = hits.map(([e]) => [e, e.set] as const);
+  for (const [e, set] of own)
+    e.set = (v: unknown) => {
+      const r = set(v);
+      if (!asked.has(e) && (asked.add(e), r === false)) refused.add(e);
+      return r;
+    };
   for (const [e, v] of hits) setAt(out, e.path, v);
-  ctx.fromJSON({ values: out });
+  try {
+    ctx.fromJSON({ values: out });
+  } finally {
+    for (const [e, set] of own) e.set = set;
+  }
+  return refused;
 };
 
 /** ⌘V on a row or folder. A row takes a bare value or its own one-key object. A folder takes its values object, or any
@@ -112,8 +130,8 @@ export function pasteScope(ctx: ClipCtx, s: Scope, text: string): number | false
       }
   }
   if (!hits.length) return false;
-  write(ctx, hits);
-  return hits.length;
+  const refused = write(ctx, hits);
+  return hits.filter(([e]) => !refused.has(e)).length;
 }
 
 const flashes = new WeakMap<Element, ReturnType<typeof setTimeout>>();
@@ -132,7 +150,7 @@ export function pasteInto(text: string | null, apply: (text: string) => number |
   r.announce(
     !n
       ? text === null
-        ? tr("clipboardUnread", "Couldn't read the clipboard")
+        ? tr("clipboardUnread", "Couldn’t read the clipboard")
         : tr("nothingToPaste", "Nothing to paste")
       : tr("pasted", (v) => `${v.n} value${v.n === 1 ? "" : "s"} pasted`, { n }),
   );

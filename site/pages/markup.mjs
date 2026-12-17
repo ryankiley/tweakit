@@ -21,9 +21,9 @@ export const examples = [
     title: "A static panel shell",
     prose: `<p>A <code>.twk-panel</code> shell with <code>[data-twk]</code> hosts inside
       becomes the real thing: collapsible header, copy + reset toolbar operating over
-      its controls, the works. Each control writes its live value back onto its host's
+      its controls, the works. Each control writes its live value back onto its host’s
       <code>data-value</code> attribute. A <code>data-key</code> names the control in
-      the toolbar's copied JSON (and stands in for a missing <code>data-label</code>);
+      the toolbar’s copied JSON (and stands in for a missing <code>data-label</code>);
       without one, the label is the key.</p>`,
     html: `
       <div class="twk-panel" data-mode="inline" style="max-width: 300px">
@@ -48,7 +48,7 @@ export const examples = [
       <code>cubicbezier</code>, <code>motion</code>, <code>shadow</code>, <code>sides</code>, <code>point</code>, <code>progress</code>, <code>plot</code>,
       <code>monitor</code> and <code>fpsgraph</code>, plus the <code>folder</code> wrapper below.
       An <code>image</code> with <code>data-options</code>, a comma list of URLs, is the gallery, and a
-      <code>color</code>'s <code>data-value</code> may be a CSS gradient, unless <code>data-gradient="false"</code> keeps it to one color.
+      <code>color</code>’s <code>data-value</code> may be a CSS gradient, unless <code>data-gradient="false"</code> keeps it to one color.
       <code>tabs</code> is panel-only; a host naming it is left untouched.</p>`,
     html: `
       <div class="twk-panel" data-mode="inline" style="max-width: 300px">
@@ -64,7 +64,7 @@ export const examples = [
   {
     id: "bare-hosts",
     title: "Bare hosts, anywhere",
-    prose: `<p>Hosts don't need a panel shell: a <code>[data-twk]</code> div in any
+    prose: `<p>Hosts don’t need a panel shell: a <code>[data-twk]</code> div in any
       layout enhances in place (a <code>data-hint</code> rides along as the ⓘ tooltip).
       A <code>data-twk="folder"</code> wraps its children in a collapsible group.</p>`,
     html: `
@@ -81,7 +81,7 @@ export const examples = [
     title: "Listening for changes",
     prose: `<p>Every edit on a host writes its <code>data-value</code> and dispatches a
       bubbling <code>twk:change</code> event with <code>{ key, value }</code> in
-      <code>detail</code> (<code>key</code> is the host's <code>data-key</code>, or its
+      <code>detail</code> (<code>key</code> is the host’s <code>data-key</code>, or its
       label), so one listener on an ancestor hears every control under it. The host also
       keeps its handle at <code>host._tw.ctrl</code>: <code>get()</code> reads the value
       and <code>set(v)</code> applies one <em>and</em> runs the same change path (data-value

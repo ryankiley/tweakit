@@ -3,7 +3,7 @@
 export const meta = {
   slug: "numbers",
   title: "Numbers",
-  description: "Tweakit's numeric controls, live: slider, number field, dual-handle interval, and the 2D point pad.",
+  description: "Tweakit’s numeric controls, live: slider, number field, dual-handle interval, and the 2D point pad.",
 };
 
 export const intro = `
@@ -18,17 +18,17 @@ export const examples = [
     prose: `<p>The workhorse. <code>[value, min, max, step]</code> as shorthand, or
       <code>{ type: "slider" }</code> for options. Drag anywhere on the track, or scrub with
       the arrow keys (⇧ for coarse steps). To type a value, click the readout, or press
-      Enter on the focused track; a drag that starts on the readout still scrubs. With six or fewer stops the track snaps and
+      Enter on the focused track; a drag that starts on the readout still scrubs. With seven or fewer stops the track snaps and
       shows rule lines. <code>soft: true</code> lets a typed or scripted value run past
       <code>min</code>/<code>max</code>; dragging stays within them. <code>unit: "px"</code>
       puts a unit after the readout; the param stays the bare number. For a readout of
       your own, see the next example.</p>
       <p>A default is kept exactly as written, even between steps: <code>576.5</code> on a step
-      of 1 stays <code>576.5</code>, and copying the panel's values gives it back unchanged.
+      of 1 stays <code>576.5</code>, and copying the panel’s values gives it back unchanged.
       Touching it puts it on the grid: a drag lands on a step, and an arrow key goes to the next
       one that way. Any other value, set from code, typed or restored, lands on the grid as
       before. Once a value moves off its default, a small tick on the track marks where it
-      was, and the toolbar's reset wakes up.</p>`,
+      was, and the toolbar’s reset wakes up.</p>`,
     target: `<div class="num-tile"></div>`,
     css: `
       .num-tile { width: 132px; height: 132px; background: #7C5CFF;
@@ -39,7 +39,7 @@ export const examples = [
       const tile = target.querySelector(".num-tile");
       const panel = tweaks("Slider", {
         radius: { type: "slider", value: 16, min: 0, max: 66, step: 1, unit: "px" },   // continuous: smooth square → circle; reads "16 px"
-        size: [4, 2, 6, 1],           // ≤6 stops: snaps, shows rule lines
+        size: [4, 2, 6, 1],           // ≤7 stops: snaps, shows rule lines
       });
       mount.append(panel.el);
 
@@ -54,11 +54,11 @@ export const examples = [
   {
     id: "slider-format",
     title: "Formatted readout",
-    prose: `<p><code>format</code> draws a slider's readout from its value, in place of its
+    prose: `<p><code>format</code> draws a slider’s readout from its value, in place of its
       digits, and <code>parse</code> reads a typed readout back, so the inline editor shows
       and takes the same text. Here the value is minutes of the day and the readout is a
       clock. Like <code>unit</code>, it is display only: the param stays the number. A
-      format that throws falls back to the digits. When <code>parse</code> can't read the
+      format that throws falls back to the digits. When <code>parse</code> can’t read the
       text, have it return <code>NaN</code>, and the slider keeps its value.</p>`,
     target: `<div class="num-clock">7:30 AM</div>`,
     css: `
@@ -195,7 +195,7 @@ export const examples = [
       out). The value is a plain map of component keys. Add a third component for 3D, a
       fourth for 4D; the pad stays 2D, the fields stack. The pad points +Y up;
       <code>invertY: true</code> flips it for screen-space coordinates.</p>
-      <p><code>linked</code> puts a link beside the fields. While it's closed the components keep
+      <p><code>linked</code> puts a link beside the fields. While it’s closed the components keep
       their proportion, as a width and a height do: edit one and the rest follow, and the pad
       runs along that one line. Open it to set a new proportion, close it to keep that one.</p>`,
     target: `<div class="num-field"><div class="num-dot"></div></div>`,

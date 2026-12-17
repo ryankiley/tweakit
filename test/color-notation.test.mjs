@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import "./_setup-dom.mjs";
-import { loadSingle, key } from "./_helpers.mjs";
+import { loadSingle, key, warnings } from "./_helpers.mjs";
 import { bundle } from "./_bundle.mjs";
 
 const { tweaks, createColorPicker } = await loadSingle();
@@ -198,7 +198,7 @@ test("a stored or set color that can't be read keeps the default, and says so, e
     assert.equal(p.params.c, "#ff0000");
     p.set("c", "nope");
     assert.equal(p.params.c, "#ff0000");
-    assert.equal(warns.filter((w) => /isn't a color — kept #ff0000/.test(w)).length, 2, warns.join("\n"));
+    assert.equal(warns.filter((w) => /isn’t a color — kept #ff0000/.test(w)).length, 2, warns.join("\n"));
     p.destroy();
   } finally {
     console.warn = warn;
@@ -274,5 +274,92 @@ test("every color() space isColor() takes is read, and kept as written until an 
   for (const k of Object.keys(red)) assert.match(p.params[k], want, `${k}: read as sRGB red, then edited in OKLCH`);
   assert.equal(new Set(Object.values(p.params)).size, 1, "and all six land on the same color");
   assert.ok(+p.params.xyz.split(" ")[1] < C, "chroma eased off");
+  p.destroy();
+});
+
+// A default written oklch(50% 0 120) came back by reset as the same string with the picker still on the hue it had
+// been turned to, so the first edit after a reset went off in that hue and not the default's: reset, undo and
+// fromJSON all write through set(), which kept the picker's hue for any color with no chroma.
+test("a reset, an undo and a fromJSON put an oklch() gray back with the hue it names, so the next edit starts from it", async () => {
+  const build = async () => {
+    const p = tweaks("K", { ink: "oklch(50% 0 120)" }, { undo: true });
+    document.body.append(p.el);
+    await p.ready;
+    const q = (s) => p.el.querySelector(s);
+    return {
+      p,
+      turn: () => {
+        for (let i = 0; i < 18; i++) key(q(".twk-wg-hue"), { key: "ArrowRight", shiftKey: true }); // 120 → 300
+      },
+      tint: () => key(q(".twk-wg-area"), { key: "ArrowRight", shiftKey: true }), // chroma up from nothing
+      hue: () => q(".twk-wg-hue").getAttribute("aria-valuenow"),
+    };
+  };
+  const fresh = await build();
+  fresh.tint();
+  const first = fresh.p.params.ink;
+  assert.match(first, /^oklch\(50% 0\.\d+ 120\)$/, `a fresh panel's first edit is at the written hue (${first})`);
+  fresh.p.destroy();
+  for (const [how, back] of [
+    ["reset", (p) => p.reset()],
+    [
+      "undo",
+      (p) => {
+        for (let i = 0; i < 30 && p.params.ink !== "oklch(50% 0 120)"; i++) p.undo(); // the tint, then the turn
+      },
+    ],
+    ["fromJSON", (p) => p.fromJSON({ values: { ink: "oklch(50% 0 120)" } })],
+  ]) {
+    const k = await build();
+    k.turn();
+    k.tint();
+    assert.match(k.p.params.ink, /^oklch\(50% 0\.\d+ 300\)$/, `${how}: turned and tinted (${k.p.params.ink})`);
+    back(k.p);
+    assert.equal(k.p.params.ink, "oklch(50% 0 120)", `${how}: the string is back`);
+    assert.equal(k.hue(), "120", `${how}: and so is its hue`);
+    k.tint();
+    assert.equal(k.p.params.ink, first, `${how}: the next edit is the one a fresh panel makes`);
+    k.p.destroy();
+  }
+});
+
+// The notice for a gradient that isn't read was only for a row that takes gradients, so a row kept to one color
+// opened on the kit's default purple without a word.
+test("a gradient written for a color kept to one color isn't read, and says so", async () => {
+  let p;
+  const said = await warnings(async () => {
+    p = tweaks("L", {
+      ink: { type: "color", value: "linear-gradient(90deg, #ff0000, #0000ff)", gradient: false },
+      plain: { type: "color", value: "#ff0000", gradient: false },
+    });
+    await p.ready;
+  });
+  assert.equal(said.length, 1, said.join("\n"));
+  assert.match(said[0], /"Ink": its value isn’t a CSS gradient this control reads; it opens on the default/);
+  assert.doesNotMatch(p.params.ink, /gradient/);
+  assert.equal(p.params.plain, "#ff0000");
+  p.destroy();
+});
+
+// { type: "gradient", stops: [...] } was the gradient control's schema. With the type gone and no `value` on it, it
+// read as a folder whose children were named type and stops, and params held { type: "gradient" }.
+test("a schema still written for the gradient type is skipped and points at color, not built as a folder", async () => {
+  let p;
+  const said = await warnings(async () => {
+    p = tweaks("G", {
+      sky: {
+        type: "gradient",
+        stops: [
+          ["#ff0000", 0],
+          ["#0000ff", 1],
+        ],
+      },
+      tint: "#7c5cff",
+    });
+    await p.ready;
+  });
+  assert.deepEqual({ ...p.params }, { tint: "#7c5cff" }, "no folder, and no stale key on params");
+  assert.equal(said.length, 1, said.join("\n"));
+  assert.match(said[0], /"sky": "gradient" isn’t a control type — did you mean "color"\? It is skipped/);
   p.destroy();
 });

@@ -13,7 +13,7 @@ pick one of the two builds, add the stylesheet, and hand <code>tweaks()</code> a
 export const examples = [
   {
     title: "Install",
-    prose: `<p>From npm. Or, since there's nothing else to install, copy
+    prose: `<p>From npm. Or, since there’s nothing else to install, copy
       <code>dist/tweaks.js</code> and <code>dist/tweaks.css</code> straight into a project
       that has no build step at all.</p>`,
     code: { lang: "sh", text: `npm install tweakit` },
@@ -30,7 +30,7 @@ export const examples = [
   },
   {
     title: "Add the styles",
-    prose: `<p>The panel's whole appearance lives in one stylesheet, built entirely on
+    prose: `<p>The panel’s whole appearance lives in one stylesheet, built entirely on
       <code>--twk-*</code> custom properties (see <a href="./theming.html">Theming</a>).
       Import it through your bundler, or link the file directly.</p>`,
     code: `
@@ -96,15 +96,15 @@ export const examples = [
     prose: `<p>The quickest way in is to describe what you want and let your agent wire it up.
       The guide it reads is <a href="./AGENTS.md">AGENTS.md</a>, which also ships inside the
       package, so an installed copy always matches the installed version. A few prompts to try;
-      each one copies. The last takes the JSON the panel's copy button puts on the clipboard,
+      each one copies. The last takes the JSON the panel’s copy button puts on the clipboard,
       pasted under it.</p>`,
     code: [
       { label: "Add controls", lang: "text", text: `
         Add a tweakit panel to this card so I can tune its shadow, corner radius and background
-        color live. Keep the shadow's fields in a folder. Bind the values to the card's styles.` },
+        color live. Keep the shadow’s fields in a folder. Bind the values to the card’s styles.` },
       { label: "Tune a motion", lang: "text", text: `
         This hover animation uses a spring. Add a tweakit panel with a motion control for the
-        spring and a slider for the hover scale, and drive the animation from the panel's values.` },
+        spring and a slider for the hover scale, and drive the animation from the panel’s values.` },
       { label: "Apply copied values", lang: "text", text: `
         These values were copied from a tweakit panel. Apply them as the new defaults in the
         schema in source, and leave the panel in place.

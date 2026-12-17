@@ -189,3 +189,73 @@ test("mixes that aren't an easing's samples aren't read as one", () => {
   const moved = eased.replace(/(color-mix[^)]*\)) ([\d.]+)%/, (_, mix, at) => `${mix} ${+at + 3}%`);
   assert.equal(parseGradient(moved), null, "a sample off the curve");
 });
+
+// A stop's place is written to a hundredth of a percent. Two stops nearer than that print alike, and 14 samples
+// written between them read back as samples between stops no distance apart: no easing, and so no gradient at all.
+// The value the control had just written was one it then refused, from set(), a preset or a saved session.
+test("two stops that print at one place are written as a hard edge, so an eased gradient still reads back", () => {
+  const close = [
+    { color: "red", pos: 0 },
+    { color: "lime", pos: 0.5 },
+    { color: "blue", pos: 0.50004 },
+    { color: "white", pos: 1 },
+  ];
+  for (const easing of ["ease", "ease-in", "ease-out", "ease-in-out"]) {
+    const css = gradientCss(G({ easing, stops: close }));
+    assert.ok(css.includes("lime 50%, blue 50%"), `${easing}: the two side by side, nothing between`);
+    assert.equal((css.match(/color-mix\(/g) || []).length, 28, "the segments either side eased as ever");
+    const back = parseGradient(css);
+    assert.ok(back, `${easing}: it reads back`);
+    assert.equal(back.easing, easing);
+    assert.deepEqual(
+      back.stops.map((s) => `${s.color} ${s.pos}`),
+      ["red 0", "lime 0.5", "blue 0.5", "white 1"],
+    );
+    // the stops are now where they were printed, and from there the text is the same each time round
+    const again = gradientCss(back);
+    assert.equal(gradientCss(parseGradient(again)), again);
+  }
+  // Samples go between two stops only where each prints at a place of its own: a hundredth of a percent apart, they
+  // would print on top of one another and read back as another easing. Far enough apart, they are written as ever.
+  const at = (pos) => gradientCss(G({ easing: "ease", stops: close.map((s, i) => (i === 2 ? { ...s, pos } : s)) }));
+  assert.equal((at(0.5001).match(/color-mix\(/g) || []).length, 28);
+  assert.equal(parseGradient(at(0.5001)).easing, "ease");
+  assert.equal((at(0.52).match(/color-mix\(/g) || []).length, 42);
+  assert.equal(parseGradient(at(0.52)).easing, "ease");
+  // a run of stops thousandths of a percent apart, where samples once printed in a heap and ease-out read as ease-in;
+  // the last pair is wide, and eased
+  const heap = ["oklch(0.7 0.1 200)", "red", "#00ff00", "red", "white"].map((color, i) => ({
+    color,
+    pos: [0.414795, 0.414845, 0.414945, 0.414981, 1][i],
+  }));
+  assert.equal(parseGradient(gradientCss(G({ easing: "ease-out", stops: heap }))).easing, "ease-out");
+});
+
+// CSS takes the shorter way round the hue wheel unless told otherwise. A gradient written `longer hue` was read as the
+// shorter and written back without the method: the rainbow it drew became a plain blend before anyone had edited it.
+test("a hue method is written beside a polar space, in the samples too, and reads back", () => {
+  assert.equal(gradientCss(G({ hue: "longer" })), "linear-gradient(in oklch longer hue 90deg, red 0%, blue 100%)");
+  assert.equal(
+    gradientCss(G({ hue: "decreasing", interpolation: "hsl", kind: "conic", angle: 45 })),
+    "conic-gradient(in hsl decreasing hue from 45deg at 50% 50%, red 0%, blue 100%)",
+  );
+  assert.equal(
+    gradientCss(G({ hue: "longer", kind: "radial", shape: "circle" })),
+    "radial-gradient(in oklch longer hue circle at 50% 50%, red 0%, blue 100%)",
+  );
+  for (const space of ["srgb", "oklab", "lab", "display-p3", "rec2020"])
+    assert.equal(
+      gradientCss(G({ hue: "longer", interpolation: space })),
+      `linear-gradient(in ${space} 90deg, red 0%, blue 100%)`,
+      `${space} has no hue to go round, and CSS would drop the whole gradient`,
+    );
+  const eased = gradientCss(G({ hue: "longer", easing: "ease-in-out" }));
+  assert.equal(stops(eased)[1], "color-mix(in oklch longer hue, red, blue 1.27%) 8.07%", "each sample mixes that way");
+  for (const g of [
+    G({ hue: "longer" }),
+    G({ hue: "increasing", interpolation: "lch", easing: "ease" }),
+    G({ hue: "decreasing", interpolation: "hwb", kind: "conic", angle: 45, center: { x: 30, y: 70 } }),
+  ])
+    assert.deepEqual(parseGradient(gradientCss(g)), g, gradientCss(g).slice(0, 60));
+  assert.equal(parseGradient("linear-gradient(in oklch shorter hue, red, blue)").hue, undefined, "CSS's own, unsaid");
+});

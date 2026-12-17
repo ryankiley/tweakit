@@ -417,8 +417,16 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
       pull = 0;
       track.classList.remove("is-active");
     }
-    // The default off the grid goes to the next grid point that way; any other value moves a whole step.
-    set(clamp(exact ? stepToward(value, nv, min, step) : nv, min, max));
+    // The default off the grid goes to the next grid point that way; any other value moves a whole step. A soft
+    // slider's value past the track, typed or authored, steps from where it is: the track's end would throw it away.
+    // A key it can't follow further out writes nothing: written again, a value off the grid would land on it.
+    const far = meta.soft && !snap,
+      to = clamp(
+        exact ? stepToward(value, nv, min, step) : nv,
+        far ? Math.min(min, value) : min,
+        far ? Math.max(max, value) : max,
+      );
+    if (!far || to !== value) set(to);
   });
 
   // The inline editor, reached from a click on the readout or Enter on the focused track. Enter commits and Escape
@@ -435,9 +443,15 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
     const opened = input.value;
     // The readout's own width, so the field is the hover's pill and the second click of a double-click lands on it;
     // wider only for text that needs it. A figure is 1ch (tabular), parsed text may be wider, so typing it gets a spare.
-    const w = valueEl.getBoundingClientRect().width;
+    // Layout px: under a scaled or zoomed ancestor the rect is in screen px, and the field would open that much off.
+    const r = valueEl.getBoundingClientRect().width,
+      o = valueEl.offsetWidth,
+      w = !o || Math.abs(r - o) < 1 ? r : o;
     const fit = (spare = 0) => (input.style.width = `max(${w}px, ${input.value.length + spare}ch)`);
-    fit();
+    // It opens as the pill exactly unless its text is the longer: counted in ch, a "." would widen "1.0" past it. A pill
+    // that measures nothing (no layout) leaves the count to size it.
+    if (w && opened.length <= valueEl.textContent!.length) input.style.width = `${w}px`;
+    else fit();
     input.addEventListener("input", () => fit(parse ? 1 : 0));
     valueEl.classList.add("is-editing");
     valueEl.replaceWith(input);
@@ -761,9 +775,14 @@ function createString(meta: Meta, onChange: OnChange): Control {
     if (typeof ResizeObserver === "function") new ResizeObserver(clip).observe(input);
     // The drawn grip (the row's ::after) is the handle, not the browser's own resizer under it, which Safari gives no
     // cursor: a press in the row's corner drags the field's height.
-    row.addEventListener("pointerdown", (e) => {
+    const onGrip = (e: Event, at: { clientX: number; clientY: number }) => {
       const r = row.getBoundingClientRect();
-      if (e.target != row || e.clientX < r.right - 20 || e.clientY < r.bottom - 20) return;
+      return e.target == row && at.clientX >= r.right - 20 && at.clientY >= r.bottom - 20;
+    };
+    // A finger there drags the grip too: a pseudo-element takes no touch-action, so the page's pan is refused here.
+    row.addEventListener("touchstart", (e) => onGrip(e, e.touches[0]) && e.preventDefault(), { passive: false });
+    row.addEventListener("pointerdown", (e) => {
+      if (e.button || !onGrip(e, e)) return; // the primary button only, as the kit's other drags
       e.preventDefault(); // no text selection as it drags
       row.setPointerCapture?.(e.pointerId);
       const from = input.offsetHeight - e.clientY;

@@ -113,10 +113,10 @@ test("a default it can't read warns and starts at 0", async () => {
   );
   assert.equal(msgs.length, 4, "one each; no value is no mistake");
   [
-    /"A": can't read \[1,2,3,4,5\]/,
-    /"B": can't read "calc\(1px \+ 2px\)"/,
-    /"C": can't read "var\(--pad\)"/,
-    /"D": can't read "wide"/,
+    /"A": can’t read \[1,2,3,4,5\]/,
+    /"B": can’t read "calc\(1px \+ 2px\)"/,
+    /"C": can’t read "var\(--pad\)"/,
+    /"D": can’t read "wide"/,
   ].forEach((re, i) => assert.match(msgs[i], re));
   assert.ok(
     msgs.every((m) => m.includes("starts at 0")),

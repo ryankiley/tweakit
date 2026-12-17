@@ -137,6 +137,70 @@ test("on the pad a linked point runs along its proportion's line, by the pointer
   p.destroy();
 });
 
+// A field's scrub that's taken back puts back every component, not that field alone: while linked the rest would follow
+// it home by the proportion, and off the proportion's line (a 0 among them links 1:1) that isn't where they were, so
+// 0, 10 came back 0, 0 and stayed a change.
+test("a field's scrub taken back, by Escape or a pointercancel, puts every component back as the press found it", async () => {
+  const takeBack = {
+    Escape: () => key(document.body, { key: "Escape" }),
+    pointercancel: (grab) => grab.dispatchEvent(ptr("pointercancel", { clientX: 105, clientY: 10, buttons: 0 })),
+  };
+  for (const [how, cancel] of Object.entries(takeBack)) {
+    const { p, root } = await mount({ value: { x: 0, y: 10 }, linked: true });
+    const heard = [];
+    p.on((v) => heard.push({ ...v.scale }));
+    const read = () => [...root.querySelectorAll(".twk-fields .twk-num")].map((i) => i.value),
+      was = read();
+    const grab = root.querySelector(".twk-fields .twk-num-grab"); // x's
+    grab.dispatchEvent(ptr("pointerdown", { clientX: 100, clientY: 10 }));
+    grab.dispatchEvent(ptr("pointermove", { clientX: 105, clientY: 10 }));
+    assert.deepEqual(p.params.scale, { x: 0.05, y: 0.1 }, `${how}: the scrub moved both, 1:1 from the zero`);
+    cancel(grab);
+    assert.deepEqual(p.params.scale, { x: 0, y: 10 }, `${how}: both are back`);
+    assert.deepEqual(heard.at(-1), { x: 0, y: 10 }, `${how}: and the listener heard them come back`);
+    assert.deepEqual(p.changes(), {}, `${how}: so nothing differs from the default`);
+    assert.deepEqual(read(), was, `${how}: and the fields read as they did`);
+    p.destroy();
+  }
+});
+
+// The same off the line by a write: set() is taken as given, a zero in it keeps the proportion from before, and the
+// scrub's put-back must not run the other component through that proportion.
+test("a scrub taken back after a set() that left a zero returns what was set", async () => {
+  const { p, root } = await mount({ value: { x: 2, y: 1 }, linked: true });
+  p.set("scale", { x: 0, y: 5 });
+  const grab = root.querySelector(".twk-fields .twk-num-grab");
+  grab.dispatchEvent(ptr("pointerdown", { clientX: 100, clientY: 10 }));
+  grab.dispatchEvent(ptr("pointermove", { clientX: 104, clientY: 10 }));
+  assert.notDeepEqual(p.params.scale, { x: 0, y: 5 });
+  key(document.body, { key: "Escape" });
+  assert.deepEqual(p.params.scale, { x: 0, y: 5 });
+  p.destroy();
+});
+
+// Unlinked, a field's scrub moves that field alone, so taking it back puts back that field alone: a value another
+// component took meanwhile (typed, or written by a host that mirrors or animates it) stands. Linked, that write was
+// part of what the scrub's proportion moved, and goes back with the rest.
+test("unlinked, a field's scrub taken back puts back that field alone, and a write to another meanwhile stands", async () => {
+  for (const [linked, after] of [
+    [false, { x: 3, y: 9 }],
+    [true, { x: 3, y: 7 }],
+  ]) {
+    for (const write of ["typed", "set()"]) {
+      const { p, root, type } = await mount({ value: { x: 3, y: 7 }, linked });
+      const grab = root.querySelector(".twk-fields .twk-num-grab"); // x's
+      grab.dispatchEvent(ptr("pointerdown", { clientX: 100, clientY: 10 }));
+      grab.dispatchEvent(ptr("pointermove", { clientX: 105, clientY: 10 }));
+      if (write === "typed") type(1, "9");
+      else p.set("scale", { y: 9 });
+      assert.equal(p.params.scale.y, 9);
+      key(document.body, { key: "Escape" });
+      assert.deepEqual(p.params.scale, after, `${linked ? "linked" : "unlinked"}, y ${write} mid-scrub`);
+      p.destroy();
+    }
+  }
+});
+
 test("markup: data-linked puts the link on a point", async () => {
   const { enhance } = await loadSingle();
   const host = document.createElement("div");

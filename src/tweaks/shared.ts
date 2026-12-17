@@ -676,7 +676,12 @@ function popover(
   // note decides. A Tab that lands outside the panel comes back to the trigger a tick later.
   const onFocusOut = (e: FocusEvent) => {
     if (!open) return;
-    const t = e.relatedTarget as Node | null;
+    // WebKit sends a press on what takes no focus to the modal <dialog> the pane is in (through any shadow root),
+    // where others send it nowhere.
+    const to = e.relatedTarget as Element | null;
+    let n: Node | null = to?.localName == "dialog" ? pop : null;
+    while (n && n != to) n = n.parentNode || (n as ShadowRoot).host;
+    const t = n ? null : to;
     if (!t && !document.hasFocus()) return; // the window lost focus (a file dialog, another app): the pane waits for it
     if (t ? root.contains(t) || mine((n) => n.contains(t)) : pointerModality) return;
     // Focus crossing between a shadow panel's root and its portals' root reads as their host: look where it landed.

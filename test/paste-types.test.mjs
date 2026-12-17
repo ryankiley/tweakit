@@ -158,3 +158,100 @@ test("a value pasted onto a row of another type is refused and moves nothing", a
   assert.ok(refused > 300, `refused ${refused} of ${KEYS.length * (KEYS.length - 1)} cross-type pastes`);
   p.destroy();
 });
+
+// A gradient the browser takes isn't always one the color control reads: a stop in var(), a place in calc(). The
+// control's set() refuses that, and the paste still said "1 value pasted" and flashed the row, which hadn't moved.
+test("a gradient the color control can't read is refused, and counted out of a folder's paste", async () => {
+  const p = tweaks("Unread", { tint: "#7c5cff", card: { fill: "#00ff00", size: [5, 0, 10, 1], name: "hello" } });
+  document.body.append(p.el);
+  await p.ready;
+  const tint = p.el.querySelector(".twk-controls > .twk-color"),
+    card = p.el.querySelector(".twk-folder-header");
+  // what the status region says once the paste has answered (it speaks 100ms on)
+  const paste = async (onto, value) => {
+    board = JSON.stringify(value);
+    pressBeside(p, onto);
+    const flash = await press("v");
+    await wait(130);
+    return [flash, document.querySelector(".twk-sr[role=status]").textContent];
+  };
+  try {
+    assert.deepEqual(await paste(tint, "linear-gradient(90deg, var(--a), #000000)"), ["failed", "Nothing to paste"]);
+    assert.equal(p.params.tint, "#7c5cff", "and the row is as it was");
+    assert.deepEqual(await paste(tint, "linear-gradient(90deg, #ff0000, #0000ff)"), ["ok", "1 value pasted"]);
+    assert.equal(p.params.tint, "linear-gradient(in srgb 90deg, #ff0000 0%, #0000ff 100%)", "one it reads lands");
+    // The row's own gradient, copied and pasted back, changes nothing and is no refusal.
+    assert.deepEqual(await paste(tint, p.params.tint), ["ok", "1 value pasted"]);
+    assert.deepEqual(await paste(tint, "radial-gradient(#ff0000, var(--b))"), ["failed", "Nothing to paste"]);
+    assert.match(p.params.tint, /^linear-gradient\(/, "over a gradient too");
+    // In a folder the rest lands, and the count is of what did.
+    assert.deepEqual(await paste(card, { fill: "conic-gradient(var(--a), #000000)", size: 7, name: "bye" }), [
+      "ok",
+      "2 values pasted",
+    ]);
+    assert.deepEqual(p.params.card, { fill: "#00ff00", size: 7, name: "bye" });
+    assert.deepEqual(
+      await paste(card, { fill: "conic-gradient(#ff0000, #0000ff)", size: 3, name: "three" }),
+      ["ok", "3 values pasted"],
+      "a gradient it reads is counted with them",
+    );
+    assert.match(p.params.card.fill, /^conic-gradient\(in srgb /);
+    assert.deepEqual(await paste(card, { fill: "conic-gradient(var(--a), #000000)" }), ["failed", "Nothing to paste"]);
+  } finally {
+    p.destroy();
+  }
+});
+
+// The paste was counted by asking the row a second time, after listeners had heard it: a host that answered the paste
+// with a set() of its own was then overwritten in the row but not in params.
+test("a host that answers a pasted gradient with its own set() is what the row and params both show", async () => {
+  const p = tweaks("Host", { tint: "#7c5cff" });
+  document.body.append(p.el);
+  await p.ready;
+  p.on((v) => {
+    if (/gradient\(/.test(v.tint)) p.set("tint", "#ff0000");
+  });
+  try {
+    board = JSON.stringify("linear-gradient(90deg, #ff0000, #0000ff)");
+    pressBeside(p, p.el.querySelector(".twk-controls > .twk-color"));
+    assert.equal(await press("v"), "ok");
+    assert.equal(p.params.tint, "#ff0000");
+    const text = p.el.querySelector(".twk-color-text");
+    assert.deepEqual([text.hidden, text.value.toLowerCase()], [false, "#ff0000"], "the row shows the host's color");
+  } finally {
+    p.destroy();
+  }
+});
+
+// The refusal was first judged by the value: a gradient that left the row as it was counted as refused, unless the text
+// pasted was the row's own CSS to the byte. So the same clipboard pasted twice, or one gradient written two ways,
+// said "Nothing to paste". The row is asked now: a gradient it reads is pasted, whatever it already shows.
+test("a gradient the row already shows, pasted again or written another way, is still pasted", async () => {
+  const p = tweaks("Again", { tint: "#7c5cff", card: { fill: "#00ff00", size: [5, 0, 10, 1] } });
+  document.body.append(p.el);
+  await p.ready;
+  const tint = p.el.querySelector(".twk-controls > .twk-color"),
+    card = p.el.querySelector(".twk-folder-header");
+  const paste = async (onto, value) => {
+    board = JSON.stringify(value);
+    pressBeside(p, onto);
+    const flash = await press("v");
+    await wait(130);
+    return [flash, document.querySelector(".twk-sr[role=status]").textContent];
+  };
+  try {
+    const css = "linear-gradient(90deg, #f00, #00f)";
+    assert.deepEqual(await paste(tint, css), ["ok", "1 value pasted"]);
+    assert.deepEqual(await paste(tint, css), ["ok", "1 value pasted"], "the same clipboard again");
+    assert.deepEqual(
+      await paste(tint, "linear-gradient(to right, #ff0000, #0000ff)"),
+      ["ok", "1 value pasted"],
+      "written another way",
+    );
+    const folder = { fill: "conic-gradient(#ff0000, #0000ff)", size: 7 };
+    assert.deepEqual(await paste(card, folder), ["ok", "2 values pasted"]);
+    assert.deepEqual(await paste(card, folder), ["ok", "2 values pasted"], "a folder's paste again keeps its count");
+  } finally {
+    p.destroy();
+  }
+});

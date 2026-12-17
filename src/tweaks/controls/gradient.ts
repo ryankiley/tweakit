@@ -78,7 +78,7 @@ function createColor(meta: Meta, onChange: OnChange): Control {
   };
   const lone = meta.gradient === false; // one color and never a gradient: no switch, and a gradient isn't taken
   const from = lone ? null : parseGradient(meta.value);
-  if (!from && !lone && /gradient\(/i.test(meta.value)) notice("gradientText", meta.label);
+  if (!from && /gradient\(/i.test(meta.value)) notice("gradientText", meta.label);
   // The gradient, kept while one color shows, so switching back finds it as it was; `on` is which of them shows.
   // Its stops are kept in order along the bar, as their handles are, so the tab order runs left to right.
   let g: Gradient = from || {
@@ -90,7 +90,8 @@ function createColor(meta: Meta, onChange: OnChange): Control {
   };
   let on = !!from;
   let selStop = g.stops[0];
-  let made = ""; // the color the gradient was last made from, or left as: another since, and it's made afresh
+  let made = "", // the color the gradient was last made from, or left as: another since, and it's made afresh
+    seen = ""; // the one color as last painted: a mode switch rewrites its text, which is no other color
 
   // ??: an explicit "" label renders none
   const label = meta.label ?? tr("color", "Color");
@@ -175,6 +176,7 @@ function createColor(meta: Meta, onChange: OnChange): Control {
       kindEl.textContent = kinds[g.kind];
       return;
     }
+    seen = body.get();
     swatch.style.background = body.swatchCss();
     if (activeIn(text) !== text) {
       text.value = body.valueText();
@@ -192,7 +194,15 @@ function createColor(meta: Meta, onChange: OnChange): Control {
   // A mode switch changes a gradient's output, the space it blends in, so it repaints and re-emits; one color only
   // reads in another notation until it's next edited.
   const body = createPickerBody(
-    { value: from ? selStop.color : meta.value, mode: meta.mode as ColorMode, onMode: () => (on ? change() : paint()) },
+    {
+      value: from ? selStop.color : meta.value,
+      mode: meta.mode as ColorMode,
+      onMode: () => {
+        if (on) return change();
+        if (made === seen) made = body.get(); // the same color in another notation: the kept gradient is still its own
+        paint();
+      },
+    },
     (c) => {
       if (on) {
         selStop.color = c;
@@ -201,7 +211,7 @@ function createColor(meta: Meta, onChange: OnChange): Control {
       change();
     },
   );
-  // the space the gradient names, unless the schema pins the picker to a mode
+  // the space the gradient names, whatever mode the schema asks of the picker: the CSS as written is the value
   const blendIn = (space: string) => {
     if (modeInterpolation(body.mode()) !== space) body.setMode(interpolationMode(space));
   };
@@ -251,14 +261,15 @@ function createColor(meta: Meta, onChange: OnChange): Control {
   const geom = el("div", "twk-fields twk-gradient-geom");
   geom.append(angleFld.el, xFld.el, yFld.el);
   // Flip: the stops end for end, each as far from the other end as it was from its own, so the ramp reads as its
-  // mirror whatever the kind. An easing that leans one way leans the other. ("ease" has no mirror among CSS's
-  // keywords, so it stays.) The selected stop stays selected.
+  // mirror whatever the kind. An easing that leans one way leans the other, and so does a hue that turns one way.
+  // ("ease" has no mirror among CSS's keywords, so it stays.) The selected stop stays selected.
   const flipBtn = iconBtn("twk-sides-link twk-gradient-flip", ICON_FLIP, tr("flipStops", "Flip the gradient"), () => {
     for (const s of g.stops) s.pos = 1 - s.pos;
     g.stops.reverse(); // stops that share a place swap sides too
     g.easing =
       ({ "ease-in": "ease-out", "ease-out": "ease-in" } as Partial<Record<Easing, Easing>>)[g.easing] || g.easing;
     easeSel.value = g.easing;
+    g.hue = ({ increasing: "decreasing", decreasing: "increasing" } as Record<string, string>)[g.hue!] || g.hue;
     renderHandles();
     change();
   });
@@ -281,13 +292,18 @@ function createColor(meta: Meta, onChange: OnChange): Control {
   // color at one end, fading to clear at the other (a clear one, to itself in full). Left for one color, it leaves the
   // selected stop's, which is what the picker already holds.
   const show = (kind: Kind | null) => {
+    if (!kind && !on) return; // Solid pressed while one color shows: nothing is left, and nothing was made
     const c = body.get();
-    if (kind && !on && c !== made) {
+    // a gradient kept, and the color as it was left: it returns with the picker back on its selected stop, which a
+    // write of one color since (a reset, an undo) took it off
+    if (kind && !on && c === made && g.stops.length) body.set(selStop.color, true);
+    else if (kind && !on) {
       const clear = body.at(parseColor(c)[3] ? 0 : 1);
       g.stops = [
         { color: c, pos: 0 },
         { color: c === c.toLowerCase() ? clear.toLowerCase() : clear, pos: 1 }, // hex in the case it was written in
       ];
+      g.hue = undefined; // a fade to itself goes the shorter way, which is no way round: a longer one is a full turn
       selStop = g.stops[0];
       renderHandles();
     }
@@ -425,7 +441,7 @@ function createColor(meta: Meta, onChange: OnChange): Control {
   };
 
   // A new stop's color: the bracketing stops mixed at the EASED progress as CSS mixes a gradient's, in the space the bar
-  // blends through, alpha premultiplied and hue the shorter way round, so it lands invisibly on the ramp the bar draws
+  // blends through, alpha premultiplied and hue the gradient's way round, so it lands invisibly on the ramp the bar draws
   // (red to blue in RGB passes purple, not OKLCH's violet; red to transparent fades red, not toward black).
   const colorAt = (pos: number) => {
     const ss = sorted();
@@ -452,7 +468,20 @@ function createColor(meta: Meta, onChange: OnChange): Control {
     if (h >= 0) {
       if (a.ach) a.v[h] = b.v[h];
       if (b.ach) b.v[h] = a.v[h];
-      b.v[h] = a.v[h] + ((((b.v[h] - a.v[h]) % 360) + 540) % 360) - 180;
+      // CSS's hue fixup: the turn from a to b, in [0, 360), taken the way the gradient says
+      const d = ((((b.v[h] - a.v[h]) % 360) + 360) % 360) as number,
+        short = d >= 180 ? d - 360 : d; // [-180, 180), as before
+      b.v[h] =
+        a.v[h] +
+        (g.hue == "increasing"
+          ? d
+          : g.hue == "decreasing"
+            ? d && d - 360
+            : g.hue == "longer"
+              ? short > 0
+                ? short - 360
+                : short + 360
+              : short);
     }
     // premultiplied, bar the hue; two clear stops mix straight
     const mix = a.v.map((x, i) =>
@@ -479,8 +508,11 @@ function createColor(meta: Meta, onChange: OnChange): Control {
     if (!on) return;
     const at = clamp(pos(), 0, 1),
       s = { color: colorAt(at), pos: at };
-    g.stops.push(s);
+    // Between the two stops colorAt() mixed, the first pair that holds `at`: at a hard edge, where stops share a
+    // place, that is the near side, and after them all the far side would take the near side's color.
     g.stops.sort(byPos);
+    const k = g.stops.findIndex((t, j) => at >= t.pos && at <= (g.stops[j + 1]?.pos ?? -1));
+    g.stops.splice(k < 0 ? (at < g.stops[0].pos ? 0 : g.stops.length) : k + 1, 0, s);
     select(s, true);
     change();
   };
@@ -564,11 +596,18 @@ function createColor(meta: Meta, onChange: OnChange): Control {
     reflect();
     paint();
   };
+  // randomize()'s draw: one color in the row's own notation and at its own alpha; a gradient is left as it is.
+  const draw = () =>
+    on
+      ? undefined
+      : body.like(
+          `oklch(${(0.45 + Math.random() * 0.45).toFixed(2)} ${(0.05 + Math.random() * 0.2).toFixed(2)} ${Math.round(Math.random() * 360)})`,
+        );
 
   renderHandles();
   reflect();
   paint();
-  return { el: root, set, get };
+  return { el: root, set, get, draw };
 }
 
 registerControl("color", createColor);

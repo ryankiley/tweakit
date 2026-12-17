@@ -114,9 +114,28 @@ function createPoint(meta: Meta, onChange: OnChange): Control {
     sync();
     emit();
   };
-  const flds = comps.map((c, k) => {
+  // What a cancelled drag puts back: every component the drag moves, as the press found it. That is all of them for
+  // the pad, and for field `k` while linked, where the rest would follow it back by the proportion and not to where
+  // they were (0, 10 came back 0, 0). Unlinked, a field's scrub moves it alone, and a write to another meanwhile stands.
+  const holdAll = (k?: number) => {
+    const was = flds.map((f) => f.get()),
+      all = k == null || linked;
+    return () => {
+      flds.forEach((f, i) => (all || i == k) && f.set(was[i]));
+      changed();
+    };
+  };
+  const flds: Array<ReturnType<typeof numField>> = comps.map((c, k) => {
     const fld = numField(
-      { label: c.label ?? c.key, value: c.value ?? 0, step: ranges[k].step, min: c.min, max: c.max, exact: true },
+      {
+        label: c.label ?? c.key,
+        value: c.value ?? 0,
+        step: ranges[k].step,
+        min: c.min,
+        max: c.max,
+        exact: true,
+        hold: () => holdAll(k),
+      },
       () => {
         follow(k);
         changed();
@@ -213,13 +232,7 @@ function createPoint(meta: Meta, onChange: OnChange): Control {
       }
       changed();
     };
-    grabSurface(padHost, padSet, () => {
-      const was = flds.map((f) => f.get());
-      return () => {
-        flds.forEach((f, i) => f.set(was[i]));
-        changed();
-      };
-    });
+    grabSurface(padHost, padSet, holdAll);
     // Keyboard: a focusable group (no ARIA role fits a 2D point; the readout rides on aria-description). Arrows move a
     // pad step (⇧ = ten), ↑ always up on screen; Home restores the default. Escape is the popover's — a blur here would
     // close it first.

@@ -662,7 +662,7 @@ const warned = new Set<string>(); // the refused writes and refused saves alread
 const once = (tag: string, msg: string) => (warned.has(tag) ? undefined : (warned.add(tag), msg));
 // ── panel.randomize() — a value for each control with a range or a choice to draw from: a slider, number,
 // interval or point in its range, a checkbox, a list, segmented or radio grid among its options, a color in the
-// notation it's written in. What has neither is left alone (text, an image, a color showing a gradient, a shadow, a
+// notation and at the alpha it's written in. What has neither is left alone (text, an image, a color showing a gradient, a shadow, a
 // curve, a number with no bounds), as is a row that's disabled or hidden by its condition. `write` takes them all at once. ──
 const between = ([lo, hi]: number[]) => lo + Math.random() * (hi - lo);
 const bounded = (r: unknown): r is [number, number] => Array.isArray(r) && r.every(Number.isFinite);
@@ -671,16 +671,8 @@ const DRAW: Record<string, (e: Entry) => unknown> = {
   interval: (e) => (bounded(e.range) ? [between(e.range), between(e.range)].sort((a, b) => a - b) : undefined),
   checkbox: () => Math.random() < 0.5,
   list: (e) => optValue((e.m.options || [])[Math.floor(Math.random() * (e.m.options || []).length)]), // none: undefined
-  // hex stays hex; any other notation takes an oklch() the picker writes on in its own; a gradient is left as it is
-  color: (e) =>
-    /^#/.test(String(e.get()))
-      ? "#" +
-        Math.floor(Math.random() * 0x1000000)
-          .toString(16)
-          .padStart(6, "0")
-      : /gradient\(/.test(String(e.get()))
-        ? undefined
-        : `oklch(${between([0.45, 0.9]).toFixed(2)} ${between([0.05, 0.25]).toFixed(2)} ${Math.round(between([0, 360]))})`,
+  // the control's own draw: it holds the notation, and the alpha, the color is written in
+  color: (e) => e.draw?.(),
   point: (e) => {
     const all = Object.entries(e.range as Record<string, number[]>);
     return all.every(([, r]) => bounded(r)) ? Object.fromEntries(all.map(([k, r]) => [k, between(r)])) : undefined;
@@ -691,7 +683,10 @@ DRAW.segmented = DRAW.radiogrid = DRAW.list;
 function random(entries: Entry[], write: (values: Record<string, unknown>) => void) {
   const out: Record<string, unknown> = {};
   for (const e of entries) {
-    const v = e.el.closest(".is-disabled, .twk-cond-hidden") ? undefined : DRAW[e.m.type]?.(e);
+    // _hid: the panel's own mark on a row its condition hides, there while the row is still folding shut
+    let skip = !!e.el.closest(".is-disabled, .twk-cond-hidden");
+    for (let n: (HTMLElement & { _hid?: boolean }) | null = e.el; n && !skip; n = n.parentElement) skip = !!n._hid;
+    const v = skip ? undefined : DRAW[e.m.type]?.(e);
     if (v !== undefined) out[e.id] = v;
   }
   write(out);
@@ -703,13 +698,14 @@ const NOTICES: Record<string, (...a: any[]) => string | undefined> = {
   unknownType: (where: string, type: string, known: string[], then: "control" | "folder" | "markup") => {
     const names = [...new Set(known)].filter((t) => t !== "folder" && t !== "colorpicker").sort(),
       near = nearest(type, names);
-    return `${where}: "${type}" isn't a control type${near ? ` — did you mean "${near}"?` : "."} It ${THEN[then]}. Types: ${names.join(", ")}`;
+    return `${where}: "${type}" isn’t a control type${near ? ` — did you mean "${near}"?` : "."} It ${THEN[then]}. Types: ${names.join(", ")}`;
   },
-  gradientText: (label: string) => `"${label}": its value isn't a CSS gradient this can read; it opens on the default`,
+  gradientText: (label: string) =>
+    `"${label}": its value isn’t a CSS gradient this control reads; it opens on the default`,
   clamp: (key, v, min, max, type) =>
     `set("${key}", ${JSON.stringify(v)}) clamped to ${min > -Infinity ? min : "−∞"}–${max < Infinity ? max : "∞"}; widen min/max${type === "slider" || type === "number" ? ", or set soft: true to allow it" : ""}`,
   sharedKey: (k) =>
-    `persist: another live panel already saves under "${k}", so each overwrites the other's values; give one its own persist key`,
+    `persist: another live panel already saves under "${k}", so each overwrites the other’s values; give one its own persist key`,
   // once per key and type: a host writing the same bad value every frame would flood the console
   refused: (key, v, type) =>
     once(
@@ -719,14 +715,14 @@ const NOTICES: Record<string, (...a: any[]) => string | undefined> = {
   newer: (k) =>
     once(
       `n ${k}`,
-      `persist: "${k}" holds data a newer tweakit saved; this version reads none of it and won't save over it`,
+      `persist: "${k}" holds data a newer tweakit saved; this version reads none of it and won’t save over it`,
     ),
   unsaved: (k) =>
-    once(`s ${k}`, `persist: storage refused to save "${k}" (full, off or denied); its values aren't saved`),
-  pointValue: (key, comps) => `"${key}": a point value that isn't a number starts at 0 (${comps})`,
+    once(`s ${k}`, `persist: storage refused to save "${k}" (full, off or denied); its values aren’t saved`),
+  pointValue: (key, comps) => `"${key}": a point value that isn’t a number starts at 0 (${comps})`,
   swap: (label, min, max) => `"${label}": min ${min} is above max ${max}, so they were swapped`,
   theme: (key) =>
-    `theme: "${key}" isn't a --twk-* token (${key.startsWith("--tw-") ? `renamed "--twk-${key.slice(5)}" in 0.7` : '"--twk-accent", say'}) — skipped`,
+    `theme: "${key}" isn’t a --twk-* token (${key.startsWith("--tw-") ? `renamed "--twk-${key.slice(5)}" in 0.7` : '"--twk-accent", say'}) — skipped`,
   ambiguousPath: (key, n) =>
     `set("${key}") is ambiguous — ${n} controls read as that path (a key holding "." beside a folder); rename one`,
   noPath: (key) => `set("${key}") — no control at that path`,
@@ -735,12 +731,12 @@ const NOTICES: Record<string, (...a: any[]) => string | undefined> = {
   ambiguousKey: (key, n, eg) =>
     `set("${key}") is ambiguous — ${n} controls share that key; use a dotted path (e.g. "${eg}")`,
   springDur: (key, v, shown) =>
-    `"${key}": a spring visualDuration of ${v} s is past the editor's 0.01–10 s, so it uses ${shown} s`,
+    `"${key}": a spring visualDuration of ${v} s is past the editor’s 0.01–10 s, so it uses ${shown} s`,
   springKept: (key, k, d, m) =>
     `"${key}": a spring of stiffness ${k}, damping ${d}, mass ${m} is past what the editor draws (0.01–10 s, bounce ±95%); the value keeps it as written, the editor shows the nearest`,
   noControl: (key, group) =>
     group
-      ? `set("${key}") ignored — it's a folder/tabs group; set its children instead`
+      ? `set("${key}") ignored — it’s a folder/tabs group; set its children instead`
       : `set("${key}") ignored — no control has that key`,
 };
 // What else comes through the notices' door, so the core carries none of it: the hint tip and panel.randomize().

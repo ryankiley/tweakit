@@ -35,7 +35,7 @@ Every control, the panel API and theming are on the [docs site](https://ryankile
 
 ## In React (or Vue, Svelte, Solid)
 
-The panel isn't a component. Create it once when yours mounts, copy its values into state, and
+The panel isn’t a component. Create it once when yours mounts, copy its values into state, and
 destroy it on unmount:
 
 ```jsx
@@ -68,7 +68,7 @@ Verify the build.
 ```
 
 The guide it reads also ships in the package, at `node_modules/tweakit/AGENTS.md`, so it always
-matches the installed version. To keep it in reach, add this to your project's `AGENTS.md` or
+matches the installed version. To keep it in reach, add this to your project’s `AGENTS.md` or
 `CLAUDE.md`:
 
 ```md

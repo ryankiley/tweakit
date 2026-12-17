@@ -18,7 +18,7 @@ export const examples = [
     prose: `<p>Any nested plain object becomes a collapsible folder, and its children
       land on <code>params</code> as a nested object: here <code>type</code> and
       <code>box</code> are two folders over one tag, read as <code>params.type.size</code>
-      and <code>params.box.radius</code>. Folders nest as deep as you'd ever want.</p>`,
+      and <code>params.box.radius</code>. Folders nest as deep as you’d ever want.</p>`,
     target: `<div class="fld-tag">Folder</div>`,
     css: `
       .fld-tag { display: inline-flex; align-items: center; background: #7C5CFF; color: #fff;
@@ -89,7 +89,7 @@ export const examples = [
     title: "Button, button group & separator",
     prose: `<p>A bare <code>{ action: fn }</code> is a button; <code>buttongroup</code>
       packs several into one row; <code>{ type: "separator" }</code> draws the line
-      between concerns. Buttons don't produce params; they just fire.</p>`,
+      between concerns. Buttons don’t produce params; they just fire.</p>`,
     target: `<div class="act-orbit"><div class="act-planet"></div></div>`,
     css: `
       .act-orbit { position: relative; width: 170px; height: 170px; border-radius: 50%;

@@ -19,7 +19,7 @@ export const examples = [
       <code>min</code>/<code>max</code>
       frame the graph, <code>interval</code> sets the poll rate (ms),
       <code>decimals</code> trims the readout. <code>view: "graph"</code> or
-      <code>"text"</code> forces one form whatever the value's type, and
+      <code>"text"</code> forces one form whatever the value’s type, and
       <code>rows</code> turns the text form into a scrolling buffer of the last
       <em>n</em> values.</p>`,
     run: ({ tweaks, mount }) => {
@@ -34,8 +34,8 @@ export const examples = [
   {
     id: "fpsgraph",
     title: "FPS graph",
-    prose: `<p><code>{ type: "fpsgraph" }</code> measures the page's real frame rate;
-      no <code>get</code> needed. To prove it's honest, the slider spawns blurred,
+    prose: `<p><code>{ type: "fpsgraph" }</code> measures the page’s real frame rate;
+      no <code>get</code> needed. To prove it’s honest, the slider spawns blurred,
       endlessly-spinning tiles. Push it up and watch the trace dip; pull it back and
       the frame rate recovers.</p>`,
     target: `<div class="fps-field"></div>`,

@@ -398,6 +398,193 @@ test("a progress row is its slider and one square button; a play runs the value,
   await page.close();
 });
 
+// WebKit focuses the modal <dialog> on a press that lands on what takes no focus (a list option, a button), where the
+// other engines focus nothing; read as focus leaving, that closed the pane under the press and the click fell through.
+test("in a modal dialog a press inside an open pane lands: a list option is picked, and a shadow's color opens over its pane", async () => {
+  const { page, errors } = await fixture();
+  for (const shadow of [false, true]) {
+    await page.evaluate(async (shadow) => {
+      const { tweaks } = await import("/tweaks/core.js");
+      const d = document.createElement("dialog"),
+        p = tweaks("Modal", { list: ["alpha", "beta", "gamma"], drop: { type: "shadow" } }, { shadow });
+      d.append(p.el);
+      document.body.append(d);
+      d.showModal();
+      await p.ready;
+      window.modal = { d, p, root: p.el.shadowRoot || p.el };
+      window.panes = () =>
+        [d, ...[...d.querySelectorAll(".twk-portal-host")].map((h) => h.shadowRoot)].flatMap((r) => [
+          ...r.querySelectorAll(".twk-portal.is-open"),
+        ]);
+    }, shadow);
+    const press = async (handle) => {
+      const b = await handle.asElement().boundingBox();
+      await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      await page.waitForTimeout(350); // a pane's opening
+    };
+    await press(await page.evaluateHandle(() => window.modal.root.querySelector(".twk-select-trigger")));
+    await press(await page.evaluateHandle(() => window.panes().at(-1).querySelectorAll(".twk-select-option")[2]));
+    assert.equal(
+      await page.evaluate(() => window.modal.p.params.list),
+      "gamma",
+      `the option is picked (shadow: ${shadow})`,
+    );
+    await press(await page.evaluateHandle(() => window.modal.root.querySelector(".twk-trigger")));
+    await press(await page.evaluateHandle(() => window.panes().at(-1).querySelector(".twk-shadow-color")));
+    assert.equal(await page.evaluate(() => window.panes().length), 2, `both panes are open (shadow: ${shadow})`);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => window.modal.d.open), true, "and each Escape closed a pane, not the dialog");
+    await page.evaluate(() => (window.modal.p.destroy(), window.modal.d.remove()));
+  }
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// The editor's width was counted in ch, and a "." is narrower than a figure: "1.0" opened wider than its pill.
+test("a slider's editor opens exactly over its readout's target, decimals and units alike", async () => {
+  const { page, errors } = await fixture();
+  await build(page, "Pill", {
+    one: [1, 0, 2, 0.1],
+    whole: [5, 0, 10, 1],
+    unit: { type: "slider", value: 12.5, unit: "px" },
+  });
+  for (const row of await panelOf(page, "Pill").locator(".twk-slider").all()) {
+    const readout = row.locator(".twk-slider-value"),
+      text = await readout.boundingBox();
+    await readout.click();
+    const field = await row.locator(".twk-slider-input").boundingBox();
+    // the text, the pill's 6px either side of it, and the 4px of target around the pill
+    assert.ok(
+      Math.abs(field.width - (text.width + 20)) < 0.5 && Math.abs(field.x - (text.x - 10)) < 0.5,
+      `the readout is ${text.width}px from ${text.x}, its editor ${field.width}px from ${field.x}`,
+    );
+    await page.keyboard.press("Escape");
+  }
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// A text monitor's reading can be any length: the row keeps its label and cuts the reading with an ellipsis.
+test("a text monitor longer than its row keeps its label and ends in an ellipsis, inside the row", async () => {
+  const { page, errors } = await fixture();
+  await page.evaluate(async () => {
+    const { tweaks } = await import("/tweaks/core.js");
+    const p = tweaks("Long", {
+      status: { type: "monitor", get: () => "GET /api/v2/projects/184/render?quality=high → 504" },
+    });
+    document.body.append(p.el);
+    await p.ready;
+  });
+  await panelOf(page, "Long").locator(".twk-fps-val", { hasText: "504" }).waitFor();
+  const m = await panelOf(page, "Long")
+    .locator(".twk-fps")
+    .evaluate((row) => {
+      const r = row.getBoundingClientRect(),
+        label = row.querySelector(".twk-fps-label"),
+        val = row.querySelector(".twk-fps-val"),
+        v = val.getBoundingClientRect();
+      return {
+        label: label.getBoundingClientRect().width,
+        whole: label.scrollWidth,
+        inside: v.left >= r.left && v.right <= r.right,
+        cut: val.scrollWidth > val.clientWidth,
+        how: getComputedStyle(val).textOverflow,
+      };
+    });
+  assert.ok(m.label > m.whole - 1 && m.whole > 0, `the label is drawn whole: ${m.label}px of ${m.whole}px`);
+  assert.deepEqual([m.inside, m.cut, m.how], [true, true, "ellipsis"]);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// A long label gives way to what the row reads: a color row's swatch and value stay in the row (the trigger never
+// shrank below its label's whole width), and a monitor's label shows whole beside a short reading (it was capped at
+// half the row with room to spare).
+test("a long label stays inside a color row, and shows whole beside a monitor's short reading", async () => {
+  const { page, errors } = await fixture();
+  const label = "Primary button hover background";
+  await build(page, "Labels", {
+    [label]: "#7c5cff",
+    sky: { type: "color", label, value: "linear-gradient(90deg, #ff0000, #0000ff)" },
+    ms: { type: "monitor", label: "Average frame time in ms", value: 16.7 },
+  });
+  const m = await panelOf(page, "Labels").evaluate((panel) => {
+    const out = [...panel.querySelectorAll(".twk-color")].map((row) => {
+      const r = row.getBoundingClientRect();
+      return Math.max(...[...row.querySelectorAll("*")].map((n) => n.getBoundingClientRect().right)) - r.right;
+    });
+    const l = panel.querySelector(".twk-fps-label");
+    return { out, label: [l.clientWidth, l.scrollWidth] };
+  });
+  m.out.forEach((d, i) => assert.ok(d <= 0.5, `color row ${i} reaches ${d}px past its row`));
+  assert.ok(m.label[1] <= m.label[0], `the monitor's label is whole: ${m.label[0]} of ${m.label[1]}px`);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// The grip drags with the primary button only, as the kit's other drags do.
+test("a right- or middle-button drag on a text area's grip resizes nothing", async () => {
+  const { page, errors } = await fixture();
+  await build(page, "Grip", { note: { type: "text", value: "one\ntwo", rows: 3 } });
+  const row = panelOf(page, "Grip").locator(".twk-row-multiline");
+  const at = await row.evaluate((r) => {
+    const b = r.getBoundingClientRect();
+    return { x: b.right - 6, y: b.bottom - 6, h: r.querySelector("textarea").offsetHeight };
+  });
+  for (const button of ["right", "middle"]) {
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down({ button });
+    await page.mouse.move(at.x, at.y + 60, { steps: 4 });
+    await page.mouse.up({ button });
+    await page.keyboard.press("Escape");
+  }
+  assert.equal(await row.evaluate((r) => r.querySelector("textarea").offsetHeight), at.h);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// A pseudo-element takes no touch-action, so a finger on the drawn grip used to resize for one move and then pan the
+// page. Chromium only: it is the engine whose touch input a test can drive.
+test(
+  "a finger on a text area's grip drags its height, and the page stays put",
+  { skip: ENGINE !== "chromium" },
+  async () => {
+    const ctx = await browser.newContext({ viewport: { width: 400, height: 700 }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    await page.goto(base + "/fixture/fixture.html");
+    await page.waitForSelector("body[data-ready]");
+    await page.evaluate(async () => {
+      const { tweaks } = await import("/tweaks/core.js");
+      const p = tweaks("Notes", { note: { type: "text", value: "one\ntwo", rows: 3 } });
+      document.body.prepend(p.el);
+      document.body.style.minHeight = "3000px";
+      await p.ready;
+      scrollTo(0, 40);
+    });
+    const at = await panelOf(page, "Notes")
+      .locator(".twk-row-multiline")
+      .evaluate((row) => {
+        const r = row.getBoundingClientRect();
+        return { x: r.right - 13, y: r.bottom - 13, h: row.querySelector("textarea").offsetHeight, top: scrollY };
+      });
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: at.x, y: at.y }] });
+    for (let i = 1; i <= 10; i++) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: at.x, y: at.y + i * 8 }] });
+      await page.waitForTimeout(20);
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(200);
+    const now = await page.evaluate(() => [
+      document.querySelector(".twk-row-multiline textarea").offsetHeight,
+      scrollY,
+    ]);
+    assert.deepEqual(now, [at.h + 80, at.top], "80px taller, the page where it was");
+    await ctx.close();
+  },
+);
+
 test("every icon button is at least as wide as it is tall, with its icon in its middle", async () => {
   const { page, errors } = await fixture();
   await build(page, "Icons", {

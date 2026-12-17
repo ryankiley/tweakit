@@ -114,7 +114,7 @@ function createSides(meta: Meta, onChange: OnChange): Control {
   // An object naming no side stays quiet, as markup hands its whole dataset over when there's no data-value.
   if (!v && meta.value != null && (typeof meta.value !== "object" || Array.isArray(meta.value)))
     console.warn(
-      `[tweaks] sides "${name}": can't read ${JSON.stringify(meta.value)?.slice(0, 60)}, so it starts at 0; it takes one to four numbers or plain lengths, like "8px 16px"`,
+      `[tweaks] sides "${name}": can’t read ${JSON.stringify(meta.value)?.slice(0, 60)}, so it starts at 0; it takes one to four numbers or plain lengths, like "8px 16px"`,
     );
   v = v || [0, 0, 0, 0];
   let linked = v.every((x) => x === v[0]);

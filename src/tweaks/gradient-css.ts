@@ -2,11 +2,11 @@
  * chunk.
  * It reads `linear-`, `radial-` and `conic-gradient()` as Figma, devtools and a stylesheet write them, with or without
  * a `background:` in front or a second layer behind: `to` a side or a corner (a corner as its 45° on a square box), an
- * angle in any unit, `in <space>`, a conic's `from`, `at` a position in percent or keywords, a radial's shape and size,
+ * angle in any unit, `in <space>` and a hue method, a conic's `from`, `at` a position in percent or keywords, a radial's shape and size,
  * any color the picker takes (names too), one position or two per stop, and stops with none. What it can't hold reads
  * as CSS's default: a position in px or calc() is placed as if it had none, a stop past either end is brought to it,
  * and a color hint is skipped. A repeating gradient, or a stop whose color the picker can't read (a var()), isn't
- * read at all: null.
+ * read at all: null. A gradient as 0.7 saved it, an object of stops, reads as the linear gradient it was.
  * It writes one function, the space always named, each stop at its place. An easing is written out as stops, as
  * Larsen's "easing gradients" are, since the eye reads a straight blend's ends as an edge and no browser eases a
  * gradient itself (csswg-drafts#1332): 14 samples of the curve between each pair, each a color-mix in the gradient's
@@ -29,6 +29,9 @@ export interface Gradient {
   stops: Stop[];
   /** The CSS `<color-interpolation-method>` it blends through: `oklch`, `srgb`, `display-p3` and the like. */
   interpolation: string;
+  /** The way round the hue wheel when it isn't the shorter: `longer`, `increasing` or `decreasing`. Written only in a
+   *  space that has a hue. */
+  hue?: string;
   easing: Easing;
   /** Degrees as CSS counts them, 0 up and clockwise: a linear gradient's direction, or where a conic one starts. With
    *  none, the kind's own (facing()). */
@@ -54,6 +57,8 @@ const HEAD = /(repeating-)?(linear|radial|conic)-gradient\(/i,
   SPACE = /^(?:srgb|hsl|hwb|oklch|oklab|lch|lab|display-p3|rec2020)$/,
   // CSS blends these in sRGB when a gradient names no space, and anything newer in Oklab
   LEGACY = /^(?:#|rgba?\(|hsla?\(|hwb\(|[a-z]+$)/i,
+  POLAR = /^(?:hsl|hwb|lch|oklch)$/,
+  HUE = /^(?:longer|increasing|decreasing)$/,
   MIX = /^color-mix\((.*)\)$/i,
   // A radial gradient's size as CSS takes it: an extent keyword, or one or two lengths in px or %.
   RADIAL_SIZE =
@@ -88,6 +93,26 @@ type Read = Stop & { mix?: [string, string, number] };
 const near = (a: number, b: number, by: number) => Math.abs(a - b) < by;
 
 function parseGradient(css: unknown): Gradient | null {
+  // What a panel persisted under 0.7, or a preset from then, still holds: { stops: [{ color, pos }], interpolation,
+  // easing }, drawn left to right.
+  const old = css as { stops?: unknown; interpolation?: unknown; easing?: unknown } | null;
+  if (old && typeof old === "object" && Array.isArray(old.stops)) {
+    const stops = (old.stops as Stop[])
+        .filter((s) => s && typeof s.color == "string" && isColor(s.color) && Number.isFinite(s.pos))
+        .map((s) => ({ color: s.color.trim(), pos: clamp(s.pos, 0, 1) }))
+        .sort((a, b) => a.pos - b.pos),
+      [space, hue] = String(old.interpolation).toLowerCase().split(" ");
+    if (stops.length < 2) return null;
+    const g: Gradient = {
+      kind: "linear",
+      stops,
+      interpolation: SPACE.test(space) ? space : "oklch",
+      easing: Object.keys(KEYWORDS).includes(old.easing as string) ? (old.easing as Easing) : "linear",
+      center: { x: 50, y: 50 },
+    };
+    if (HUE.test(hue)) g.hue = hue;
+    return g;
+  }
   const m = typeof css === "string" && HEAD.exec(css);
   if (!m || m[1]) return null;
   const text = css as string,
@@ -114,7 +139,10 @@ function parseGradient(css: unknown): Gradient | null {
       const w = pre[k];
       if (w === "in") {
         space = pre[++k] || "";
-        if (pre[k + 2] === "hue") k += 2; // a hue method; the editor takes the shorter way round
+        if (pre[k + 2] === "hue") {
+          if (HUE.test(pre[k + 1])) out.hue = pre[k + 1]; // `shorter` is CSS's own, and goes unsaid
+          k += 2;
+        }
       } else if (w === "to") {
         let x = 0,
           y = 0;
@@ -207,6 +235,8 @@ function parseGradient(css: unknown): Gradient | null {
 /** The angle a gradient turns on: its own, or with none left to right, and a conic one from the top. */
 const facing = (g: Pick<Gradient, "kind" | "angle">) => g.angle ?? (g.kind === "conic" ? 0 : 90);
 const pct = (n: number) => +(n * 100).toFixed(2);
+// the space as CSS names it, with the hue's way round where the space has a hue
+const blend = (g: Gradient) => g.interpolation + (g.hue && POLAR.test(g.interpolation) ? ` ${g.hue} hue` : "");
 
 function stopList(g: Gradient): string {
   const plain = (s: Stop) => `${s.color} ${pct(s.pos)}%`,
@@ -216,10 +246,11 @@ function stopList(g: Gradient): string {
     const a = g.stops[i - 1],
       b = g.stops[i],
       span = b.pos - a.pos;
-    // two stops at one position are a hard edge: no samples between
-    if (curve && span > 1e-6)
-      for (const [x, y] of curve)
-        out.push(`color-mix(in ${g.interpolation}, ${a.color}, ${b.color} ${pct(y)}%) ${pct(a.pos + span * x)}%`);
+    // Two stops at one position are a hard edge: no samples between. By the places as written, to a hundredth of a
+    // percent: samples that print at one place with a stop, or with each other, read back as another easing or none.
+    const at = curve ? curve.map(([x]) => pct(a.pos + span * x)) : [];
+    if (curve && [pct(a.pos), ...at, pct(b.pos)].every((v, j, all) => !j || v > all[j - 1]))
+      curve.forEach(([, y], j) => out.push(`color-mix(in ${blend(g)}, ${a.color}, ${b.color} ${pct(y)}%) ${at[j]}%`));
     out.push(plain(b));
   }
   return out.join(", ");
@@ -237,7 +268,7 @@ function gradientCss(g: Gradient, direction?: string): string {
         : kind === "radial"
           ? `${g.shape ? g.shape + " " : ""}${g.size ? g.size + " " : ""}${at}`
           : `${facing(g)}deg`);
-  return `${kind}-gradient(in ${g.interpolation} ${head}, ${stopList(g)})`;
+  return `${kind}-gradient(in ${blend(g)} ${head}, ${stopList(g)})`;
 }
 
 export { parseGradient, gradientCss, facing, turn };

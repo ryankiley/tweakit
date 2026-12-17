@@ -65,8 +65,12 @@ function createProgress(meta: Meta, onChange: OnChange): Control {
     prev = now;
     if (v >= 1 && loop) v %= 1;
     bar.set(Math.min(v, 1));
-    if (v >= 1) pause();
-    else onChange((at = v), true); // a frame, not an edit
+    if (v >= 1) {
+      v = 1; // the end is the play's last frame: reaching it is no more an edit than passing through was
+      halt();
+    }
+    onChange((at = v), true); // a frame, not an edit
+    showState();
   };
   const play = () => {
     if (at >= 1) bar.set((at = 0)); // from the end, it starts over
@@ -75,7 +79,9 @@ function createProgress(meta: Meta, onChange: OnChange): Control {
     showState();
   };
   showState();
-  bar.el.addEventListener("pointerdown", pause); // a press on the track, before it moves anything
+  // A press on the track or its readout, before it moves anything: captured, as the slider's own press moves the value
+  // on the way down, and a panel stops a readout's press where it lands.
+  bar.el.addEventListener("pointerdown", pause, true);
   root.append(bar.el, playBtn);
 
   return {
@@ -88,6 +94,7 @@ function createProgress(meta: Meta, onChange: OnChange): Control {
     },
     get: () => at,
     destroy: halt,
+    live: () => !!raf,
     range: bar.range,
     resetOn: bar.resetOn,
   };

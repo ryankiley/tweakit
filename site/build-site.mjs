@@ -140,7 +140,7 @@ function renderPage(shell, pages, idx, chunks = [], version = "") {
   for (const ex of page.examples) {
     if (ex.css && /<\/style/i.test(ex.css))
       throw new Error(
-        `example "${ex.id || ex.title || "?"}": "</style" cannot appear in example CSS (it would close the page's <style> block)`,
+        `example "${ex.id || ex.title || "?"}": "</style" cannot appear in example CSS (it would close the page’s <style> block)`,
       );
   }
   const css = page.examples

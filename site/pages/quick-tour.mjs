@@ -69,7 +69,7 @@ export const examples = [
     id: "verbose",
     title: "The verbose escape hatch",
     prose: `<p>Any control can be written as <code>{ type, … }</code> to reach what the
-      shorthands can't say: the heavy controls (<a href="./color-and-gradient.html">shadow</a>,
+      shorthands can’t say: the heavy controls (<a href="./color-and-gradient.html">shadow</a>,
       <a href="./motion.html">motion, spring, cubic-bézier, plot</a>,
       <a href="./monitors.html">monitors</a>…) and per-control options. Every object form
       also accepts <code>render</code>, <code>disabled</code> and <code>hint</code> (covered in

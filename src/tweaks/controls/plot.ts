@@ -212,7 +212,7 @@ export function parseExpr(src: unknown): Expr | string {
         ? "nothing inside the parentheses"
         : 'unmatched ")"'
       : left.t === "comma"
-        ? '"," outside a function\'s parentheses'
+        ? '"," outside a function’s parentheses'
         : left.t === "op"
           ? `"${left.v}" needs a value on each side`
           : "not a valid expression";

@@ -861,7 +861,7 @@ test("a markup host with an unknown data-twk type is skipped with a warning nami
     assert.equal(host.children.length, 0);
     assert.ok(
       msgs.some((m) =>
-        m.includes('data-twk="slidr": "slidr" isn\'t a control type — did you mean "slider"? It is skipped.'),
+        m.includes('data-twk="slidr": "slidr" isn’t a control type — did you mean "slider"? It is skipped.'),
       ),
     );
     const types = msgs
@@ -880,7 +880,7 @@ test("a markup host with an unknown data-twk type is skipped with a warning nami
   try {
     assert.ok(
       (await warnings(() => enhance(toggle))).some((m) =>
-        m.includes('"toggle" isn\'t a control type — did you mean "checkbox"?'),
+        m.includes('"toggle" isn’t a control type — did you mean "checkbox"?'),
       ),
       "another library's name finds ours",
     );

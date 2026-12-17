@@ -315,3 +315,16 @@ const annotated: Schema = { a: { type: "slidr", value: 1 } };
 const annotatedDeep: Schema = { f: { g: { type: "chekbox" } } };
 const annotatedOk: Schema = { a: { type: "slider", value: 1 }, f: { inner: 1, type: 3 }, g: { type: "checkbox" } };
 tweaks("Annotated", annotatedOk);
+
+// A button that acts on the panel it is in, with a block body, as the guide writes it. An expression body
+// (`() => self.reset()`) hands the call's type back as the action's, so the panel's type would turn on its own
+// initializer (TS7022).
+const self = tweaks("Self", {
+  size: 10,
+  again: {
+    action: () => {
+      self.reset();
+    },
+  },
+});
+expect<Equal<typeof self.params.size, number>>();

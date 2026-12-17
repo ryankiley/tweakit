@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import "./_setup-dom.mjs";
-import { loadSingle, wait, quiet } from "./_helpers.mjs";
+import { loadSingle, wait, quiet, warnings } from "./_helpers.mjs";
 
 const { tweaks } = await loadSingle();
 const put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -116,5 +116,68 @@ test("a reload against the same schema changes nothing: what was reconciled is s
   } finally {
     q.destroy();
     localStorage.removeItem("tw:rc-c");
+  }
+});
+
+// 0.7's gradient control saved an object, { stops: [{ color, pos }], interpolation, easing }, and drew it left to
+// right. The color control that took its place holds a CSS string and handed the object to its picker, which refused
+// it as no color: a tuned gradient, and every preset's, fell back to the schema's.
+test("a gradient 0.7 saved as an object of stops comes back as the gradient it was: from the store, a preset and set()", async () => {
+  const old = (stops, more) => ({
+    stops: stops.map((color, i) => ({ color, pos: i / (stops.length - 1) })),
+    interpolation: "oklch",
+    easing: "linear",
+    ...more,
+  });
+  put("tw:rc-g", {
+    v: 1,
+    values: { sky: old(["#00ff00", "#0000ff"]), tint: "#123456" },
+    defaults: { sky: old(["#ff0000", "#0000ff"]), tint: "#7c5cff" },
+  });
+  put("tw:rc-g:presets", {
+    v: 1,
+    presets: {
+      Night: { sky: old(["#000000", "#222244"], { interpolation: "srgb", easing: "ease" }), tint: "#000000" },
+    },
+  });
+  let p;
+  const said = await warnings(
+    async () => (p = await build({ sky: "linear-gradient(90deg, #ff0000, #0000ff)", tint: "#7c5cff" }, "rc-g")),
+  );
+  try {
+    assert.deepEqual(said, [], "read, with nothing to say");
+    assert.deepEqual(p.params, { sky: "linear-gradient(in oklch 90deg, #00ff00 0%, #0000ff 100%)", tint: "#123456" });
+    p.loadPreset("Night");
+    for (let i = 0; i < 60 && p.params.tint !== "#000000"; i++) await wait(20);
+    // its blend space and its easing with it, the easing written out as CSS has none of its own
+    assert.match(p.params.sky, /^linear-gradient\(in srgb 90deg, #000000 0%, color-mix\(in srgb, .* #222244 100%\)$/);
+    p.set("sky", old(["#ffffff", "#808080", "#000000"]));
+    assert.equal(p.params.sky, "linear-gradient(in oklch 90deg, #ffffff 0%, #808080 50%, #000000 100%)");
+    // and the next save holds it as today's string
+    for (let i = 0; i < 60 && typeof record("tw:rc-g").values.sky !== "string"; i++) await wait(20);
+    assert.equal(record("tw:rc-g").values.sky, p.params.sky);
+  } finally {
+    p.destroy();
+    localStorage.removeItem("tw:rc-g");
+    localStorage.removeItem("tw:rc-g:presets");
+  }
+});
+
+// Stops come out of a store a person may have edited by hand: a color is trimmed as a CSS string's is (a no-break space
+// beside it made CSS the browser rejects), and one that isn't a string is no stop.
+test("a 0.7 gradient's stop colors are trimmed, and a stop whose color isn't a string is dropped", async () => {
+  const p = await build({ sky: "linear-gradient(90deg, #ff0000, #0000ff)" }, "rc-t");
+  try {
+    p.set("sky", {
+      stops: [
+        { color: "\u00a0#ff0000\u00a0", pos: 0 },
+        { color: ["#00ff00"], pos: 0.5 },
+        { color: "#0000ff", pos: 1 },
+      ],
+    });
+    assert.equal(p.params.sky, "linear-gradient(in oklch 90deg, #ff0000 0%, #0000ff 100%)");
+  } finally {
+    p.destroy();
+    localStorage.removeItem("tw:rc-t");
   }
 });

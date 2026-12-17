@@ -93,7 +93,7 @@ test('x, a constant or a closing parenthesis before a name or "(" multiplies too
     ["sin(x", 'missing ")"'],
     ["x)", 'unmatched ")"'],
     ["()", "nothing inside the parentheses"],
-    ["x,2", '"," outside a function\'s parentheses'],
+    ["x,2", '"," outside a function’s parentheses'],
   ])
     assert.equal(parseExpr(s), why, s);
   // The whitelist holds on every new path.

@@ -133,7 +133,8 @@ function createInterval(meta: Meta, onChange: OnChange): Control {
     v0 = 0,
     loAt = 0,
     hiAt = 0,
-    off = 0;
+    off = 0,
+    still = false; // a press that waits for the pointer to move, and hasn't yet
   // The rect is in the pointer's own px, so an ancestor transform cancels by itself, as on the single slider.
   const valFromX = (x: number) => {
     const p = clamp((x - rect!.left) / rect!.width, 0, 1);
@@ -152,13 +153,16 @@ function createInterval(meta: Meta, onChange: OnChange): Control {
     hiAt = hi;
     active = !onEnd && v > lo && v < hi ? "band" : nearer;
     off = onEnd ? (nearer === "lo" ? lo : hi) - v : 0;
+    still = onEnd || active === "band"; // only a press beside the band lands at once
   };
   const grab = (x: number) => {
     const v = valFromX(x);
     if (active === "band") {
-      const d = clamp(v - v0, min - loAt, max - hiAt);
-      lo = clamp(q(loAt + d), min, max);
-      hi = clamp(Math.max(lo, q(hiAt + d)), min, max);
+      // One end lands on the grid and the other is the band's width on from it. Each rounded on its own, a tie
+      // could fall either way and the band came back a step narrower.
+      const w = q(hiAt) - q(loAt);
+      lo = q(clamp(loAt + v - v0, min, max - w));
+      hi = clamp(q(lo + w), lo, max);
       render();
     } else active === "lo" ? setLo(v + off) : setHi(v + off);
     emit();
@@ -171,11 +175,14 @@ function createInterval(meta: Meta, onChange: OnChange): Control {
       track.classList.add("is-active");
       press(e.clientX);
       // a press beside the band lands its end at once; one on an end or the band waits for the pointer to move
-      if (!off && active !== "band") grab(e.clientX);
+      if (!still) grab(e.clientX);
       // preventDefault killed click-to-focus; focus without a ring
       (active === "hi" ? hHi : hLo).focus({ focusVisible: false });
     },
     onMove: (e) => {
+      // sideways travel moves it; a wobble up or down on an end or the band is no edit, and snaps nothing to the grid
+      if (still && valFromX(e.clientX) === v0) return;
+      still = false;
       grab(e.clientX);
       rubberBand(track, rect!, e.clientX);
     },

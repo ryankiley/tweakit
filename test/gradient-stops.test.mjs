@@ -92,3 +92,37 @@ test("a drag past a neighbour reorders the handles on release and keeps focus on
     r.p.destroy();
   }
 });
+
+// End carries a stop to its neighbour, and the two then share a place: a hard edge, the stop on its near side. The
+// plus adds one "after the selected one", midway to the next, which is that same place. It goes on the near side with
+// the stop it follows, between the two it was mixed from; added past the neighbour instead, as it once was, it
+// recolored everything beyond the edge.
+test("a stop added after one that met its neighbour stays on that stop's side of the edge", () => {
+  const r = ramp(three);
+  try {
+    const mid = r.handles()[1];
+    mid.focus();
+    key(mid, { key: "End" });
+    assert.deepEqual(r.pos(), [0.1, 0.8, 0.8]);
+    r.p.el.querySelector(".twk-gradient-add").click();
+    const stops = parseGradient(r.p.params.g).stops;
+    assert.deepEqual(r.pos(), [0.1, 0.8, 0.8, 0.8]);
+    assert.equal(stops[3].color, "#ff0000", "the ramp still ends on the red past the edge");
+    assert.equal(stops[2].color, "#0000ff", "with the blue that met it before it");
+    assert.match(stops[1].color, /^oklch\(/, "and the new stop before them both");
+    const hs = r.handles();
+    assert.deepEqual(
+      hs.map((h) => h.style.getPropertyValue("--stop")),
+      stops.map((s) => s.color),
+      "the handles in the stops' order",
+    );
+    assert.equal(hs[1].dataset.sel, "true", "the new stop selected");
+    assert.deepEqual(r.aria(hs[1]), ["10", "80", "80", "80%"], "its span from the stop before to the edge");
+    // its keys keep to that span: a step left, and the edge stays an edge
+    hs[1].focus();
+    key(hs[1], { key: "ArrowLeft" });
+    assert.deepEqual(r.pos(), [0.1, 0.79, 0.8, 0.8]);
+  } finally {
+    r.p.destroy();
+  }
+});

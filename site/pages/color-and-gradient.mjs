@@ -19,7 +19,7 @@ export const examples = [
     title: "Color",
     prose: `<p>Any hex or CSS color-function string builds one. The row has two parts: its value is a text
       field, to type or paste a color into, and its swatch, with the label, opens the picker. (A gradient is
-      too long for a field: its row is one target, and reads the gradient's kind.) Hex in, but
+      too long for a field: its row is one target, and reads the gradient’s kind.) Hex in, but
       the picker works in OKLCH and can emit hex, <code>rgb()</code>, <code>hsl()</code>,
       <code>oklch()</code> and the other wide-gamut notations (switch the format inside the picker).
       P3-only colors survive instead of clipping. The param is always a CSS-ready string.</p>
@@ -47,31 +47,35 @@ export const examples = [
   {
     id: "gradient",
     title: "Gradient",
-    prose: `<p>A gradient is a color's other form, not a control of its own. Pick <strong>Linear</strong>,
-      <strong>Radial</strong> or <strong>Angular</strong> (CSS's conic) in a color's picker and a gradient is made from the
+    prose: `<p>A gradient is a color’s other form, not a control of its own. Pick <strong>Linear</strong>,
+      <strong>Radial</strong> or <strong>Angular</strong> (CSS’s conic) in a color’s picker and a gradient is made from the
       color, fading to clear; or write one in the schema as CSS,
       <code>"linear-gradient(135deg, #f97316, #7c3aed)"</code>, which builds the same control. The value is
-      that CSS string, ready for <code>background</code>, whichever it holds.</p>
+      that CSS string, ready for <code>background</code>, whichever it holds. A gradient is rewritten in
+      the control’s own form as it is read, with the blend space named and every stop given a percentage. What
+      that form can’t hold is read as its nearest: a corner (<code>to top right</code>) as the 45° angle,
+      a stop placed in <code>px</code> or <code>calc()</code> as if it had no place, a color hint as none, and a
+      second layer not at all. One whose stop is a <code>var()</code>, and a repeating gradient, is not read.</p>
       <p>Drag stops along the bar, past one another if you like (or Tab to one and nudge it with the arrow
       keys, as far as its neighbours). Double-click the bar or press + to add one, select a stop to recolor
       it with the full picker, and press − (or Delete, or drag it off the bar) to remove it, down to two. A
       linear gradient takes an angle, an angular one an angle and a center, a radial one a
       center. The ⇄ beside those fields flips the gradient end for end.</p>
-      <p>It reads CSS too. Type or paste a gradient from Figma or devtools into a color's field, or
+      <p>It reads CSS too. Type or paste a gradient from Figma or devtools into a color’s field, or
       <a href="panel-api.html#ex-copy-paste">pick the row</a> and paste one onto it, and that is the value:
       stops, angle, center and blend space. Pick the row and copy to take its CSS out.
-      <code>panel.set()</code> takes the same string. Back on <strong>Solid</strong> the selected stop's
+      <code>panel.set()</code> takes the same string. Back on <strong>Solid</strong> the selected stop’s
       color is left, and the gradient is kept: it returns as it was, unless the color has changed since,
       when it is made afresh.</p>
-      <p>The ramp blends in whichever color space the picker's mode names: switch the mode
-      to RGB and the blend goes through sRGB (muddier; that's what <code>rgb()</code> blends
+      <p>The ramp blends in whichever color space the picker’s mode names: switch the mode
+      to RGB and the blend goes through sRGB (muddier; that’s what <code>rgb()</code> blends
       look like); OKLCH stays perceptually even. The space is written into the value,
       <code>linear-gradient(in oklch …)</code>, so the CSS matches the preview exactly.</p>
       <p>Beside the mode, <strong>easing</strong>. A gradient blends in a straight line between
       stops, and the eye reads where a straight blend starts and stops as an edge, most
       visibly in a fade to transparent. Pick <code>ease-in-out</code> and the ramp eases between
       each pair of stops instead. No browser eases a gradient natively, so the value carries the
-      curve as 16 stops per segment, each a <code>color-mix()</code> in the ramp's own blend
+      curve as 14 stops per segment, each a <code>color-mix()</code> in the ramp’s own blend
       space; read back, those stops are the easing again.</p>`,
     css: `
       #ex-gradient .ex-live { min-height: 200px; transition: background 0.15s; }`,
@@ -97,10 +101,10 @@ export const examples = [
       param is the fields plus <code>css</code>, the shadow as CSS, so
       <code>el.style.boxShadow = p.lift.css</code> is the whole wiring. Author it as fields
       or as a <code>box-shadow</code> string.</p>
-      <p>The pane's preview draws the shadow on the element it's for, scaled down to fit, so it
+      <p>The pane’s preview draws the shadow on the element it’s for, scaled down to fit, so it
       reads there as it will on the page. Say how big that element is with <code>size</code>, its width
       in px or <code>[width, height]</code> (in markup, <code>data-size="440,440"</code>): a shadow made
-      for a 440px plate then shows as it falls on the plate, where the preview's own 64px card would
+      for a 440px plate then shows as it falls on the plate, where the preview’s own 64px card would
       lose a large negative spread altogether. Without <code>size</code>, the card grows from 64px only
       as far as the shadow needs to stay in view, sized as the pane opens and held while you edit.</p>`,
     target: `<div class="sh-card">Card</div>`,
@@ -133,11 +137,11 @@ export const examples = [
       from, the upload below them, and Clear, which clears the param to <code>""</code>. An upload stays in the browser and is held to 10 MB
       (<code>maxSize</code>, in bytes). A picture longer than 2560px on its long side is drawn
       down to it first (<code>fit</code>, in px, or <code>false</code> to keep uploads as they are),
-      and one over 1.5 MB is redrawn at its size, so a phone photo can't fill storage. A JPEG stays a JPEG at <code>quality</code> 0.85;
+      and one over 1.5 MB is redrawn at its size, so a phone photo can’t fill storage. A JPEG stays a JPEG at <code>quality</code> 0.85;
       anything else stays a PNG when that comes to 1.5 MB or less, as a screenshot does, so its
-      text isn't smudged, and past that is a JPEG, or a WebP when it has transparency. The redraw keeps
+      text isn’t smudged, and past that is a JPEG, or a WebP when it has transparency. The redraw keeps
       Display P3 where the browser can. A GIF, an SVG, or an animated PNG or WebP is kept as it is, and a JPEG or PNG kept as it
-      is loses its Exif and XMP, GPS included, so a photo's location doesn't ride into a save or a paste. An Ultra HDR photo
+      is loses its Exif and XMP, GPS included, so a photo’s location doesn’t ride into a save or a paste. An Ultra HDR photo
       keeps the XMP that holds only its gain map, so it stays HDR. <code>upload: false</code> leaves only the tiles,
       <code>clear: false</code> leaves out Clear for a choice that must keep a value, and
       <code>cols</code> sets the tiles per row, up to 6.</p>`,

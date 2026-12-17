@@ -192,9 +192,21 @@ test("the editor opens at the readout's own width, and widens only for text that
   readout.getBoundingClientRect = () => ({ ...box(), width: 15.5 });
   readout.dispatchEvent(new window.Event("click", { bubbles: true }));
   const input = s.root.querySelector(".twk-slider-input");
-  assert.equal(input.style.width, "max(15.5px, 2ch)", "the hover's pill, not a wider field");
+  // in px alone: counted in ch, the "." of "1.0" would open it wider than the pill
+  assert.equal(input.style.width, "15.5px", "the hover's pill, not a wider field");
   input.value = "12345";
   input.dispatchEvent(new window.Event("input", { bubbles: true }));
   assert.equal(input.style.width, "max(15.5px, 5ch)");
+  s.done();
+});
+
+// Under a scaled or zoomed ancestor the rect is in screen px: half the pill under scale(0.5), which clipped the text.
+test("under a scaled ancestor the editor opens at the pill's layout width, not its screen width", async () => {
+  const s = await sliders["mounted alone"]();
+  const readout = s.root.querySelector(".twk-slider-value");
+  readout.getBoundingClientRect = () => ({ ...box(), width: 23.5 });
+  Object.defineProperty(readout, "offsetWidth", { value: 47, configurable: true });
+  readout.dispatchEvent(new window.Event("click", { bubbles: true }));
+  assert.equal(s.root.querySelector(".twk-slider-input").style.width, "47px");
   s.done();
 });

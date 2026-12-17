@@ -8,14 +8,14 @@ export const meta = {
 
 export const intro = `
 <p>These controls edit plain values that feed straight into your own animation code: a
-transition's timing, a spring's parameters, a CSS easing curve, a function of <code>x</code>.
+transition’s timing, a spring’s parameters, a CSS easing curve, a function of <code>x</code>.
 All of them are lazy-loaded heavy controls.</p>`;
 
 export const examples = [
   {
     id: "motion",
     title: "Motion",
-    prose: `<p><code>{ type: "motion" }</code> is one control for a transition's timing: an
+    prose: `<p><code>{ type: "motion" }</code> is one control for a transition’s timing: an
       easing curve with a duration, or a spring tuned by feel (duration + bounce), switched
       inside the popover over one value. Either way the param carries the CSS it resolves
       to, <code>duration</code> in ms and an <code>easing</code> string
@@ -53,13 +53,13 @@ export const examples = [
   {
     id: "pieces",
     title: "Spring and bézier on their own",
-    prose: `<p>When the motion isn't a transition, use the editors inside Motion alone.
+    prose: `<p>When the motion isn’t a transition, use the editors inside Motion alone.
       <code>{ type: "spring" }</code> has two modes, physics (stiffness / damping / mass) and
       time (duration + bounce), and resolves to <code>{ stiffness, damping, mass }</code>
       either way (plus the time pair when tuned by feel) for a simulation that reads them
       every frame (the ball here is a tiny integrator). <code>{ type: "cubicbezier" }</code>
       is the bare four-number curve for anything that takes a timing function on its own
-      (the dot's keyframe animation). Drag its two handles, or use the <strong>Ease</strong>
+      (the dot’s keyframe animation). Drag its two handles, or use the <strong>Ease</strong>
       row under the graph: it holds the curve as text and takes four numbers, a keyword such
       as <code>ease-out</code>, or a pasted <code>cubic-bezier(…)</code>.</p>`,
     target: `
@@ -110,11 +110,11 @@ export const examples = [
     id: "progress",
     title: "Progress",
     prose: `<p><code>{ type: "progress" }</code> is a playhead: one number from 0 to 1. Scrub
-      it on the slider's own track, or press play and it runs to 1 over <code>duration</code>
+      it on the slider’s own track, or press play and it runs to 1 over <code>duration</code>
       ms (1000 by default), then stops, and the button offers to play it again. With <code>loop: true</code> a
       play wraps round instead. A press on the track, a key or a typed value
       pauses a play, and <code>panel.set()</code> moves the playhead. What the number means is
-      yours: here it is the time of a paused CSS animation, so every frame of the card's
+      yours: here it is the time of a paused CSS animation, so every frame of the card’s
       entrance can be held and looked at.</p>`,
     target: `<div class="pg-stage"><div class="pg-card"></div></div>`,
     css: `

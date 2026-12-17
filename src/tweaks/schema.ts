@@ -290,7 +290,7 @@ function baseMetaFor(key: string, value: any, depth = 0): Meta | null {
     const need = REQUIRED[value.type];
     if (hasOwn(value, need) || hasOwn(value, "value")) {
       console.error(
-        `[tweaks] malformed "${value.type}" schema value for "${key}" — ${hasOwn(value, need) ? `its ${need} can't be used` : `it needs ${need}${value.type === "point" ? " or a { x, y } value" : ""}`}; control skipped`,
+        `[tweaks] malformed "${value.type}" schema value for "${key}" — ${hasOwn(value, need) ? `its ${need} can’t be used` : `it needs ${need}${value.type === "point" ? " or a { x, y } value" : ""}`}; control skipped`,
       );
       return null;
     }
@@ -311,7 +311,12 @@ function baseMetaFor(key: string, value: any, depth = 0): Meta | null {
   // meant as one, and skipped: built as a folder, `bezier`'s value array would read as a slider's [value, min, max].
   // With none it's a folder with a child named `type` (`font: { type: "Inter", size: 12 }`). The words are lazy.
   else if (plain(value) && typeof value.type === "string") {
-    const control = hasOwn(value, "value") || Array.isArray(value.options) || typeof value.action === "function";
+    // `stops`: the gradient type's, which the color control took over
+    const control =
+      hasOwn(value, "value") ||
+      Array.isArray(value.options) ||
+      (value.type === "gradient" && Array.isArray(value.stops)) ||
+      typeof value.action === "function";
     // Said once the build is done, not during it: a console that throws can't cost the panel.
     Promise.resolve().then(() =>
       notice(

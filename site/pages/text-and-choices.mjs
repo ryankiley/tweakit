@@ -3,7 +3,7 @@
 export const meta = {
   slug: "text-and-choices",
   title: "Text & choices",
-  description: "Tweakit's text input, checkbox, dropdown list and radio grid, each driving a live target.",
+  description: "Tweakit’s text input, checkbox, dropdown list and radio grid, each driving a live target.",
 };
 
 export const intro = `
@@ -71,7 +71,7 @@ export const examples = [
     id: "list",
     title: "List",
     prose: `<p>An array of strings is a dropdown. Options can also be
-      <code>{ value, label }</code> pairs when the displayed text shouldn't be the value.
+      <code>{ value, label }</code> pairs when the displayed text shouldn’t be the value.
       Here the value lands on <code>mix-blend-mode</code>. With the list open, typing moves
       to the option whose label starts with the letters you just typed, and the same letter
       again moves on to the next match; Enter or a click still picks it.</p>`,

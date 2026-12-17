@@ -162,3 +162,25 @@ test("a save storage refuses is said once, not on every save", async () => {
   assert.equal(msgs.filter((m) => m.includes('"tw:pd-h"') && m.includes("refused")).length, 1, msgs.join("\n"));
   localStorage.removeItem("tw:pd-h");
 });
+
+// Another tab's save that lands while this tab's own is still waiting moves only the rows this tab hasn't touched since
+// its last save; this tab's edit stays, and its save writes both.
+test("another tab's save keeps this tab's edit still waiting to be saved, and the next save holds both", async () => {
+  localStorage.removeItem("tw:pd-two");
+  const p = await build({ x: [1, 0, 10, 1], y: [1, 0, 10, 1] }, "pd-two");
+  try {
+    await wait(200);
+    p.set("y", 7); // this tab's edit, its save due in 150 ms
+    await wait(20);
+    fromOtherTab("tw:pd-two", { v: 1, values: { x: 5, y: 1 }, defaults: { x: 1, y: 1 } }); // the other tab moved x
+    assert.deepEqual({ ...p.params }, { x: 5, y: 7 }, "x from the other tab, y kept");
+    await wait(300);
+    assert.deepEqual(record("tw:pd-two").values, { x: 5, y: 7 });
+    // once saved, y is no longer this tab's own: the next save from elsewhere moves it
+    fromOtherTab("tw:pd-two", { v: 1, values: { x: 5, y: 2 }, defaults: { x: 1, y: 1 } });
+    assert.equal(p.params.y, 2);
+  } finally {
+    p.destroy();
+    localStorage.removeItem("tw:pd-two");
+  }
+});
