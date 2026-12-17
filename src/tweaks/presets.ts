@@ -1,16 +1,19 @@
-/* The presets menu (opts.persist): the toolbar button's pane for saving, loading and deleting named snapshots. Its own
+/* The presets menu (opts.persist, or presets written in opts.presets): the toolbar button's pane for saving, loading
+ * and deleting named snapshots. Its own
  * chunk, loaded when the button is first hovered, focused or pressed: a panel whose button nobody reaches never
  * downloads it. */
 import { el, btn, txt, popover, quietFocus } from "./shared.js";
 import type { Tr } from "./shared.js";
 
-/** Build the menu on `trigger`. `save` is false when storage refused the write. Returns the popover, which owns the
+/** Build the menu on `trigger`. `fixed` names the presets written in code: loaded, never saved over or deleted. `save`
+ *  is null without storage, which leaves the save row out, and returns false when storage refused the write. Returns the popover, which owns the
  *  button's clicks from here on. `announce` and the delete icon come from the core: imported here, they would split
  *  feedback.ts and icons.ts into a chunk of their own that every panel downloads. `tr` is the panel's words. */
 export const presetsMenu = (
   trigger: HTMLButtonElement,
   names: () => string[],
-  save: (nm: string) => boolean,
+  fixed: string[],
+  save: ((nm: string) => boolean) | null,
   load: (nm: string) => void,
   remove: (nm: string) => void,
   announce: (msg: string) => void,
@@ -30,7 +33,8 @@ export const presetsMenu = (
   const saveBtn = txt("button", "twk-presets-savebtn", tr("save", "Save"));
   saveRow.append(input, saveBtn);
   const list = el("div", "twk-presets-list");
-  menu.append(saveRow, list);
+  if (save) menu.append(saveRow);
+  menu.append(list);
   const renderList = () => {
     const all = names();
     list.replaceChildren();
@@ -50,7 +54,8 @@ export const presetsMenu = (
         remove(nm);
         renderList();
       });
-      row.append(loadBtn, del);
+      row.append(loadBtn);
+      if (!fixed.includes(nm)) row.append(del);
       list.append(row);
     }
   };
@@ -61,7 +66,11 @@ export const presetsMenu = (
       input.focus();
       return;
     }
-    if (!save(nm)) {
+    if (fixed.includes(nm)) {
+      announce(tr("presetFixed", "Preset {name} is built in: save under another name", { name: nm }));
+      return;
+    }
+    if (!save!(nm)) {
       announce(tr("presetFull", "Preset {name} not saved: storage is full", { name: nm }));
       return;
     }
@@ -76,7 +85,7 @@ export const presetsMenu = (
     align: "end",
     onOpen: () => {
       renderList();
-      input.focus();
+      (save ? input : list.querySelector("button"))?.focus();
     },
   });
   saveBtn.addEventListener("click", doSave);

@@ -178,6 +178,9 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   // Storage keys — opt-in via opts.persist (a string key, or `true` to key by name).
   const persistKey = opts.persist ? `tw:${opts.persist === true ? name : opts.persist}` : null;
   const presetsKey = persistKey ? `${persistKey}:presets` : null;
+  // opts.presets as an object: presets written in code, by name. Read-only, listed ahead of the saved ones, and there
+  // with or without persist.
+  const fixed: Record<string, Record<string, unknown>> = isObj(opts.presets) ? opts.presets : {};
   // Two live panels on one key overwrite each other's saves, the last write winning: say so. A remount after destroy()
   // is fine.
   // The key is held until destroy(), or until a failed build leaves the panel unable to save: a remount then is quiet
@@ -500,15 +503,16 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   };
   // A reset of `list` alone, one notify; `key` is what on() is told changed.
   // Its own undo step, as randomize and a paste are: an edit still settling is committed first, not folded in.
+  const resetOne = (e: Entry) => {
+    try {
+      assignDefault(e);
+    } catch (err) {
+      console.error(`[tweaks] resetting "${e.id}" failed — control skipped:`, err);
+    }
+  };
   const resetEach = (list: Entry[], key?: string) => {
     undoApi?.flush();
-    for (const e of list) {
-      try {
-        assignDefault(e);
-      } catch (err) {
-        console.error(`[tweaks] resetting "${e.id}" failed — control skipped:`, err);
-      }
-    }
+    list.forEach(resetOne);
     last = key;
     notify();
     undoApi?.flush();
@@ -575,7 +579,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   const resetBtn = makeResetBtn(resetAll, tr);
   // Presets share persistence's storage, so the button needs it on.
   let presetsBtn: HTMLButtonElement | null = null;
-  if (persistKey && opts.presets !== false) {
+  if ((persistKey || Object.keys(fixed).length) && opts.presets !== false) {
     // opts.presets:false keeps the saving, without the menu
     presetsBtn = toolbarBtn("", ICON_PRESETS, tr("presets", "Presets"));
     presetsBtn.setAttribute("aria-haspopup", "dialog"); // a field and buttons, not menu items
@@ -965,12 +969,24 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     all[nm] = toRefs(snapshot());
     return writePresets(all);
   };
+  // the panel's own first, then the saved ones; one saved under an own name is hidden by it
+  const presetNames = () => [...new Set([...Object.keys(fixed), ...Object.keys(listPresets())])];
   // re-read at replay: a delete queued ahead of it wins
   const loadPreset = (nm: string) => {
-    const all = listPresets();
-    if (!all[nm]) return;
+    const all = listPresets(),
+      own = hasOwn(fixed, nm) && fixed[nm];
+    if (!own && !all[nm]) return;
     undoApi?.flush(); // one undo step of its own
-    restore(all[nm]);
+    if (own) {
+      // one written in code: the defaults, then the values it names, by dotted path or nested
+      for (const e of entries) {
+        resetOne(e);
+        const v = hasOwn(own, e.id) ? own[e.id] : atPath(own, e.path);
+        if (v !== undefined) tryAssign(e, v);
+      }
+      last = undefined;
+      notify();
+    } else restore(all[nm]);
     undoApi?.flush();
   };
   const deletePreset = (nm: string) => {
@@ -1263,8 +1279,9 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
           made = true;
           return m.presetsMenu(
             b,
-            () => Object.keys(listPresets()),
-            savePreset,
+            presetNames,
+            Object.keys(fixed),
+            presetsKey ? savePreset : null,
             loadPreset,
             deletePreset,
             announce,
@@ -1496,6 +1513,8 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
       for (const p of folded)
         for (const { el: f } of foldersAt(p, 1))
           setCollapsed(f, f.firstElementChild!, f.lastElementChild as HTMLElement, true);
+    for (const nm in fixed)
+      for (const k in fixed[nm]) if (!entries.some((e) => e.id === k || e.path[0] === k)) notice("presetKey", nm, k);
     if (conditionals.length) {
       // A key no sibling has, and no dotted path from the top reaches, reads the first control so keyed anywhere.
       const byKey = new Map<string, Entry>();
@@ -1823,7 +1842,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     // Presets API (no-ops without opts.persist); before ready they queue like set() does.
     // queued before ready counts as saved; once built, whether storage took it
     savePreset: (nm) => {
-      if (phase > Phase.Live || !presetsKey || !nm) return false;
+      if (phase > Phase.Live || !presetsKey || !nm || hasOwn(fixed, nm)) return false;
       let ok = true;
       later(() => {
         ok = savePreset(nm);
@@ -1832,14 +1851,14 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     },
     // whether it's stored now; a save still queued before ready isn't yet
     loadPreset: (nm) => {
-      if (phase > Phase.Live || !listPresets()[nm]) return false;
+      if (phase > Phase.Live || !(hasOwn(fixed, nm) || listPresets()[nm])) return false;
       later(() => loadPreset(nm));
       return true;
     },
     deletePreset: (nm) => {
       if (presetsKey) later(() => deletePreset(nm));
     },
-    presets: () => (destroyed() ? [] : Object.keys(listPresets())),
+    presets: () => (destroyed() ? [] : presetNames()),
     // no-ops without opts.undo; queued before ready, in order
     undo: () => {
       if (undoApi) later(undoApi.undo);

@@ -195,6 +195,7 @@ test("with every word replaced, every control and pane, in every state the revie
       "presetLoaded",
       "presetSaved",
       "presetFull",
+      "presetFixed",
       "presetDelete",
       "notAnImage",
       "unreadable",
