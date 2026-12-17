@@ -797,6 +797,9 @@ export interface TweaksOptions {
   draggable?: boolean;
   /** Set `false` for a bare panel (no copy/reset/presets toolbar). */
   toolbar?: boolean;
+  /** Start folded: `true` folds the panel itself; a list of dotted folder paths (`["advanced", "card.shadow"]`)
+   *  folds those folders. A path that names no folder warns. A click, `collapse()` or `fromJSON()` changes it after. */
+  collapsed?: boolean | readonly string[];
   /** Enable debounced undo/redo (⌘Z / ⇧⌘Z while the panel is hovered/focused). */
   undo?: boolean;
   /** Custom reset handler (e.g. restore real app defaults + rebuild). */
@@ -889,6 +892,10 @@ export interface Panel<P = any> {
    *  `"card.size"`), only the folder, tab page or control there, as Alt+Backspace on a folder's header does; that one
    *  never runs `opts.onReset`. */
   reset(path?: string): void;
+  /** Fold the folder at a dotted `path` (`"card"`, `"tabs.layout.box"`), or with no path the panel itself; `false`
+   *  unfolds it (`collapse("card", false)`, `collapse(undefined, false)`). A path that names no folder warns. On the
+   *  code-split build a call made before `ready` lands once the controls have built. */
+  collapse(path?: string, collapsed?: boolean): void;
   /** Give every control a random value within its range, or only those at a dotted `path` (`"card"`): a slider,
    *  number, interval or point in its range, a checkbox, a list among its options, a color in its notation and at
    *  its alpha. A control with nothing to draw from (text, an image, a color showing a gradient, a number with no

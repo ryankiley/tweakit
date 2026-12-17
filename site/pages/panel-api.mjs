@@ -145,7 +145,10 @@ export const examples = [
       plain object, separate from the localStorage presets. Persist it your own way: a file,
       a URL, a server. <code>panel.fromJSON(state)</code> restores it (unknown paths skipped).
       It takes part of one too: <code>panel.fromJSON({ ui: { folders: { shadow: true } } })</code>
-      right after <code>tweaks()</code> starts that folder closed, by dotted path.
+      closes that folder, by dotted path. To start folders closed, pass
+      <code>collapsed: ["shadow"]</code> to <code>tweaks()</code> (<code>true</code> starts the panel
+      itself folded); <code>panel.collapse("shadow")</code> folds one later, and
+      <code>panel.collapse("shadow", false)</code> opens it.
       Tweak things, collapse the folder, <strong>Save</strong>, change more, then
       <strong>Load</strong> to snap back.</p>`,
     target: `
@@ -396,6 +399,7 @@ export const examples = [
         <tr><td><code>floating</code></td><td>start floated: <code>true</code> or <code>{ x, y }</code></td></tr>
         <tr><td><code>draggable</code></td><td>header dragging, on by default; <code>false</code> pins</td></tr>
         <tr><td><code>toolbar</code></td><td><code>false</code> for a bare panel (no copy / reset / presets)</td></tr>
+        <tr><td><code>collapsed</code></td><td>start folded: <code>true</code> for the panel, or a list of folder paths such as <code>["card.shadow"]</code></td></tr>
         <tr><td><code>undo</code></td><td>debounced undo/redo history</td></tr>
         <tr><td><code>onReset</code></td><td>replace the default reset behavior</td></tr>
         <tr><td><code>strings</code></td><td>the words it shows and says, by key, over the English defaults; see below</td></tr>

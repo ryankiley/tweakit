@@ -103,7 +103,7 @@ In TypeScript, a schema written inline types `params` from its shape: `blend: ["
 
 ## Every control, as `{ type, … }`, and what it returns
 
-Every `{ type }` form also takes `label`, `hint` (a tooltip), `render: (get) => boolean` (show by another value, `get("key")`), `disabled: boolean | (get) => boolean`, and `persist: false`. In a plain folder object those names are children, not options. Nested values read as `params.folder.key`. Use the `type` names below; `bezier` or `toggle` warns, and with a `value` is skipped.
+Every `{ type }` form also takes `label`, `hint` (a tooltip), `render: (get) => boolean` (show by another value, `get("key")`), `disabled: boolean | (get) => boolean`, and `persist: false`. In a plain folder object `hint`, `disabled` and `render` are the folder’s, other keys children. Nested values read as `params.folder.key`. Use the `type` names below; `bezier` or `toggle` warns, and with a `value` is skipped.
 
 | `type` | Options | `params` value |
 | --- | --- | --- |
@@ -165,17 +165,17 @@ panel.ready.then(() => apply(panel.params));
 `tweaks(name, schema, options?)` returns synchronously.
 
 - `panel.el`: append it. `panel.params`: live values only, nested like the schema, updated in place.
-- `panel.on((params, changedKey) => …)`: fires on every change; returns an unsubscribe function. `changedKey` is the control’s dotted path, as `set()` and `changes()` name it (`size` at the top, `card.size` in a folder), or `undefined` when many changed at once (a reset, a restore, `setMany`).
-- `panel.ready`: resolves once lazy controls have built and, for a panel persisting an image control, its stored images are back; when they arrive, `on()` fires once more with no changed key.
-- `panel.set("folder.key", value)` and `panel.setMany({ "folder.key": v, other: w })`: write from code; dotted paths reach nested controls; a key no control has is refused with a console warning, and a number past a hard range clamps; `{ silent: true }` skips your listeners.
-- `panel.changes()`: the values that differ from their defaults, keyed by dotted path. `panel.reset(path?)` restores defaults, or a folder’s; `panel.randomize(path?)` rolls each value within its range.
+- `panel.on((params, changedKey) => …)`: fires on every change; returns an unsubscribe function. `changedKey` is the control’s dotted path, as `set()` takes it (`card.size`), or `undefined` when many changed at once (a reset, a restore, `setMany`).
+- `panel.ready`: resolves once lazy controls have built and a persisted image control’s stored images are back; then `on()` fires once more with no changed key.
+- `panel.set("folder.key", value)` and `panel.setMany({ "folder.key": v, other: w })`: write from code; a key no control has warns and is skipped, and a number past a hard range clamps; `{ silent: true }` skips your listeners.
+- `panel.changes()`: the values that differ from their defaults, keyed by dotted path. `panel.reset(path?)` restores defaults, or a folder’s; `panel.randomize(path?)` rolls each value within its range; `panel.collapse(path?, false?)` folds a folder or the panel; `false` opens.
 - `panel.toJSON()` and `panel.fromJSON(state)`: every value, nested, plus folder and tab UI state, JSON-safe; `JSON.stringify(panel)` uses it.
 - `panel.setTheme(theme)`, `panel.setName(name)`; `panel.undo()` and `panel.redo()` with `undo: true`; `savePreset`, `loadPreset`, `deletePreset` and `presets()` with `persist`.
 - `panel.destroy()`: removes it and releases every listener.
 
-Options, the third argument: `theme` (token overrides), `persist` (a localStorage key, or `true` to key by name; turns presets on; one key per live panel), `presets: false`, `floating: true` or `{ x, y }`, `draggable: false` to pin, `toolbar: false`, `undo: true`, `onReset`, `strings` (its words, by key), and `shadow: true` (a shadow root the page’s own rules can’t reach; `el` is its host, themed by `--twk-*` there).
+Options, the third argument: `theme` (token overrides), `persist` (a localStorage key, or `true` to key by name; turns presets on; one key per live panel), `presets: false`, `floating: true` or `{ x, y }`, `draggable: false` to pin, `toolbar: false`, `collapsed` (`true` or folder paths), `undo: true`, `onReset`, `strings` (its words, by key), and `shadow: true` (a shadow root the page’s own rules can’t reach; `el` is its host, themed by `--twk-*` there).
 
-Every panel drags by its header and lifts into a floating layer on the first drag; `floating` starts it there. Its placement is plain `.twk-panel` CSS, so a class of yours loaded after `tweakit/css` overrides it.
+A panel drags by its header, lifting into a floating layer on the first drag; `floating` starts it there. Its placement is plain `.twk-panel` CSS, so a class of yours loaded after `tweakit/css` overrides it.
 
 An Escape the panel handles (closing a pane, restoring a field, undoing a drag) stops at the document.
 

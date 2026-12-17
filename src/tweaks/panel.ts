@@ -8,6 +8,7 @@ import {
   closeActivePopover,
   stopPointerLeak,
   foldBody,
+  setCollapsed,
   applyThemeVars,
   resolveTheme,
   carryScheme,
@@ -621,6 +622,9 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   const controls = el("div", "twk-controls");
   body.append(controls);
   panel.append(header, body);
+  // opts.collapsed: true starts the panel folded; a list of dotted folder paths starts those folders folded
+  const folded = opts.collapsed;
+  if (folded === true) setCollapsed(panel, titleBtn, body, true);
   // opts.shadow: the panel lives in a shadow root on its own host, out of page CSS's reach; shadow-root.ts styles it
   // and gives its portals a root of their own. `box` is what sits in the page and moves on a lift.
   const iso = isolate(panel, opts.shadow),
@@ -816,6 +820,12 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   // UI state for toJSON/fromJSON, keyed by path
   const folderEls: Array<{ path: string[]; el: HTMLElement; setCollapsed: (c: boolean) => void }> = [],
     tabsCtrls: Array<{ path: string[]; ctrl: TabsControl; pageKeys: string[] }> = [];
+  // The folders at a dotted path, as collapse() and opts.collapsed name them; none warns.
+  const foldersAt = (p: string, opt?: 1) => {
+    const hit = folderEls.filter((fe) => fe.path.join(".") === p);
+    if (!hit.length) notice("noFolder", p, opt);
+    return hit;
+  };
 
   // A control's own loop (the monitor, the FPS graph) hands back a `destroy`; a panel destroyed before it ever
   // connected would run it forever.
@@ -1481,6 +1491,11 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     phase = Phase.Building;
     built = cleanups.length;
     using(opts.strings, () => build(controls, metas, params));
+    // opts.collapsed's folders start folded, without the fold's animation: header, then body
+    if (Array.isArray(folded))
+      for (const p of folded)
+        for (const { el: f } of foldersAt(p, 1))
+          setCollapsed(f, f.firstElementChild!, f.lastElementChild as HTMLElement, true);
     if (conditionals.length) {
       // A key no sibling has, and no dotted path from the top reaches, reads the first control so keyed anywhere.
       const byKey = new Map<string, Entry>();
@@ -1756,6 +1771,13 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
       if (path != null) return later(() => resetThese(under("reset", String(path))));
       if (phase === Phase.Live) spinReset(resetBtn);
       later(resetAll);
+    },
+    // Fold or unfold a folder by its dotted path, or with none the panel itself.
+    collapse(path, c = true) {
+      later(() => {
+        if (path == null) foldBody(panel, titleBtn, body, !!c, reclamp);
+        else for (const fe of foldersAt(String(path))) fe.setCollapsed(!!c);
+      });
     },
     // Whole-panel state — values + UI as a JSON-safe object (the standard toJSON hook). Before ready there
     // are no values yet. fromJSON applies one back: values (one notify), then the UI silently, outside undo.

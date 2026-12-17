@@ -731,6 +731,10 @@ const NOTICES: Record<string, (...a: any[]) => string | undefined> = {
     `set("${key}") is ambiguous — ${n} controls read as that path (a key holding "." beside a folder); rename one`,
   noPath: (key) => `set("${key}") — no control at that path`,
   noneAt: (fn, key) => `${fn}("${key}") — no control, folder or tab page at that path; nothing changed`,
+  noFolder: (key, opt) =>
+    opt
+      ? `collapsed: "${key}" names no folder, so nothing starts folded there`
+      : `collapse("${key}") — no folder at that path; nothing changed`,
   noValue: (key, type) => `set("${key}") ignored — a ${type} holds no value to set`,
   ambiguousKey: (key, n, eg) =>
     `set("${key}") is ambiguous — ${n} controls share that key; use a dotted path (e.g. "${eg}")`,
