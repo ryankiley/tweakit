@@ -4,27 +4,21 @@
 export const meta = {
   slug: "markup",
   title: "Markup",
-  description: "Markup-driven panels: enhance() upgrades [data-twk] HTML into live controls, no JavaScript required.",
+  description: "enhance() turns [data-twk] HTML into controls, and tweakit/auto calls it for you.",
 };
 
 export const intro = `
-<p>The second way in: write <code>[data-twk]</code> markup and <code>enhance()</code>
-upgrades each host into a live control in place. Importing <code>tweakit</code> binds
-nothing by itself. Import <code>tweakit/auto</code> instead, the same API, and it runs
-<code>enhance(document)</code> once the page has parsed; this page does, so the first three
-examples are plain HTML, no page script at all. Or call <code>enhance()</code> yourself, for
-the whole page or for DOM added later.</p>`;
+<p><code>enhance()</code> turns each <code>[data-twk]</code> host into a control in place. <code>tweakit/auto</code> runs <code>enhance(document)</code> once the page has parsed. Importing <code>tweakit</code> alone binds nothing. This page imports <code>tweakit/auto</code>,
+so the first three examples are plain HTML.</p>`;
 
 export const examples = [
   {
     id: "static-panel",
     title: "A static panel shell",
-    prose: `<p>A <code>.twk-panel</code> shell with <code>[data-twk]</code> hosts inside
-      becomes the real thing: collapsible header, copy + reset toolbar operating over
-      its controls, the works. Each control writes its live value back onto its host’s
-      <code>data-value</code> attribute. A <code>data-key</code> names the control in
-      the toolbar’s copied JSON (and stands in for a missing <code>data-label</code>);
-      without one, the label is the key.</p>`,
+    prose: `<p>A <code>.twk-panel</code> shell around hosts becomes a full panel, header and
+      toolbar included. Each control writes its value back to its host’s
+      <code>data-value</code>. <code>data-key</code> names it in copied JSON. A missing <code>data-label</code> falls back to
+      the key, and a missing key to the label.</p>`,
     html: `
       <div class="twk-panel" data-mode="inline" style="max-width: 300px">
         <div class="twk-header"><span class="twk-title">Static</span></div>
@@ -38,18 +32,16 @@ export const examples = [
   {
     id: "heavy-markup",
     title: "Heavy controls from markup",
-    prose: `<p>Most controls work declaratively: their config flattens into
-      <code>data-*</code> attributes, and the lazy ones load on demand exactly as they
-      do from a schema. Markup understands <code>slider</code>, <code>number</code>,
-      <code>checkbox</code> (with <code>data-options</code> it becomes a radio grid),
-      <code>radiogrid</code> (or <code>segmented</code>), <code>list</code>, <code>text</code>, <code>color</code>,
-      <code>image</code>, <code>button</code>, <code>buttongroup</code>,
-      <code>separator</code>, <code>interval</code>, <code>spring</code>,
-      <code>cubicbezier</code>, <code>motion</code>, <code>shadow</code>, <code>sides</code>, <code>point</code>, <code>progress</code>, <code>plot</code>,
-      <code>monitor</code> and <code>fpsgraph</code>, plus the <code>folder</code> wrapper below.
-      An <code>image</code> with <code>data-options</code>, a comma list of URLs, is the gallery, and a
-      <code>color</code>’s <code>data-value</code> may be a CSS gradient, unless <code>data-gradient="false"</code> keeps it to one color.
-      <code>tabs</code> is panel-only; a host naming it is left untouched.</p>`,
+    prose: `<p>Markup builds <code>slider</code>, <code>number</code>, <code>interval</code>,
+      <code>sides</code>, <code>point</code>, <code>checkbox</code>, <code>text</code>, <code>list</code>,
+      <code>radiogrid</code>, <code>segmented</code>, <code>color</code>, <code>shadow</code>,
+      <code>image</code>, <code>motion</code>, <code>spring</code>, <code>cubicbezier</code>,
+      <code>progress</code>, <code>plot</code>, <code>monitor</code>, <code>fpsgraph</code>,
+      <code>button</code>, <code>buttongroup</code> and <code>separator</code>, plus the
+      <code>folder</code> below. <code>tabs</code> is panel-only. Options become <code>data-*</code> attributes, and lazy controls load on demand. An
+      <code>image</code> with <code>data-options</code>, a comma list of URLs, is a gallery. A
+      <code>color</code>’s <code>data-value</code> may be a gradient;
+      <code>data-gradient="false"</code> keeps it to one color.</p>`,
     html: `
       <div class="twk-panel" data-mode="inline" style="max-width: 300px">
         <div class="twk-header"><span class="twk-title">Heavy</span></div>
@@ -63,10 +55,10 @@ export const examples = [
   },
   {
     id: "bare-hosts",
-    title: "Bare hosts, anywhere",
-    prose: `<p>Hosts don’t need a panel shell: a <code>[data-twk]</code> div in any
-      layout enhances in place (a <code>data-hint</code> rides along as the ⓘ tooltip).
-      A <code>data-twk="folder"</code> wraps its children in a collapsible group.</p>`,
+    title: "Hosts without a panel",
+    prose: `<p>A host works without a panel shell, anywhere in a layout. <code>data-hint</code> gives it an
+      ⓘ tooltip. <code>data-twk="folder"</code> wraps its children in a collapsible
+      group.</p>`,
     html: `
       <div style="max-width: 300px">
         <div data-twk="folder" data-label="Inline anywhere">
@@ -79,13 +71,11 @@ export const examples = [
   {
     id: "change-event",
     title: "Listening for changes",
-    prose: `<p>Every edit on a host writes its <code>data-value</code> and dispatches a
-      bubbling <code>twk:change</code> event with <code>{ key, value }</code> in
-      <code>detail</code> (<code>key</code> is the host’s <code>data-key</code>, or its
-      label), so one listener on an ancestor hears every control under it. The host also
-      keeps its handle at <code>host._tw.ctrl</code>: <code>get()</code> reads the value
-      and <code>set(v)</code> applies one <em>and</em> runs the same change path (data-value
-      + event). Drag the slider, then hit the button.</p>`,
+    prose: `<p>Every edit dispatches a bubbling <code>twk:change</code> with
+      <code>{ key, value }</code> in <code>detail</code>, so one listener on an ancestor hears
+      every control under it. <code>key</code> is the host’s <code>data-key</code> or label.
+      The control’s handle, <code>host._tw.ctrl</code>, has <code>get()</code> and
+      <code>set(v)</code>; a set updates <code>data-value</code> and fires the event too.</p>`,
     target: `
       <div class="mk-change">
         <div class="twk-panel" data-mode="inline" style="max-width: 300px">
@@ -114,13 +104,11 @@ export const examples = [
     },
   },
   {
-    title: "Binding on load, or yourself",
-    prose: `<p><code>tweakit/auto</code> covers the document as it parsed. Without it,
-      call <code>enhance()</code>, which binds the whole document by default. For markup you
-      inject later (a modal, a CMS block, a partial render), call it on the new root, which
-      counts too when it is itself a <code>[data-twk]</code> host. Hosts that are already live
-      are skipped, so re-running is safe. With the single-file build and no bundler, the same
-      call goes in your module script: <code>import { enhance } from "./tweaks.js"; enhance();</code></p>`,
+    title: "When to call enhance()",
+    prose: `<p><code>tweakit/auto</code> binds the document once it has parsed. Without it, call
+      <code>enhance()</code>. For markup added later, such as a modal, call
+      <code>enhance(root)</code> on the new root. Hosts already bound are skipped, so calling it again is safe. With the single-file build and no bundler, call it from your module script:
+      <code>import { enhance } from "./tweaks.js"; enhance();</code></p>`,
     code: `
       import "tweakit/auto";   // binds the page's [data-twk] hosts once it has parsed
 
