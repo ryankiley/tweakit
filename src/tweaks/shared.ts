@@ -419,8 +419,15 @@ const onScreen = (z = 1): [number, number, number, number] => {
 };
 // The zoom a node is drawn at: CSS `zoom` on it or an ancestor, <html>'s included. A portal's left, top and width are
 // in its own px, which that zoom scales again, where getBoundingClientRect and the pointer give the screen's: under
-// `zoom: 2` a pane landed twice as far off and twice as wide. 1 where the browser doesn't say.
-const zoomOf = (n: Element) => (n as Element & { currentCSSZoom?: number }).currentCSSZoom || 1;
+// `zoom: 2` a pane landed twice as far off and twice as wide. Where the browser has no currentCSSZoom, the product of
+// each ancestor's computed zoom, which is the same number.
+const zoomOf = (n: Element) => {
+  const cz = (n as Element & { currentCSSZoom?: number }).currentCSSZoom;
+  if (cz) return cz;
+  let z = 1;
+  for (let e: Element | null = n; e; e = e.parentElement) z *= parseFloat(getComputedStyle(e).zoom) || 1;
+  return z;
+};
 // A screen rect in the px of a node drawn at zoom `z`.
 const inPx = (r: DOMRect, z: number) =>
   z === 1

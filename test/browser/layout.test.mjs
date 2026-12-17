@@ -1428,6 +1428,7 @@ test("a row that hides beside one that shows swaps with it in place, and a third
 // twice as far from its row, 228px below it, and twice as wide.
 test("under CSS zoom on the page, a pane opens on its row, as wide as it should be", async () => {
   const { page, errors } = await fixture();
+  await page.setViewportSize({ width: 1280, height: 1400 }); // room below the row for the pane at 1.5×, in any font
   await page.evaluate(() => (document.documentElement.style.zoom = "1.5"));
   await build(page, "Zoomed", { tint: "#7c5cff" });
   const trigger = panelOf(page, "Zoomed").locator(".twk-color .twk-trigger");
@@ -1437,15 +1438,27 @@ test("under CSS zoom on the page, a pane opens on its row, as wide as it should 
     const a = t.getBoundingClientRect(),
       pop = document.querySelector(".twk-portal.is-open"),
       b = pop.getBoundingClientRect();
+    const v = visualViewport,
+      r = (x) => [x.left, x.top, x.width, x.height].map(Math.round);
     return {
       left: Math.round(b.left - a.left),
       gap: Math.round(pop.dataset.side === "above" ? a.top - b.bottom : b.top - a.bottom),
       ratio: +(b.width / pop.offsetWidth).toFixed(2),
+      // for a failure's message: what the engine says, where the two landed, and the pane's own numbers
+      why: {
+        cz: pop.currentCSSZoom,
+        vv: v && [v.offsetLeft, v.offsetTop, v.width, v.height],
+        win: [innerWidth, innerHeight],
+        row: r(a),
+        pane: r(b),
+        style: [pop.style.left, pop.style.top],
+        side: pop.dataset.side,
+      },
     };
   });
   // 6px off its row, zoomed: 9, give or take the rounding of a half pixel
   assert.ok(
-    m.left === 0 && Math.abs(m.gap - 9) <= 1 && m.ratio === 1.5,
+    Math.abs(m.left) <= 1 && Math.abs(m.gap - 9) <= 1 && m.ratio === 1.5,
     `on its row, zoomed once: ${JSON.stringify(m)}`,
   );
   assert.deepEqual(errors, []);
