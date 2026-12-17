@@ -29,6 +29,32 @@ test("slider: the readout and aria-valuetext carry the unit; the param, the inli
   p.destroy();
 });
 
+// The editor once dropped the unit and opened at the readout's width, leaving the unit's room empty beside the figures.
+test("slider: the inline editor keeps the unit as a suffix the text can't reach, and takes it away on close", async () => {
+  const p = await mount({
+    blur: { type: "slider", value: 24, min: 0, max: 100, step: 1, unit: "px" },
+    plain: [3, 0, 10, 1],
+  });
+  const [blur, plain] = p.el.querySelectorAll(".twk-slider");
+  blur.querySelector(".twk-slider-value").click();
+  const input = blur.querySelector(".twk-slider-input"),
+    suffix = blur.querySelector(".twk-slider-input + .twk-slider-unit");
+  assert.equal(input.value, "24", "the field holds the number alone");
+  assert.equal(suffix?.textContent, " px", "the unit reads after it, as on the readout");
+  assert.equal(blur.querySelectorAll(".twk-slider-unit").length, 1, "the readout's own, lent to the field");
+  input.value = "31";
+  input.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  assert.equal(p.params.blur, 31);
+  assert.equal(blur.querySelector(".twk-slider-input + .twk-slider-unit"), null, "gone with the field");
+  assert.equal(blur.querySelector(".twk-slider-value").textContent, "31 px", "back on the readout");
+  plain.querySelector(".twk-slider-value").click();
+  assert.equal(plain.querySelector(".twk-slider-input + .twk-slider-unit"), null, "no unit, no suffix");
+  plain
+    .querySelector(".twk-slider-input")
+    .dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  p.destroy();
+});
+
 test("number: the field shows the unit and its accessible name names it; a bad unit is dropped", async () => {
   const p = await mount({
     delay: { type: "number", value: 300, unit: "ms" },

@@ -131,9 +131,10 @@ test("the presets menu chunk is lazy and imports only the shared chunk", async (
 // keys stopped animating pills and panes (~54 B, which left the 25 KiB gate at 25,613 on CI), and to 27 when persisted
 // defaults, refused writes, a slider's default tick, a dimmed Reset, reset(path), panes that follow their row and
 // sliders measured on resize came in: ~680 B, less ~250 B the hint tip gave back by moving to the heavy chunk, 26,169 to
-// 26,601 locally, past the 26 KiB gate on CI. CI's Node 22 gzips ~100 B heavier than a local Node 24: judge how close a
-// change sits to the gate by CI's figure.
-test("a basic panel's code-split download stays under 27 KiB gzip", async () => {
+// 26,601 locally, past the 26 KiB gate on CI, and to 28 when a slider's typed editor kept its unit beside it as a suffix
+// (~61 B: 27,583 locally, ~27,673 on CI against 27,648). CI's Node 22 gzips ~90–100 B heavier than a local Node 24:
+// judge how close a change sits to the gate by CI's figure.
+test("a basic panel's code-split download stays under 28 KiB gzip", async () => {
   const { readFile } = await import("node:fs/promises");
   const { gzipSync } = await import("node:zlib");
   const dir = new URL("../dist/tweaks/", import.meta.url);
@@ -141,7 +142,7 @@ test("a basic panel's code-split download stays under 27 KiB gzip", async () => 
   let bytes = gzipSync(core).length;
   for (const [, c] of String(core).matchAll(/from\s*"\.\/(chunk-[\w-]+\.js)"/g))
     bytes += gzipSync(await readFile(new URL(c, dir))).length;
-  assert.ok(bytes < 27648, `core + shared chunk is ${bytes} B gzip — over the 27 KiB budget`);
+  assert.ok(bytes < 28672, `core + shared chunk is ${bytes} B gzip — over the 28 KiB budget`);
 });
 
 // Number is lazy on the split build (no shorthand infers it): the standalone and markup
