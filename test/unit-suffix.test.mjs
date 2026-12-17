@@ -38,18 +38,17 @@ test("slider: the inline editor keeps the unit as a suffix the text can't reach,
   const [blur, plain] = p.el.querySelectorAll(".twk-slider");
   blur.querySelector(".twk-slider-value").click();
   const input = blur.querySelector(".twk-slider-input"),
-    suffix = blur.querySelector(".twk-slider-input-unit");
+    suffix = blur.querySelector(".twk-slider-input + .twk-slider-unit");
   assert.equal(input.value, "24", "the field holds the number alone");
   assert.equal(suffix?.textContent, " px", "the unit reads after it, as on the readout");
-  assert.equal(input.nextElementSibling, suffix, "just after the field");
-  assert.ok(suffix.classList.contains("twk-slider-unit"), "muted as the readout's unit is");
+  assert.equal(blur.querySelectorAll(".twk-slider-unit").length, 1, "the readout's own, lent to the field");
   input.value = "31";
   input.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   assert.equal(p.params.blur, 31);
-  assert.equal(blur.querySelector(".twk-slider-input-unit"), null, "gone with the field");
-  assert.equal(blur.querySelector(".twk-slider-value").textContent, "31 px");
+  assert.equal(blur.querySelector(".twk-slider-input + .twk-slider-unit"), null, "gone with the field");
+  assert.equal(blur.querySelector(".twk-slider-value").textContent, "31 px", "back on the readout");
   plain.querySelector(".twk-slider-value").click();
-  assert.equal(plain.querySelector(".twk-slider-input-unit"), null, "no unit, no suffix");
+  assert.equal(plain.querySelector(".twk-slider-input + .twk-slider-unit"), null, "no unit, no suffix");
   plain
     .querySelector(".twk-slider-input")
     .dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));

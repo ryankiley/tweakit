@@ -598,8 +598,12 @@ test("a slider's editor opens exactly over its readout's target, its unit kept w
     );
     // The unit stays where it read, a suffix after the typed figures, so the pill holds just what it shows.
     if (unit) {
-      assert.equal(await row.locator(".twk-slider-input-unit").count(), 1, `${label}: the editor keeps its unit`);
-      const kept = await row.locator(".twk-slider-input-unit").boundingBox();
+      assert.equal(
+        await row.locator(".twk-slider-input + .twk-slider-unit").count(),
+        1,
+        `${label}: the editor keeps its unit`,
+      );
+      const kept = await row.locator(".twk-slider-input + .twk-slider-unit").boundingBox();
       assert.ok(
         kept &&
           Math.abs(kept.x - unit.x) < 0.5 &&
@@ -614,7 +618,11 @@ test("a slider's editor opens exactly over its readout's target, its unit kept w
       );
     }
     await page.keyboard.press("Escape");
-    assert.equal(await row.locator(".twk-slider-input-unit").count(), 0, `${label}: the suffix goes with the field`);
+    assert.equal(
+      await row.locator(".twk-slider-input + .twk-slider-unit").count(),
+      0,
+      `${label}: the suffix goes with the field`,
+    );
   };
   // the panel's own rows: the motion row holds its pane's sliders, built and out of sight, until the pane opens
   const inPanel = await panelOf(page, "Pill").locator(".twk-controls > .twk-slider-wrap > .twk-slider").all();

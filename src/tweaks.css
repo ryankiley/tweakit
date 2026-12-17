@@ -390,9 +390,9 @@
   padding: 0 calc(6px + var(--twk-unit-w, 0px)) 0 6px; outline: none; text-align: right;
 }
 .twk-slider-input:focus { color: var(--twk-text-focus); }
-/* The unit, where the readout had it: over the field's right padding, which the editor widens by its width. A click on
- * it falls through to the field. */
-.twk-slider-input-unit {
+/* The readout's unit, lent to the field while it's open, where the readout had it: over the field's right padding, which
+ * the editor widens by its width. A click on it falls through to the field. */
+.twk-slider-input + .twk-slider-unit {
   position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
   font-size: 13px; font-weight: 500; font-family: var(--twk-font-sans);
   white-space: pre; pointer-events: none;

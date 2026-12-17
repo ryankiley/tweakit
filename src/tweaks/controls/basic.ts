@@ -79,7 +79,7 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
   const unit = typeof meta.unit === "string" ? meta.unit.trim() : "",
     numText = document.createTextNode("");
   const joined = !unit ? "" : /^[%°×]$/.test(unit) ? unit : " " + unit; // "50%", "90°", "1.5×", but "24 px", "300 ms"
-  const unitEl = unit ? txt("span", "twk-slider-unit", joined) : null;
+  const unitEl = unit && txt("span", "twk-slider-unit", joined);
   valueEl.append(numText);
   if (unitEl) valueEl.append(unitEl);
   // A format that throws or returns a non-string falls back to the digits, so it can't blank the slider.
@@ -450,12 +450,12 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
       o = valueEl.offsetWidth,
       w = !o || Math.abs(r - o) < 1 ? r : o;
     // The unit stays where it reads, a suffix after the text that isn't part of it: the pill holds just what it shows,
-    // and what's typed is the number alone. Its width moves from the text's box to the field's right padding
-    // (--twk-unit-w), so the pill keeps its size and the figures stay put.
+    // and what's typed is the number alone. The readout lends the field its unit span while it's open, and its width
+    // moves from the text's box to the field's right padding (--twk-unit-w), so the pill keeps its size and the figures
+    // stay put.
     const u = unitEl && r ? (unitEl.getBoundingClientRect().width * w) / r : 0,
-      t = w - u,
-      suffix = unitEl && txt("span", "twk-slider-unit twk-slider-input-unit", joined);
-    if (u) input.style.setProperty("--twk-unit-w", `${u}px`);
+      t = w - u;
+    input.style.setProperty("--twk-unit-w", u + "px");
     const fit = (spare = 0) => (input.style.width = `max(${t}px, ${input.value.length + spare}ch)`);
     // It opens as the pill exactly unless its text is the longer: counted in ch, a "." would widen "1.0" past it. A pill
     // that measures nothing (no layout) leaves the count to size it.
@@ -464,12 +464,12 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
     input.addEventListener("input", () => fit(parse ? 1 : 0));
     valueEl.classList.add("is-editing");
     valueEl.replaceWith(input);
-    if (suffix) input.after(suffix);
+    if (unitEl) input.after(unitEl);
     input.focus();
     input.select();
     const restore = () => {
-      suffix?.remove();
       input.replaceWith(valueEl);
+      if (unitEl) valueEl.append(unitEl);
       valueEl.classList.remove("is-editing");
     };
     // Typed text is read by `parse`, or else strictly as a whole number (not parseFloat, which reads
