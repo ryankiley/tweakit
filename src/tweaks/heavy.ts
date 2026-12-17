@@ -730,6 +730,7 @@ const NOTICES: Record<string, (...a: any[]) => string | undefined> = {
   ambiguousPath: (key, n) =>
     `set("${key}") is ambiguous — ${n} controls read as that path (a key holding "." beside a folder); rename one`,
   noPath: (key) => `set("${key}") — no control at that path`,
+  presetKey: (nm, key) => `presets: "${nm}" names "${key}", which no control has — skipped`,
   noneAt: (fn, key) => `${fn}("${key}") — no control, folder or tab page at that path; nothing changed`,
   noFolder: (key, opt) =>
     opt

@@ -671,6 +671,7 @@ export interface Strings {
   /** "Loaded preset {name}" */ presetLoaded?: Word<{ name: string }>;
   /** "Saved preset {name}" */ presetSaved?: Word<{ name: string }>;
   /** "Preset {name} not saved: storage is full" */ presetFull?: Word<{ name: string }>;
+  /** "Preset {name} is built in: save under another name" */ presetFixed?: Word<{ name: string }>;
   /** "Delete preset {name}" — a row's delete button */ presetDelete?: Word<{ name: string }>;
   // Controls
   /** "Off" — a checkbox */ off?: string;
@@ -786,9 +787,12 @@ export interface TweaksOptions {
   /** Persist values to localStorage + enable presets — a key, or `true` to key by name. Uploaded images go to
    *  IndexedDB under the same key, and come back by `ready`. */
   persist?: string | boolean;
-  /** With `persist`, `false` keeps saving values but leaves the Presets menu out of the
-   *  toolbar (the presets API still works). On by default. */
-  presets?: boolean;
+  /** Presets written in code, by name: `{ Calm: { radius: 4, "shadow.blur": 8 }, Punchy: { … } }`. Each holds
+   *  values nested like `params` or keyed by dotted path, as a copy gives them; a key it leaves out loads at its
+   *  default. They're listed first in the Presets menu, which shows with or without `persist`, and can't be saved
+   *  over or deleted. With `persist`, `false` keeps saving values but leaves the Presets menu out of the toolbar
+   *  (the presets API still works). */
+  presets?: boolean | Record<string, Record<string, unknown>>;
   /** Start the panel already floated (fixed-positioned): `true` → 16px from the top-left, or a
    *  placement `{ x, y }`. Its height caps at the window and it scrolls, header and all. */
   floating?: boolean | FloatingPlacement;
@@ -925,14 +929,14 @@ export interface Panel<P = any> {
    *  with stays its storage key (`persist: true`), so saved values and presets keep their
    *  home across a rename. */
   setName(name: string): void;
-  /** Save the current values as a named preset (needs `opts.persist`). False when there is nowhere to save it, or
-   * storage refused it. */
+  /** Save the current values as a named preset (needs `opts.persist`). False when there is nowhere to save it, the
+   * name is one of `opts.presets`, or storage refused it. */
   savePreset(name: string): boolean;
   /** Load a named preset. */
   loadPreset(name: string): boolean;
   /** Delete a named preset. */
   deletePreset(name: string): void;
-  /** List saved preset names. */
+  /** List the preset names: those written in `opts.presets`, then the saved ones. */
   presets(): string[];
   /** Undo / redo (need `opts.undo`). */
   undo(): void;

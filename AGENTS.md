@@ -170,10 +170,10 @@ panel.ready.then(() => apply(panel.params));
 - `panel.set("folder.key", value)` and `panel.setMany({ "folder.key": v, other: w })`: write from code; a key no control has warns and is skipped, and a number past a hard range clamps; `{ silent: true }` skips your listeners.
 - `panel.changes()`: the values that differ from their defaults, keyed by dotted path. `panel.reset(path?)` restores defaults, or a folder’s; `panel.randomize(path?)` rolls each value within its range; `panel.collapse(path?, false?)` folds a folder or the panel; `false` opens.
 - `panel.toJSON()` and `panel.fromJSON(state)`: every value, nested, plus folder and tab UI state, JSON-safe; `JSON.stringify(panel)` uses it.
-- `panel.setTheme(theme)`, `panel.setName(name)`; `panel.undo()` and `panel.redo()` with `undo: true`; `savePreset`, `loadPreset`, `deletePreset` and `presets()` with `persist`.
+- `panel.setTheme(theme)`, `panel.setName(name)`; `panel.undo()` and `panel.redo()` with `undo: true`; `savePreset`, `loadPreset`, `deletePreset` and `presets()`.
 - `panel.destroy()`: removes it and releases every listener.
 
-Options, the third argument: `theme` (token overrides), `persist` (a localStorage key, or `true` to key by name; turns presets on; one key per live panel), `presets: false`, `floating: true` or `{ x, y }`, `draggable: false` to pin, `toolbar: false`, `collapsed` (`true` or folder paths), `undo: true`, `onReset`, `strings` (its words, by key), and `shadow: true` (a shadow root the page’s own rules can’t reach; `el` is its host, themed by `--twk-*` there).
+Options, the third argument: `theme` (token overrides), `persist` (a localStorage key, or `true` to key by name; turns presets on; one key per live panel), `presets` (`false`, or `{ Calm: { radius: 4 } }` written in code), `floating: true` or `{ x, y }`, `draggable: false` to pin, `toolbar: false`, `collapsed` (`true` or folder paths), `undo: true`, `onReset`, `strings` (its words, by key), and `shadow: true` (a shadow root the page’s own rules can’t reach; `el` is its host, themed by `--twk-*` there).
 
 A panel drags by its header, lifting into a floating layer on the first drag; `floating` starts it there. Its placement is plain `.twk-panel` CSS, so a class of yours loaded after `tweakit/css` overrides it.
 
@@ -195,7 +195,7 @@ The person pastes that JSON to you; then:
 
 ## Markup instead of a schema
 
-`enhance(root = document)` upgrades the `[data-twk]` elements under it in place: `<div data-twk="slider" data-label="Blur" data-value="12" data-max="40"></div>`, a control’s options as `data-*` attributes, inside a `.twk-panel` shell or bare. Importing the kit binds nothing; `import "tweakit/auto"` runs `enhance()` once the page has parsed. Each host dispatches a bubbling `twk:change` event with `{ key, value }`. Details: https://ryankiley.github.io/tweakit/markup.md
+`enhance(root = document)` upgrades the `[data-twk]` elements under it in place: `<div data-twk="slider" data-value="12" data-max="40"></div>`, a control’s options as `data-*` attributes, inside a `.twk-panel` shell or bare. Importing the kit binds nothing; `import "tweakit/auto"` runs `enhance()` once the page has parsed. Each host dispatches a bubbling `twk:change` event with `{ key, value }`. Details: https://ryankiley.github.io/tweakit/markup.md
 
 ## One control without a panel
 
@@ -203,7 +203,7 @@ The person pastes that JSON to you; then:
 
 ## Theming
 
-The panel is dark by default and follows the system scheme; `data-twk-scheme="light"` or `"dark"` on any ancestor pins it. `theme` takes `--twk-*` tokens (`"--twk-accent"`, `"--twk-radius"`, `"--twk-width"` and more) as CSS values; any other key is skipped with a console warning. Details: https://ryankiley.github.io/tweakit/theming.md
+The panel is dark by default and follows the system scheme; `data-twk-scheme="light"` or `"dark"` on any ancestor pins it. `theme` takes `--twk-*` tokens (`"--twk-accent"`, `"--twk-width"` and more) as CSS values; any other key is skipped with a console warning. Details: https://ryankiley.github.io/tweakit/theming.md
 
 ## What tweakit does not do
 

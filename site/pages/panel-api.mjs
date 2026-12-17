@@ -229,7 +229,11 @@ export const examples = [
       localStorage, so a reload comes back as you left it. It also adds a presets menu, which
       <code>savePreset</code>, <code>loadPreset</code>, <code>deletePreset</code> and
       <code>presets()</code> drive from code. <code>presets: false</code> hides the menu. A control
-      with <code>persist: false</code> always opens on its default.</p>`,
+      with <code>persist: false</code> always opens on its default.</p>
+      <p>Presets can also be written in code: <code>presets: { Calm: { radius: 4 }, Punchy: { … } }</code>.
+      Each takes values nested like <code>params</code> or by dotted path, as the copy button gives
+      them, and a key it leaves out loads at its default. They come first in the menu, which shows
+      even without <code>persist</code>, and can’t be saved over or deleted.</p>`,
     target: `
       <div class="demo-remote">
         <div class="ps-tile"></div>
@@ -336,7 +340,7 @@ export const examples = [
         <tr><th>Option</th><th>Does</th></tr>
         <tr><td><code>theme</code></td><td>token overrides; see <a href="./theming.html">Theming</a></td></tr>
         <tr><td><code>persist</code></td><td>localStorage key (or <code>true</code> to key by panel name); enables presets</td></tr>
-        <tr><td><code>presets</code></td><td><code>false</code> keeps <code>persist</code>’s saving without the Presets menu</td></tr>
+        <tr><td><code>presets</code></td><td>presets written in code, by name; or <code>false</code> to hide the Presets menu</td></tr>
         <tr><td><code>floating</code></td><td>start floated: <code>true</code> or <code>{ x, y }</code></td></tr>
         <tr><td><code>draggable</code></td><td>header dragging, on by default; <code>false</code> pins</td></tr>
         <tr><td><code>toolbar</code></td><td><code>false</code> for a bare panel (no copy / reset / presets)</td></tr>
