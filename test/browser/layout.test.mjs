@@ -655,6 +655,84 @@ test("a long label stays inside a color row, and shows whole beside a monitor's 
   await page.close();
 });
 
+test("a long label leaves a text row its field and a button group its buttons, and long sides stay on one line", async () => {
+  const { page, errors } = await fixture();
+  const label = "Primary button hover background";
+  await build(page, "Crowd", {
+    t: { type: "text", label, value: "Hello" },
+    g: { type: "buttongroup", label, buttons: [{ label: "Reset" }, { label: "Randomize" }] }, // no actions: page.evaluate takes no functions
+    s: { type: "sides", label: "Padding", value: "1234px 2345px 3456px 4567px" },
+  });
+  const m = await panelOf(page, "Crowd").evaluate((panel) => {
+    const rows = [...panel.querySelectorAll(".twk-controls > *")],
+      past = (row) => {
+        const r = row.getBoundingClientRect();
+        return Math.max(...[...row.querySelectorAll("*")].map((n) => n.getBoundingClientRect().right)) - r.right;
+      },
+      sum = panel.querySelector(".twk-sides-sum"),
+      lab = rows[2].querySelector(".twk-row-label");
+    return {
+      field: panel.querySelector(".twk-text").getBoundingClientRect().width,
+      past: rows.map(past),
+      sumH: sum.getBoundingClientRect().height,
+      label: [lab.clientWidth, lab.scrollWidth],
+    };
+  });
+  assert.ok(m.field >= 80, `the text field is ${m.field}px`);
+  m.past.forEach((d, i) => assert.ok(d <= 0.5, `row ${i} reaches ${d}px past its row`));
+  assert.ok(m.sumH <= 20, `the sides' summary is one line (${m.sumH}px)`);
+  assert.ok(m.label[1] <= m.label[0], `the sides' label is whole: ${m.label[0]} of ${m.label[1]}px`);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// The sliders, the interval's handles, the pads and the sides' places are physical; half a mirror put labels on both
+// sides and an interval's "20 – 80" backwards over its handles.
+test("in an rtl page the panel and its panes lay out left to right, an interval's readout in its handles' order", async () => {
+  const { page, errors } = await fixture();
+  await page.evaluate(() => (document.documentElement.dir = "rtl"));
+  await build(page, "Rtl", { size: [5, 0, 10, 1], span: [[20, 80], 0, 100, 1], note: "Hi", on: true, tint: "#7c5cff" });
+  const m = await panelOf(page, "Rtl").evaluate((panel) => {
+    const lefts = [...panel.querySelectorAll(".twk-slider-label, .twk-row-label, .twk-trigger-label")].map(
+      (l) => l.getBoundingClientRect().left,
+    );
+    const v = panel.querySelector(".twk-interval .twk-slider-value"),
+      t = v.firstChild,
+      range = document.createRange();
+    range.setStart(t, 0);
+    range.setEnd(t, 2);
+    const lo = range.getBoundingClientRect().left;
+    range.setStart(t, t.length - 2);
+    range.setEnd(t, t.length);
+    return { lefts, text: t.data, lo, hi: range.getBoundingClientRect().left, dir: getComputedStyle(panel).direction };
+  });
+  assert.equal(m.dir, "ltr");
+  assert.ok(Math.max(...m.lefts) - Math.min(...m.lefts) < 1, `every label starts at one x: ${m.lefts}`);
+  assert.ok(m.lo < m.hi, `"${m.text}": its low end reads first`);
+  await panelOf(page, "Rtl").locator(".twk-color .twk-trigger").click();
+  await page.waitForTimeout(350);
+  assert.equal(
+    await page.evaluate(() => getComputedStyle(document.querySelector(".twk-portal.is-open")).direction),
+    "ltr",
+  );
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the presets menu's field and Save button are 28px, as a pane's fields, whatever the font", async () => {
+  const { page, errors } = await fixture();
+  await build(page, "Kept", { a: 1 }, { persist: "layout-presets" });
+  await page.evaluate(() => (document.body.style.fontFamily = "Georgia, serif"));
+  await panelOf(page, "Kept").locator(".twk-header [aria-haspopup=dialog]").click();
+  await page.waitForTimeout(350);
+  const h = await page.evaluate(() =>
+    [".twk-presets-input", ".twk-presets-savebtn"].map((s) => document.querySelector(s).getBoundingClientRect().height),
+  );
+  assert.deepEqual(h, [28, 28]);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 // The grip drags with the primary button only, as the kit's other drags do.
 test("a right- or middle-button drag on a text area's grip resizes nothing", async () => {
   const { page, errors } = await fixture();

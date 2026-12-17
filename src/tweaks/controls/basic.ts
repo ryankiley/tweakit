@@ -732,9 +732,12 @@ function createButtonGroup(meta: Meta) {
   const row = el("div", "twk-row twk-buttongroup");
   if (meta.label) row.append(txt("span", "twk-row-label", meta.label));
   const group = el("div", "twk-buttongroup-btns");
-  // an entry with no label is still a button, not an empty pill
+  // an entry with no label is still a button, not an empty pill; one that isn't an object (a null) is skipped, not the
+  // whole group
   const list: [string, () => void][] = Array.isArray(meta.buttons)
-    ? meta.buttons.map((b) => [b.label ?? words()("button", "Button"), b.action])
+    ? meta.buttons
+        .filter((b) => b && typeof b === "object")
+        .map((b) => [b.label ?? words()("button", "Button"), b.action])
     : Object.entries(meta.buttons || {});
   for (const [lab, fn] of list) {
     const b = txt("button", "twk-buttongroup-btn", lab);

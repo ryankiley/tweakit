@@ -14,8 +14,8 @@ const svgPart = (tag: string, cls: string) => {
 // or, `perFrame` (the FPS graph), once per animation frame. ──
 function createMonitor(meta: Meta, perFrame = false) {
   const get: (now?: number) => unknown = typeof meta.get === "function" ? meta.get : () => meta.value;
-  // NaN would make setInterval a 0 ms busy-poll
-  const interval = Math.max(30, Number.isFinite(+meta.interval) ? +meta.interval : 200);
+  // NaN would make setInterval a 0 ms busy-poll, and so would 2³¹ ms or more, which timers wrap round to about 0
+  const interval = clamp(Number.isFinite(+meta.interval) ? +meta.interval : 200, 30, 2 ** 31 - 1);
   let probe: unknown;
   try {
     probe = get();

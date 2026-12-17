@@ -30,6 +30,12 @@ function createShadow(meta: Meta, onChange: OnChange): Control {
   const tr = words();
   const read = (v: unknown): ShadowInput | null => (typeof v === "string" ? parseShadow(v) : isObj(v) ? v : null);
   const init = read(meta.value ?? meta) || {}; // the fields may sit on the meta itself (verbose form)
+  // A string it can't read starts on the default, but says so, as sides does: a shadow that quietly lost its value
+  // looks like the page's bug.
+  if (typeof meta.value === "string" && !parseShadow(meta.value))
+    console.warn(
+      `[tweaks] shadow "${meta.label || meta.key}": can’t read ${JSON.stringify(meta.value.slice(0, 60))}, so it starts on the default; it takes one layer of two to four px lengths and a color, like "0 4px 12px #0000004d"`,
+    );
   let inset = !!init.inset;
 
   // ── Row — label, chip, summary. ──

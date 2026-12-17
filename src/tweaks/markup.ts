@@ -102,10 +102,10 @@ const DATA_VALUE: Partial<Record<SchemaObject["type"], (d: DOMStringMap, host: H
     // plus data-curve and data-duration
     motion: (d) => ({
       ...springData(d),
-      curve: d.curve && d.curve.includes(",") ? d.curve.split(",").map(Number) : d.curve,
+      curve: curveOf(d.curve),
       duration: num(d.duration),
     }),
-    cubicbezier: (d) => ({ value: d.value ? d.value.split(",").map(Number) : undefined }),
+    cubicbezier: (d) => ({ value: curveOf(d.value) }),
     progress: (d) => ({ value: num(d.value), duration: num(d.duration), loop: flag(d.loop) }),
     point: (d) => {
       const vals = (d.value || "").split(",").map((s) => parseFloat(s));
@@ -119,17 +119,18 @@ const DATA_VALUE: Partial<Record<SchemaObject["type"], (d: DOMStringMap, host: H
           min: num(d.min),
           max: num(d.max),
         })),
-        pad: flag(d.pad),
-        invertY: d.invertY === "true",
+        pad: d.pad == null ? undefined : flag(d.pad), // absent: the schema's default, a pad
+        invertY: flag(d.invertY),
         linked: d.linked == null ? undefined : d.linked !== "false",
       };
     },
     plot: (d) => ({
       expr: d.expr,
-      xMin: num(d.xmin),
-      xMax: num(d.xmax),
-      yMin: num(d.ymin),
-      yMax: num(d.ymax),
+      // data-x-min, as every option flattens; data-xmin as it was first read
+      xMin: num(d.xMin ?? d.xmin),
+      xMax: num(d.xMax ?? d.xmax),
+      yMin: num(d.yMin ?? d.ymin),
+      yMax: num(d.yMax ?? d.ymax),
       samples: num(d.samples),
       editable: d.editable !== "false",
     }),
@@ -140,6 +141,9 @@ const num = (s: string | undefined) => {
   const n = +s;
   return Number.isFinite(n) ? n : undefined;
 };
+// A curve: four numbers ("0.4,0,0.2,1") as an array; a keyword or a cubic-bezier(…) as written, as the schema takes it.
+const curveOf = (s: string | undefined) =>
+  !s ? undefined : /^[\s\d.eE+,-]+$/.test(s) ? s.split(",").map(Number) : s.trim();
 const flag = (s: string | undefined) => s === "true" || s === ""; // boolean attributes: data-x / data-x="true"
 const splitList = (s: string | undefined) =>
   (s || "")

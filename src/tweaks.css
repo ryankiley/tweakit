@@ -86,6 +86,9 @@
    * here, so the host's own color-scheme never reaches the panel. */
   color-scheme: light dark;
   box-sizing: border-box;
+  /* Left to right in an rtl page too: the sliders, interval, pads and the sides' places are physical, so half a mirror
+   * put "20 – 80" backwards over its handles and labels on both sides. Text in a field still runs its own way. */
+  direction: ltr;
 }
 .twk-panel {
   width: var(--twk-width);
@@ -494,7 +497,7 @@
  * like the top and bottom; a button is never narrower than its label, so many buttons wrap
  * rather than cut their words. */
 .twk-buttongroup { height: auto; min-height: var(--twk-row-height); padding-top: 4px; padding-bottom: 4px; } /* 4px above and below a wrapped group too, not only a one-line one */
-.twk-buttongroup-btns { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 0; margin-right: -6px; }
+.twk-buttongroup-btns { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 50%; margin-right: -6px; } /* half the row at least: a long label ends in an ellipsis, and the buttons wrap in what's left */
 .twk-buttongroup:not(:has(> .twk-row-label)) { padding-left: 4px; } /* with no label, the left matches the other three sides */
 .twk-buttongroup-btn { flex: 1 1 0; min-width: min-content; padding: 5px 8px; font: inherit; font-size: 13px; line-height: 14px; font-weight: 500; color: var(--twk-text-label); background: var(--twk-surface-active); border: none; border-radius: calc(var(--twk-radius) - 2px); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.15s, color 0.15s, transform 0.24s var(--twk-ease-pop); }
 @media (hover: hover) and (pointer: fine) {
@@ -580,10 +583,10 @@
 /* Open: after every pane's [data-side] origin, which it must beat at the same specificity. */
 :is(.twk-select-dropdown, .twk-presets-menu, .twk-color-pop).is-open { opacity: 1; transform: none; pointer-events: auto; }
 .twk-presets-save { display: flex; gap: 6px; }
-.twk-presets-input { flex: 1; min-width: 0; font: inherit; font-size: 13px; font-weight: 500; color: var(--twk-text-primary); background: var(--twk-surface); border: 1px solid var(--twk-border); border-radius: calc(var(--twk-radius) - 2px); padding: 6px 8px; outline: none; }
+.twk-presets-input { flex: 1; min-width: 0; font: inherit; font-size: 13px; font-weight: 500; color: var(--twk-text-primary); background: var(--twk-surface); border: 1px solid var(--twk-border); border-radius: calc(var(--twk-radius) - 2px); box-sizing: border-box; height: 28px; padding: 6px 8px; line-height: 14px; outline: none; } /* 28px whatever the font (WebKit takes no line-height under its font's in a field), as a pane's fields */
 .twk-presets-input:focus { border-color: var(--twk-border-hover); }
 .twk-presets-input::placeholder { color: var(--twk-text-tertiary); }
-.twk-presets-savebtn { flex-shrink: 0; font: inherit; font-size: 13px; font-weight: 500; color: var(--twk-text-primary); background: var(--twk-surface); border: none; border-radius: calc(var(--twk-radius) - 2px); padding: 6px 10px; cursor: pointer; transition: background 0.15s, transform 0.24s var(--twk-ease-pop); }
+.twk-presets-savebtn { flex-shrink: 0; font: inherit; font-size: 13px; font-weight: 500; color: var(--twk-text-primary); background: var(--twk-surface); border: none; border-radius: calc(var(--twk-radius) - 2px); padding: 6px 10px; line-height: 14px; cursor: pointer; transition: background 0.15s, transform 0.24s var(--twk-ease-pop); }
 @media (hover: hover) and (pointer: fine) {
   .twk-presets-savebtn:hover { background: var(--twk-surface-hover); }
 }
@@ -744,6 +747,7 @@
   border-radius: calc(var(--twk-radius) - 4px); /* rounds the focus ring (outline follows radius) */
 }
 .twk-text:focus, .twk-num:focus { color: var(--twk-text-focus); }
+.twk-row > .twk-text { min-width: 40%; } /* a long label ends in an ellipsis before it squeezes the field out */
 .twk-text::placeholder { color: var(--twk-text-tertiary); }
 .twk-row-multiline { position: relative; flex-direction: column; align-items: stretch; height: auto; gap: 4px; padding: 7.5px 10px 10px 12px; } /* top: the label's text 9px down, as a 32px row's; bottom 10 > the 8px radius keeps the grip clear */
 .twk-textarea { flex: none; width: 100%; resize: vertical; min-height: 3em; padding: 0; line-height: 1.45; text-align: left; }
@@ -896,7 +900,7 @@
 .twk-sides-multi { display: flex; flex-direction: column; gap: 6px; padding: 0 10px 10px 12px; background: var(--twk-surface); border-radius: var(--twk-radius); }
 .twk-sides-head { display: flex; align-items: center; gap: 12px; height: var(--twk-row-height); }
 .twk-fields.twk-shadow-fields { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } /* 2×2: four across left one digit showing */
-.twk-sides-multi .twk-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; direction: ltr; } /* the places are physical; an rtl host must not mirror them */
+.twk-sides-multi .twk-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .twk-sides-multi .twk-field .twk-num-wrap { padding: 4px 5px; }
 .twk-sides-multi .twk-field .twk-num-unit { display: none; }
 .twk-sides-glyph { display: flex; align-items: center; height: 12px; } /* the glyph sits in a text label's line */
@@ -906,7 +910,7 @@
 .twk-sides-glyph[data-at="bottom-left"] svg, .twk-sides-glyph[data-at="left"] svg { transform: rotate(270deg); }
 /* The readout is set like the row's field — the digits' tone and weight, the unit's 4px gap, weight and inset — so a
  * toggle swaps one for the other without a glyph moving or changing tone. */
-.twk-sides-sum { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--twk-text-label); word-spacing: 0.1em; }
+.twk-sides-sum { margin-left: auto; min-width: 0; flex-shrink: 1000; font-size: 13px; font-weight: 500; color: var(--twk-text-label); word-spacing: 0.1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* one line, and it gives way before the label: wrapped, long values ran over the glyphs under it */
 .twk-sides-unit { margin-left: 4px; padding-right: 2px; font-weight: 400; color: var(--twk-text-tertiary); }
 /* The motion control (motion.ts). */
 .twk-motion-chip { position: relative; }

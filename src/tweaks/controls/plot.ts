@@ -321,13 +321,15 @@ function createPlot(meta: Meta, onChange: OnChange): Control {
         lo = c - 1;
         hi = c + 1;
       } else {
-        const pad = (yHi - yLo) * 0.12;
-        lo = yLo - pad;
-        hi = yHi + pad;
+        // in halves: a span past Number.MAX_VALUE would overflow to Infinity and draw nothing
+        const pad = (yHi / 2 - yLo / 2) * 0.24;
+        lo = Math.max(yLo - pad, -Number.MAX_VALUE);
+        hi = Math.min(yHi + pad, Number.MAX_VALUE);
       }
     }
-    const xPx = (x: number) => PAD + ((x - xMin) / (xMax - xMin)) * (W - 2 * PAD);
-    const yPx = (y: number) => H - PAD - ((y - lo) / (hi - lo)) * (H - 2 * PAD);
+    // in halves, as the pad: (y − lo) / (hi − lo) is Infinity / Infinity across a span past Number.MAX_VALUE
+    const xPx = (x: number) => PAD + ((x / 2 - xMin / 2) / (xMax / 2 - xMin / 2)) * (W - 2 * PAD);
+    const yPx = (y: number) => H - PAD - ((y / 2 - lo / 2) / (hi / 2 - lo / 2)) * (H - 2 * PAD);
     const axis = (ln: Built<SVGLineElement>, ax: number, ay: number, bx: number, by: number, show: boolean) => {
       ln.style.display = show ? "" : "none";
       if (show) {

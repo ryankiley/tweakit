@@ -98,6 +98,9 @@ function createSides(meta: Meta, onChange: OnChange): Control {
   // an explicit unit wins over the string's
   const unit = (typeof meta.unit === "string" && meta.unit.trim()) || saidUnit(init, name, names) || "px";
   let v = read(init, [0, 0, 0, 0]);
+  // Sides written beside a value (tuned fields pasted back onto the form, AGENTS.md) win over its numbers; the unit is
+  // still the value's.
+  if (v && meta.value != null) v = read(meta, v) || v;
   // No step: 1, or finer when a side has decimals, so "0.5rem 1.25rem" keeps its quarter rem (decimalStep, as the
   // number's).
   // a radius can't go negative; a margin can
