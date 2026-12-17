@@ -778,6 +778,7 @@ export interface Strings {
   /** "Independent sides" */ splitSides?: string;
   /** "Keep proportions" — a point's link */ linkAxes?: string;
   /** "Independent corners" */ splitCorners?: string;
+  /** "Mixed" — unlinked sides' readout when they differ */ mixed?: string;
 }
 
 /** Panel options (third arg to `tweaks()`). */
