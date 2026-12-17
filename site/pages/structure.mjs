@@ -7,18 +7,17 @@ export const meta = {
 };
 
 export const intro = `
-<p>Past a handful of controls, a flat panel stops scanning. Folders and tabs group;
-buttons and separators punctuate. Folders, buttons, button groups and separators are
-built in; tabs load lazily.</p>`;
+<p>Past a handful of controls, a flat panel stops scanning. Folders and tabs group
+controls, and buttons and separators break them up. Tabs load lazily; the rest are in core.</p>`;
 
 export const examples = [
   {
     id: "folder",
     title: "Folder",
-    prose: `<p>Any nested plain object becomes a collapsible folder, and its children
-      land on <code>params</code> as a nested object: here <code>type</code> and
-      <code>box</code> are two folders over one tag, read as <code>params.type.size</code>
-      and <code>params.box.radius</code>. Folders nest as deep as you’d ever want.</p>`,
+    prose: `<p>A nested plain object becomes a collapsible folder, and its values nest the
+      same way on <code>params</code>. Here <code>type</code> and <code>box</code> are two
+      folders over one tag, read as <code>params.type.size</code> and
+      <code>params.box.radius</code>. Folders nest to any depth.</p>`,
     target: `<div class="fld-tag">Folder</div>`,
     css: `
       .fld-tag { display: inline-flex; align-items: center; background: #7C5CFF; color: #fff;
@@ -55,9 +54,8 @@ export const examples = [
   {
     id: "tabs",
     title: "Tabs",
-    prose: `<p><code>{ type: "tabs", pages: { … } }</code> splits a panel into pages;
-      each page is just another schema. Params nest by page:
-      <code>params.look.fill.color</code>, <code>params.look.stroke.width</code>.</p>`,
+    prose: `<p><code>{ type: "tabs", pages: { … } }</code> splits a panel into pages, each
+      its own schema. Params nest by page, as in <code>params.look.fill.color</code>.</p>`,
     target: `
       <svg class="tab-shape" viewBox="0 0 200 200" width="180" height="180" aria-hidden="true">
         <path d="M100 14 L186 100 L100 186 L14 100 Z" fill="#7C5CFF" fill-opacity="1"
@@ -87,9 +85,9 @@ export const examples = [
   {
     id: "actions",
     title: "Button, button group & separator",
-    prose: `<p>A bare <code>{ action: fn }</code> is a button; <code>buttongroup</code>
-      packs several into one row; <code>{ type: "separator" }</code> draws the line
-      between concerns. Buttons don’t produce params; they just fire.</p>`,
+    prose: `<p>A bare <code>{ action: fn }</code> is a button. <code>buttongroup</code> puts
+      several in one row, and <code>{ type: "separator" }</code> draws a line between groups.
+      Buttons add nothing to params.</p>`,
     target: `<div class="act-orbit"><div class="act-planet"></div></div>`,
     css: `
       .act-orbit { position: relative; width: 170px; height: 170px; border-radius: 50%;

@@ -7,22 +7,21 @@ export const meta = {
 };
 
 export const intro = `
-<p>Tweakit is a single npm package with no runtime dependencies. Install it,
-pick one of the two builds, add the stylesheet, and hand <code>tweaks()</code> a schema.</p>`;
+<p>Tweakit is one npm package with no runtime dependencies. Install it, pick a build,
+add the stylesheet, and hand <code>tweaks()</code> a schema.</p>`;
 
 export const examples = [
   {
     title: "Install",
-    prose: `<p>From npm. Or, since there’s nothing else to install, copy
-      <code>dist/tweaks.js</code> and <code>dist/tweaks.css</code> straight into a project
-      that has no build step at all.</p>`,
+    prose: `<p>From npm. A project with no build step can copy <code>dist/tweaks.js</code>
+      and <code>dist/tweaks.css</code> in instead.</p>`,
     code: { lang: "sh", text: `npm install tweakit` },
   },
   {
     title: "Import a build",
-    prose: `<p>Two entries, one API: the default import is code-split and loads heavy controls on
-      first use; <code>/single</code> is the single-file build, self-contained and fully
-      synchronous. <a href="./imports.html">Sizes and what loads when →</a></p>`,
+    prose: `<p>Two entries share one API. The default is code-split and loads heavy controls on
+      first use. <code>/single</code> is one self-contained file, fully synchronous.
+      <a href="./imports.html">Sizes and what loads when →</a></p>`,
     code: `
       import { tweaks } from "tweakit";          // heavy controls load on first use
       // or the single-file build: everything inlined, synchronous
@@ -30,9 +29,9 @@ export const examples = [
   },
   {
     title: "Add the styles",
-    prose: `<p>The panel’s whole appearance lives in one stylesheet, built entirely on
-      <code>--twk-*</code> custom properties (see <a href="./theming.html">Theming</a>).
-      Import it through your bundler, or link the file directly.</p>`,
+    prose: `<p>The panel’s look is one stylesheet built on <code>--twk-*</code> custom
+      properties (see <a href="./theming.html">Theming</a>). Import it through your bundler or
+      link the file.</p>`,
     code: `
       import "tweakit/css";   // bundler
       // or:
@@ -41,9 +40,8 @@ export const examples = [
   {
     id: "first-panel",
     title: "Your first panel",
-    prose: `<p><code>tweaks(name, schema)</code> returns the panel synchronously;
-      append <code>panel.el</code> wherever you like. Each schema value becomes a control,
-      inferred from its shape.</p>`,
+    prose: `<p><code>tweaks(name, schema)</code> returns the panel synchronously. Append
+      <code>panel.el</code> anywhere. Each schema value becomes a control chosen by its shape.</p>`,
     target: `<div class="gs-chip">Tweak me</div>`,
     css: `
       .gs-chip { padding: 26px 40px; border-radius: 18px; background: #7C5CFF; color: #fff;
@@ -68,9 +66,9 @@ export const examples = [
   {
     id: "reading-values",
     title: "Reading values",
-    prose: `<p>Live values sit on <code>panel.params</code>: plain properties, updated in
-      place. Subscribe with <code>panel.on(fn)</code>; the callback receives the params bag
-      and the key that changed. Move a slider and watch the log.</p>`,
+    prose: `<p>Live values sit on <code>panel.params</code>, plain properties updated in place.
+      <code>panel.on(fn)</code> calls back with the params and the key that changed. Move a
+      slider and watch the log.</p>`,
     target: `<pre class="demo-well gs-log">Move a control</pre>`,
     css: `
       .gs-log { width: 100%; padding: 14px 16px; line-height: 1.7; word-break: break-all; align-self: stretch; }`,
@@ -93,11 +91,10 @@ export const examples = [
   {
     id: "prompts",
     title: "Ask your coding agent",
-    prose: `<p>The quickest way in is to describe what you want and let your agent wire it up.
-      The guide it reads is <a href="./AGENTS.md">AGENTS.md</a>, which also ships inside the
-      package, so an installed copy always matches the installed version. A few prompts to try;
-      each one copies. The last takes the JSON the panel’s copy button puts on the clipboard,
-      pasted under it.</p>`,
+    prose: `<p>The quickest way in is to tell your coding agent what you want. It reads
+      <a href="./AGENTS.md">AGENTS.md</a>, which ships inside the package, so it matches the
+      installed version. Each prompt below copies. The last ends with JSON from the panel’s
+      copy button.</p>`,
     code: [
       { label: "Add controls", lang: "text", text: `
         Add a tweakit panel to this card so I can tune its shadow, corner radius and background

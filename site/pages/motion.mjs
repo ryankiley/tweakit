@@ -3,30 +3,26 @@
 export const meta = {
   slug: "motion",
   title: "Motion & curves",
-  description: "The motion control (an easing or a spring over one value), the spring and bézier editors on their own, a progress playhead that scrubs an animation, and the expression grapher, each driving live motion.",
+  description: "The motion, spring, bézier, progress and plot controls, each driving live motion.",
 };
 
 export const intro = `
-<p>These controls edit plain values that feed straight into your own animation code: a
-transition’s timing, a spring’s parameters, a CSS easing curve, a function of <code>x</code>.
-All of them are lazy-loaded heavy controls.</p>`;
+<p>These controls feed your own animation code. All of them load on first use on the
+code-split build.</p>`;
 
 export const examples = [
   {
     id: "motion",
     title: "Motion",
-    prose: `<p><code>{ type: "motion" }</code> is one control for a transition’s timing: an
-      easing curve with a duration, or a spring tuned by feel (duration + bounce), switched
-      inside the popover over one value. Either way the param carries the CSS it resolves
-      to, <code>duration</code> in ms and an <code>easing</code> string
-      (<code>cubic-bezier(…)</code>, or a sampled <code>linear(…)</code> for the spring), so
-      one <code>transition</code> works in both modes. Duration and bounce are sliders that read
-      in ms and %, and a longer spring or a negative bounce can be typed into a readout; the
-      value keeps <code>visualDuration</code> in seconds and <code>bounce</code> as −1 to 1, as
-      the snippet writes them. A stiffness/damping/mass config is accepted and mapped to the
-      nearest pair. Tap
-      anywhere on the stage and the box goes there with the motion; make the spring
-      bouncier, or switch to an easing.</p>`,
+    prose: `<p><code>{ type: "motion" }</code> holds a transition’s timing as an easing curve
+      with a duration, or as a spring set by duration and bounce. Either way the param has
+      <code>duration</code> in ms and an <code>easing</code> string
+      (<code>cubic-bezier(…)</code>, or a sampled <code>linear(…)</code> for a spring), so
+      one <code>transition</code> covers both.</p>
+      <p>Type into a readout for a spring longer than the slider or a negative bounce. The
+      value keeps <code>visualDuration</code> in seconds and <code>bounce</code> from −1 to 1.
+      A stiffness, damping and mass config maps to the nearest pair. Tap the stage to send
+      the box.</p>`,
     target: `<div class="mo-stage"><div class="mo-box"></div></div>`,
     css: `
       .mo-stage { position: relative; width: 100%; height: 120px; border-radius: 16px; overflow: hidden; cursor: crosshair;
@@ -53,15 +49,13 @@ export const examples = [
   {
     id: "pieces",
     title: "Spring and bézier on their own",
-    prose: `<p>When the motion isn’t a transition, use the editors inside Motion alone.
-      <code>{ type: "spring" }</code> has two modes, physics (stiffness / damping / mass) and
-      time (duration + bounce), and resolves to <code>{ stiffness, damping, mass }</code>
-      either way (plus the time pair when tuned by feel) for a simulation that reads them
-      every frame (the ball here is a tiny integrator). <code>{ type: "cubicbezier" }</code>
-      is the bare four-number curve for anything that takes a timing function on its own
-      (the dot’s keyframe animation). Drag its two handles, or use the <strong>Ease</strong>
-      row under the graph: it holds the curve as text and takes four numbers, a keyword such
-      as <code>ease-out</code>, or a pasted <code>cubic-bezier(…)</code>.</p>`,
+    prose: `<p>Outside a transition, use Motion’s editors alone. <code>{ type: "spring" }</code>
+      tunes by physics (stiffness, damping, mass) or by time (duration, bounce). It always
+      gives <code>{ stiffness, damping, mass }</code> (plus the time pair in time mode) for a
+      simulation to read each frame, as the ball does. <code>{ type: "cubicbezier" }</code>
+      is the four-number curve, for any timing function (the dot’s keyframes). Drag its
+      handles, or type four numbers, a keyword such as <code>ease-out</code>, or a
+      <code>cubic-bezier(…)</code> into the <strong>Ease</strong> row.</p>`,
     target: `
       <div class="pc-stage">
         <div class="pc-track"><div class="pc-ball"></div></div>
@@ -109,13 +103,11 @@ export const examples = [
   {
     id: "progress",
     title: "Progress",
-    prose: `<p><code>{ type: "progress" }</code> is a playhead: one number from 0 to 1. Scrub
-      it on the slider’s own track, or press play and it runs to 1 over <code>duration</code>
-      ms (1000 by default), then stops, and the button offers to play it again. With <code>loop: true</code> a
-      play wraps round instead. A press on the track, a key or a typed value
-      pauses a play, and <code>panel.set()</code> moves the playhead. What the number means is
-      yours: here it is the time of a paused CSS animation, so every frame of the card’s
-      entrance can be held and looked at.</p>`,
+    prose: `<p><code>{ type: "progress" }</code> is a playhead from 0 to 1. Scrub it, or press
+      play to run it to 1 over <code>duration</code> ms (1000 by default);
+      <code>loop: true</code> wraps. A press on the track, a key or a typed value pauses it,
+      and <code>panel.set()</code> moves it. Here it drives a paused CSS animation, so you
+      can hold any frame of the card’s entrance.</p>`,
     target: `<div class="pg-stage"><div class="pg-card"></div></div>`,
     css: `
       .pg-stage { display: flex; align-items: center; justify-content: center; width: 100%; height: 120px; border-radius: 16px;
@@ -143,14 +135,12 @@ export const examples = [
   {
     id: "plot",
     title: "Plot",
-    prose: `<p>An expression grapher with a safe evaluator: no <code>eval</code>, just a
-      small parser over <code>x</code>, the usual math functions and constants, and calculator
-      shorthand such as <code>2x</code> and <code>sin x</code>. The
-      param is the expression string itself; type into the field to regraph. Pass
-      <code>fn</code> instead to graph one of your own functions (read-only), or
-      <code>editable: false</code> to drop the field and keep a fixed expression, and
-      <code>xMin</code>/<code>xMax</code>/<code>yMin</code>/<code>yMax</code> to frame it and
-      <code>samples</code> for the resolution.</p>`,
+    prose: `<p>An expression grapher over <code>x</code>, with the usual math functions and
+      shorthand such as <code>2x</code> and <code>sin x</code>, parsed without
+      <code>eval</code>. The param is the expression string. <code>fn</code> graphs a
+      function of yours instead (read-only), <code>editable: false</code> hides the field,
+      <code>xMin</code>, <code>xMax</code>, <code>yMin</code> and <code>yMax</code> frame it,
+      and <code>samples</code> sets the resolution.</p>`,
     target: `<code class="plt-readout">params.wave = "sin(x) * exp(-x / 6)"</code>`,
     css: `
       .plt-readout { font-size: 12.5px; color: var(--demo-muted); background: var(--demo-fill);
