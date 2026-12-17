@@ -37,7 +37,7 @@ export const examples = [
     id: "construction",
     title: "Theme at construction",
     prose: `<p>Pass <code>{ theme }</code>, CSS values keyed by token, as the third argument.
-      Start with <code>--twk-accent</code>; the default look has none.</p>`,
+      Start with <code>--twk-accent</code>, since the default look has none.</p>`,
     run: ({ tweaks, mount }) => {
       const panel = tweaks("Accented", {
         warmth: [0.6, 0, 1, 0.05],
@@ -106,9 +106,8 @@ export const examples = [
   },
   {
     id: "raw",
-    title: "Any token, or plain CSS",
-    prose: `<p>Any <code>--twk-*</code> key passes through; others are skipped with a
-      warning. Or set the tokens in plain CSS on <code>.twk-panel</code>, or on
+    title: "Tokens in plain CSS",
+    prose: `<p>A theme takes any <code>--twk-*</code> key and skips other keys with a warning. Or set the tokens in plain CSS on <code>.twk-panel</code>, or on
       <code>.twk-host</code> for a <code>shadow: true</code> panel.</p>`,
     code: `
       tweaks("Raw", schema, { theme: {
@@ -122,7 +121,7 @@ export const examples = [
   {
     id: "recipes",
     title: "Recipes",
-    prose: `<p>Three live starting points, each theme printed below.</p>`,
+    prose: `<p>Three starting points, each with its theme printed below.</p>`,
     target: `<div class="th-gallery"></div>`,
     noMount: true,
     css: `

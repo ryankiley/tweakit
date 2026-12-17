@@ -73,4 +73,4 @@ export function codeTabs(id, tabs, label) {
 /** The note under a page's first demo: what the demo's wiring names mean. HTML; the Markdown
  *  mirror converts this same string, so the page and the mirror say the same thing. */
 export const demoCaption = (hasTarget) =>
-  `<p class="ex-note"><code>mount</code> is the panel’s slot inside the stage${hasTarget ? "; <code>target</code> is the demo surface it controls" : ""}. In your own page, <code>document.body.append(panel.el)</code> does the same.</p>`;
+  `<p class="ex-note">In these demos, <code>mount</code> holds the panel${hasTarget ? " and <code>target</code> is what it controls" : ""}. In your own page, <code>document.body.append(panel.el)</code> does the same.</p>`;

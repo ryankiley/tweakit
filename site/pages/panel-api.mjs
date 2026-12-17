@@ -8,10 +8,10 @@ export const meta = {
 };
 
 export const intro = `
-<p><code>tweaks()</code> returns synchronously: <code>panel.el</code> to mount,
+<p><code>tweaks()</code> returns a panel synchronously, with <code>panel.el</code> to mount,
 <code>panel.params</code> for live values, and the methods on this page. On the
-code-split build, lazy controls build behind
-<a href="./imports.html#ex-ready"><code>panel.ready</code></a>.</p>`;
+code-split build, lazy controls are ready once
+<a href="./imports.html#ex-ready"><code>panel.ready</code></a> resolves.</p>`;
 
 export const examples = [
   {
@@ -45,8 +45,8 @@ export const examples = [
       <code>panel.setMany({ key: v, "folder.child": w })</code> moves several as one change. Add
       <code>{ silent: true }</code> to either, or to <code>fromJSON</code>, to skip your
       <code>on()</code> listeners.</p>
-      <p><code>panel.reset()</code> restores every default, and <code>panel.reset("card")</code>
-      one folder or control. <code>panel.randomize()</code> rolls every slider, list and color,
+      <p><code>panel.reset()</code> restores every default, and <code>panel.reset("card")</code> resets one
+      folder or control. <code>panel.randomize()</code> rolls every slider, list and color,
       or one folder’s with a path. To reset a control by hand, double-click its label or press
       ⌥+Backspace in it (on a slider, hold the readout).</p>
       <p><code>panel.changes()</code> returns only the values off their defaults, as a flat map to
@@ -226,7 +226,7 @@ export const examples = [
     prose: `<p><code>{ persist: "key" }</code> saves values and a floated panel’s position to
       localStorage, so a reload comes back as you left it. It also adds a presets menu, which
       <code>savePreset</code>, <code>loadPreset</code>, <code>deletePreset</code> and
-      <code>presets()</code> drive from code; <code>presets: false</code> hides it. A control
+      <code>presets()</code> drive from code. <code>presets: false</code> hides the menu. A control
       with <code>persist: false</code> always opens on its default.</p>`,
     target: `
       <div class="demo-remote">
@@ -270,8 +270,8 @@ export const examples = [
   {
     id: "floating",
     title: "Floating & draggable",
-    prose: `<p>Every panel drags by its header and floats on the first drag;
-      <code>draggable: false</code> pins it. <code>floating: true</code> or <code>{ x, y }</code>
+    prose: `<p>Every panel drags by its header and floats on the first drag.
+      <code>draggable: false</code> pins it in place. <code>floating: true</code> or <code>{ x, y }</code>
       starts it floated, inset from the top-left. A floating panel scrolls once it reaches the
       bottom of the window. Click the header to fold the panel, or move it with ⌥+arrows while
       the title has focus.</p>
@@ -300,7 +300,7 @@ export const examples = [
     id: "destroy",
     title: "Teardown",
     prose: `<p><code>panel.destroy()</code> removes the panel, releases every global listener
-      and closes any open popover; the API goes inert. Call it when the host view
+      and closes any open popover. Its methods do nothing after that. Call it when the host view
       unmounts.</p>`,
   },
   {
@@ -347,7 +347,7 @@ export const examples = [
   },
   {
     id: "strings",
-    title: "Its words",
+    title: "Translation",
     prose: `<p>Every word a panel shows or announces has a key in <code>strings</code>, with its
       English default in the <code>Strings</code> type. Pass the ones to translate or rename. A
       key with a <code>{placeholder}</code> also takes a function of the values, for plurals.
@@ -362,9 +362,9 @@ export const examples = [
   },
   {
     id: "shadow",
-    title: "Shielded from page CSS",
-    prose: `<p>Page rules aimed through a wrapper, such as <code>#app button { … }</code>, reach a
-      panel’s buttons and fields. <code>shadow: true</code> builds the panel and its panes in
+    title: "Shadow DOM",
+    prose: `<p>Page CSS aimed at elements inside a wrapper, such as <code>#app button { … }</code>,
+      also styles a panel’s buttons and fields. <code>shadow: true</code> builds the panel and its panes in
       shadow roots, out of their reach, and <code>panel.el</code> becomes a
       <code>&lt;twk-host&gt;</code>. Theme it with <code>--twk-*</code> tokens on
       <code>.twk-host</code> or with <code>theme</code>. Its styles come from the page’s

@@ -4,11 +4,11 @@ export const meta = {
   slug: "imports",
   title: "The two builds",
   nav: "The two builds",
-  description: "Code-split or single-file: how each tweakit build loads, and what panel.ready means.",
+  description: "How the code-split and single-file builds load, and what panel.ready means.",
 };
 
 export const intro = `
-<p>Two builds, one API. They differ only in <em>when</em> heavy controls load.</p>
+<p>Both builds have the same API. They differ only in when heavy controls load.</p>
 <table>
   <tr><th>Entry</th><th>Size</th><th>Loading</th></tr>
   <tr><td><code>tweakit</code></td><td>{{size-split}} gzip</td><td>code-split; heavy controls load on first use</td></tr>
@@ -16,8 +16,7 @@ export const intro = `
   <tr><td><code>tweakit/auto</code></td><td>{{size-split}} gzip</td><td>code-split, plus <code>enhance(document)</code> on load</td></tr>
   <tr><td><code>tweakit/css</code></td><td>{{size-css}} gzip</td><td>the stylesheet, for either build</td></tr>
 </table>
-<p>The default suits an app, since a user who never opens a picker never downloads the
-color engine. Pick <code>/single</code> for one file to drop in, with every control built when
+<p>The default suits an app, since a heavy control downloads only when a panel uses it. Pick <code>/single</code> for one file to drop in, with every control built when
 <code>tweaks()</code> returns. Only <code>tweakit/auto</code> and the stylesheet act on import,
 so a bundler drops an import your production code never calls.</p>`;
 

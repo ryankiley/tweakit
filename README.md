@@ -4,7 +4,7 @@
 
 A live panel for tuning values in the browser. Hand it a plain object and it builds a control for
 each value: sliders, toggles, lists, a wide-gamut color picker, and editors for gradients, shadows,
-easing and springs. No dependencies.
+easing and springs, with no dependencies.
 
 **[Docs & live examples →](https://ryankiley.github.io/tweakit/)**
 

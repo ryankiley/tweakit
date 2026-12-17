@@ -3,11 +3,12 @@
 export const meta = {
   slug: "numbers",
   title: "Numbers",
-  description: "Slider, number field, interval, box sides and point, live.",
+  description: "Slider, number field, interval, box sides and point.",
 };
 
 export const intro = `
-<p>Sliders are built in; the rest load on first use on the code-split build.</p>`;
+<p>Sliders are built in. On the code-split build, the rest load the first time a panel uses
+them.</p>`;
 
 export const examples = [
   {
@@ -82,8 +83,7 @@ export const examples = [
     title: "Number",
     prose: `<p><code>{ type: "number" }</code> is a field with a grab handle. Drag it (⇧ ×10,
       ⌥ ×0.1), click to type, or press ↑/↓. <code>min</code>, <code>max</code>,
-      <code>soft</code> and <code>unit</code> work as on a slider; leave out the bounds for
-      none.</p>`,
+      <code>soft</code> and <code>unit</code> work as on a slider, and without <code>min</code> and <code>max</code> it’s unbounded.</p>`,
     target: `<div class="num-rotor"><div class="num-rotor-card">12°</div></div>`,
     css: `
       .num-rotor { display: grid; place-items: center; width: 200px; height: 200px; }
@@ -142,8 +142,7 @@ export const examples = [
     id: "sides",
     title: "Box sides",
     prose: `<p><code>{ type: "sides" }</code> edits padding, margin, border width or, with
-      <code>corners: true</code>, a radius. Linked, one number sets all four; unlinked, four
-      fields in CSS order. The param is the four numbers plus a ready
+      <code>corners: true</code>, a radius. One number sets all four until you unlink it for four fields in CSS order. The param is the four numbers plus a ready
       <code>css</code> string. Write the value as a number, <code>[vertical, horizontal]</code>,
       four numbers, or CSS like <code>"1rem 2rem"</code>, whose unit it keeps unless
       <code>unit</code> is set.</p>`,
@@ -173,7 +172,7 @@ export const examples = [
     id: "point",
     title: "Point",
     prose: `<p>A field per component plus a 2D pad for the first two (<code>pad: false</code>
-      hides it). The param maps keys to values. +Y is up; <code>invertY: true</code> flips it
+      hides it). The param maps keys to values. +Y is up, and <code>invertY: true</code> flips it
       for screen coordinates. <code>linked</code> adds a lock that keeps the components’
       proportion.</p>`,
     target: `<div class="num-field"><div class="num-dot"></div></div>`,

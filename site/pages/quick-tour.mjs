@@ -12,8 +12,9 @@ export const intro = `
 export const examples = [
   {
     id: "scene",
-    title: "One schema, one scene",
-    prose: `<p>Six values, six shapes, six controls, all read from <code>panel.params</code>.</p>`,
+    title: "Six shapes at once",
+    prose: `<p>Each value below has a different shape, so each builds a different control. The tile reads
+      them all from <code>panel.params</code>.</p>`,
     target: `<div class="qt-card"><span>Shorthands</span></div>`,
     css: `
       .qt-card { display: grid; place-items: center; width: 140px; height: 140px; border-radius: 22px;
@@ -64,7 +65,7 @@ export const examples = [
   },
   {
     id: "verbose",
-    title: "The verbose escape hatch",
+    title: "The { type } form",
     prose: `<p>Write any control as <code>{ type, … }</code> for its options, or for a
       control with no shorthand (<a href="./color-and-gradient.html">shadow</a>,
       <a href="./motion.html">motion, spring, cubic-bézier, plot</a>,

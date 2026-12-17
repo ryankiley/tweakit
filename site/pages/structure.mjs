@@ -3,11 +3,11 @@
 export const meta = {
   slug: "structure",
   title: "Structure",
-  description: "Folders, tabs, buttons, button groups and separators, live.",
+  description: "Folders, tabs, buttons, button groups and separators.",
 };
 
 export const intro = `
-<p>Folders and tabs group controls, and buttons and separators break them up. Tabs load on
+<p>Group controls in folders and tabs, and add buttons and separators between them. Tabs load on
 first use.</p>`;
 
 export const examples = [

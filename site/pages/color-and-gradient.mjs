@@ -4,12 +4,13 @@ export const meta = {
   slug: "color-and-gradient",
   title: "Color & gradient",
   nav: "Color & gradient",
-  description: "The color control (a color or a gradient), the shadow editor and the image picker, live.",
+  description: "The color control (a color or a gradient), the shadow editor and the image picker.",
 };
 
 export const intro = `
-<p>Every control here shares one wide-gamut <strong>OKLCH</strong> picker with CSS Color 4
-gamut mapping, and loads on first use on the code-split build.</p>`;
+<p>The color control and the shadow editor share one wide-gamut <strong>OKLCH</strong> picker
+with CSS Color 4 gamut mapping. On the code-split build, each control here loads the first time
+a panel uses it.</p>`;
 
 export const examples = [
   {
@@ -20,7 +21,7 @@ export const examples = [
       another there (hex, <code>rgb()</code>, <code>hsl()</code>, <code>oklch()</code> and more),
       and P3 colors don’t clip.</p>
       <p>The switch at the top of the picker turns the color into a
-      <a href="#ex-gradient">gradient</a>; <code>gradient: false</code> hides it. On the plane,
+      <a href="#ex-gradient">gradient</a>, and <code>gradient: false</code> hides that switch. On the plane,
       ↑/↓ set lightness and ←/→ chroma (⇧ for ×10).</p>`,
     css: `
       #ex-color .ex-live { min-height: 200px; transition: background 0.1s; }`,
@@ -49,7 +50,7 @@ export const examples = [
       Figma or devtools into the field or <a href="panel-api.html#ex-copy-paste">onto the picked
       row</a>, or pass one to <code>panel.set()</code>.</p>
       <p>It blends in the picker mode’s color space, which is written into the value
-      (<code>linear-gradient(in oklch …)</code>). OKLCH stays even; RGB looks muddier.
+      (<code>linear-gradient(in oklch …)</code>). RGB blends look muddier than OKLCH ones.
       <strong>Easing</strong> softens the edge at each stop, carried as extra
       <code>color-mix()</code> stops because CSS can’t ease a gradient.</p>
       <p>Pasted CSS is rewritten in the control’s form. A corner such as
@@ -76,8 +77,8 @@ export const examples = [
     id: "shadow",
     title: "Shadow",
     prose: `<p><code>{ type: "shadow" }</code> edits a <code>box-shadow</code> in one popover.
-      The value is its fields plus <code>css</code>, so
-      <code>el.style.boxShadow = p.lift.css</code> is all the wiring. Write it as fields or as a
+      The value is its fields plus <code>css</code>, a string ready for
+      <code>el.style.boxShadow</code>. Write it as fields or as a
       <code>box-shadow</code> string. <code>size</code>, the element’s width in px or
       <code>[width, height]</code>, previews the shadow on that shape, so a large negative spread
       still shows.</p>`,
@@ -107,7 +108,7 @@ export const examples = [
     title: "Image",
     prose: `<p><code>{ type: "image" }</code> is a drop zone and file picker. The value is the
       chosen URL or the upload’s data URL. <code>options</code> (URLs, or
-      <code>{ value, label }</code>) adds a gallery, <code>cols</code> tiles to a row up to 6.
+      <code>{ value, label }</code>) adds a gallery, and <code>cols</code> sets its tiles per row, up to 6.
       <code>upload: false</code> leaves only the tiles, and <code>clear: false</code> drops the
       Clear button, which sets <code>""</code>.</p>
       <p>Uploads stay in the browser, up to 10 MB (<code>maxSize</code>). One longer than 2560px

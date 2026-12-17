@@ -9,8 +9,7 @@ export const meta = {
 
 export const intro = `
 <p><code>enhance()</code> turns each <code>[data-twk]</code> host into a live control in
-place. <code>tweakit/auto</code> runs <code>enhance(document)</code> once the page has parsed;
-importing <code>tweakit</code> alone binds nothing. This page imports <code>tweakit/auto</code>,
+place. <code>tweakit/auto</code> runs <code>enhance(document)</code> once the page has parsed. Importing <code>tweakit</code> alone binds nothing. This page imports <code>tweakit/auto</code>,
 so the first three examples are plain HTML.</p>`;
 
 export const examples = [
@@ -19,8 +18,8 @@ export const examples = [
     title: "A static panel shell",
     prose: `<p>A <code>.twk-panel</code> shell around hosts becomes a full panel, header and
       toolbar included. Each control writes its value back to its host’s
-      <code>data-value</code>. <code>data-key</code> names it in copied JSON; it and
-      <code>data-label</code> stand in for each other when one is missing.</p>`,
+      <code>data-value</code>. <code>data-key</code> names it in copied JSON. A missing <code>data-label</code> falls back to
+      the key, and a missing key to the label.</p>`,
     html: `
       <div class="twk-panel" data-mode="inline" style="max-width: 300px">
         <div class="twk-header"><span class="twk-title">Static</span></div>
@@ -34,8 +33,13 @@ export const examples = [
   {
     id: "heavy-markup",
     title: "Heavy controls from markup",
-    prose: `<p>Markup builds every control type except <code>tabs</code>, which is panel-only.
-      Options become <code>data-*</code> attributes, and lazy controls load on demand. An
+    prose: `<p>Markup builds <code>slider</code>, <code>number</code>, <code>interval</code>,
+      <code>sides</code>, <code>point</code>, <code>checkbox</code>, <code>text</code>, <code>list</code>,
+      <code>radiogrid</code>, <code>segmented</code>, <code>color</code>, <code>shadow</code>,
+      <code>image</code>, <code>motion</code>, <code>spring</code>, <code>cubicbezier</code>,
+      <code>progress</code>, <code>plot</code>, <code>monitor</code>, <code>fpsgraph</code>,
+      <code>button</code>, <code>buttongroup</code> and <code>separator</code>, plus the
+      <code>folder</code> below. <code>tabs</code> is panel-only. Options become <code>data-*</code> attributes, and lazy controls load on demand. An
       <code>image</code> with <code>data-options</code>, a comma list of URLs, is a gallery. A
       <code>color</code>’s <code>data-value</code> may be a gradient;
       <code>data-gradient="false"</code> keeps it to one color.</p>`,
@@ -52,7 +56,7 @@ export const examples = [
   },
   {
     id: "bare-hosts",
-    title: "Bare hosts, anywhere",
+    title: "Hosts without a panel",
     prose: `<p>A host works anywhere in a layout, without a shell, with <code>data-hint</code>
       as its ⓘ tooltip. <code>data-twk="folder"</code> wraps its children in a collapsible
       group.</p>`,
@@ -101,7 +105,7 @@ export const examples = [
     },
   },
   {
-    title: "Binding on load, or yourself",
+    title: "When to call enhance()",
     prose: `<p><code>tweakit/auto</code> binds the document once it has parsed. Without it, call
       <code>enhance()</code>. For markup added later, such as a modal, call
       <code>enhance(root)</code> on the new root. Live hosts are skipped, so calling it again is

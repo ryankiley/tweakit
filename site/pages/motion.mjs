@@ -3,12 +3,12 @@
 export const meta = {
   slug: "motion",
   title: "Motion & curves",
-  description: "Motion, spring, bézier, progress and plot controls, live.",
+  description: "Motion, spring, bézier, progress and plot controls.",
 };
 
 export const intro = `
-<p>These controls feed your animation code and load on first use on the code-split
-build.</p>`;
+<p>These controls feed your own animation code. On the code-split build, each loads the first
+time a panel uses it.</p>`;
 
 export const examples = [
   {

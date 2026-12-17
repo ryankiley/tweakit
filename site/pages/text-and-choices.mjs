@@ -7,7 +7,7 @@ export const meta = {
 };
 
 export const intro = `
-<p>Strings, booleans and choices. All four controls are in core, live as soon as
+<p>These four controls are in core, so they’re live as soon as
 <code>tweaks()</code> returns.</p>`;
 
 export const examples = [
@@ -43,7 +43,7 @@ export const examples = [
   {
     id: "checkbox",
     title: "Checkbox",
-    prose: `<p><code>true</code> or <code>false</code> builds a toggle; the param is a boolean.</p>`,
+    prose: `<p><code>true</code> or <code>false</code> builds a toggle with a boolean param.</p>`,
     target: `<div class="chk-badge"><span class="chk-dot"></span>Live</div>`,
     css: `
       .chk-badge { display: flex; align-items: center; gap: 10px; padding: 14px 26px; border-radius: 999px;
@@ -126,7 +126,7 @@ export const examples = [
     id: "radiogrid",
     title: "Radio grid",
     prose: `<p><code>{ type: "radiogrid" }</code> (or <code>"segmented"</code>) lays a choice out
-      as buttons, <code>cols</code> (2 or 3) to a row. With <code>label: ""</code> they fill the
+      as buttons, with <code>cols</code> (2 or 3) per row. With <code>label: ""</code> they fill the
       row at equal widths, up to four.</p>`,
     target: `<div class="rg-frame"><div class="rg-chip"></div></div>`,
     css: `

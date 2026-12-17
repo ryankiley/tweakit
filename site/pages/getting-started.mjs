@@ -7,19 +7,19 @@ export const meta = {
 };
 
 export const intro = `
-<p>One npm package, no runtime dependencies. Install it, pick a build, add the
+<p>Tweakit is one npm package with no runtime dependencies. Install it, pick a build, add the
 stylesheet, and hand <code>tweaks()</code> a schema.</p>`;
 
 export const examples = [
   {
     title: "Install",
-    prose: `<p>From npm. With no build step, copy <code>dist/tweaks.js</code> and
-      <code>dist/tweaks.css</code> into the project instead.</p>`,
+    prose: `<p>Without a build step, copy <code>dist/tweaks.js</code> and
+      <code>dist/tweaks.css</code> into the project instead of installing.</p>`,
     code: { lang: "sh", text: `npm install tweakit` },
   },
   {
     title: "Import a build",
-    prose: `<p>Both share one API. The default loads heavy controls on first use;
+    prose: `<p>Both builds have the same API. The default loads heavy controls on first use, and
       <code>/single</code> is one synchronous file.
       <a href="./imports.html">Sizes and what loads when →</a></p>`,
     code: `
@@ -39,8 +39,7 @@ export const examples = [
   {
     id: "first-panel",
     title: "Your first panel",
-    prose: `<p><code>tweaks(name, schema)</code> returns the panel synchronously; append
-      <code>panel.el</code> anywhere. Each value becomes a control chosen by its shape.</p>`,
+    prose: `<p><code>tweaks(name, schema)</code> returns the panel synchronously. Append <code>panel.el</code> anywhere. Each value becomes a control chosen by its shape.</p>`,
     target: `<div class="gs-chip">Tweak me</div>`,
     css: `
       .gs-chip { padding: 26px 40px; border-radius: 18px; background: #7C5CFF; color: #fff;
@@ -89,7 +88,7 @@ export const examples = [
   {
     id: "prompts",
     title: "Ask your coding agent",
-    prose: `<p>Quicker still, tell your coding agent what you want. It reads
+    prose: `<p>You can also tell your coding agent what you want. It reads
       <a href="./AGENTS.md">AGENTS.md</a>, which ships in the package and matches the installed
       version. The last prompt ends with JSON from the panel’s copy button.</p>`,
     code: [
