@@ -390,6 +390,29 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
   track.addEventListener("pointercancel", (e) => up(e, true));
   track.addEventListener("lostpointercapture", up); // capture loss ends the drag like a release
   wireHoverClass(track, render); // re-measure the dodge on first hover
+  // A key's step, the track's and the typed field's alike; false when the key isn't one.
+  const stepBy = (e: KeyboardEvent) => {
+    const nv = rangeStep(e, value, step, min, max, (max - min) / 10 || step * 10);
+    if (nv == null) return false;
+    e.preventDefault();
+    // instant step: cancel an in-flight settle + its styling
+    if (snap) {
+      springStop();
+      pull = 0;
+      track.classList.remove("is-active");
+    }
+    // The default off the grid goes to the next grid point that way; any other value moves a whole step. A soft
+    // slider's value past the track, typed or authored, steps from where it is: the track's end would throw it away.
+    // A key it can't follow further out writes nothing: written again, a value off the grid would land on it.
+    const far = meta.soft && !snap,
+      to = clamp(
+        exact ? stepToward(value, nv, min, step) : nv,
+        far ? Math.min(min, value) : min,
+        far ? Math.max(max, value) : max,
+      );
+    if (!far || to !== value) set(to);
+    return true;
+  };
   track.addEventListener("keydown", (e) => {
     if (e.target !== track) return; // keys typed into the inline editor are its own
     // Keys don't steer a pointer drag, but Escape takes it back to where it began, and is no pane's to close.
@@ -409,25 +432,7 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
       e.preventDefault();
       return openEditor();
     }
-    const nv = rangeStep(e, value, step, min, max, (max - min) / 10 || step * 10);
-    if (nv == null) return;
-    e.preventDefault();
-    // instant step: cancel an in-flight settle + its styling
-    if (snap) {
-      springStop();
-      pull = 0;
-      track.classList.remove("is-active");
-    }
-    // The default off the grid goes to the next grid point that way; any other value moves a whole step. A soft
-    // slider's value past the track, typed or authored, steps from where it is: the track's end would throw it away.
-    // A key it can't follow further out writes nothing: written again, a value off the grid would land on it.
-    const far = meta.soft && !snap,
-      to = clamp(
-        exact ? stepToward(value, nv, min, step) : nv,
-        far ? Math.min(min, value) : min,
-        far ? Math.max(max, value) : max,
-      );
-    if (!far || to !== value) set(to);
+    stepBy(e);
   });
 
   // The inline editor, reached from a click on the readout or Enter on the focused track. Enter commits and Escape
@@ -440,9 +445,11 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
     quietFocus(input); /* click-to-type stays ringless; Enter from the track rings it */
     input.setAttribute("aria-label", label);
     // with a parse, the field edits the formatted text
-    input.value = parse ? show(out()) : readNum(out(), min, step);
-    // read back: a text field drops line breaks
-    const opened = input.value;
+    const text = () => (input.value = parse ? show(out()) : readNum(out(), min, step));
+    text();
+    // read back: a text field drops line breaks; `from`, what Escape puts back once a key has stepped it
+    let opened = input.value;
+    const from = value;
     // The readout's own width, so the field is the hover's pill and the second click of a double-click lands on it;
     // wider only for text that needs it. A figure is 1ch (tabular), parsed text may be wider, so typing it gets a spare.
     // Layout px: under a scaled or zoomed ancestor the rect is in screen px, and the field would open that much off.
@@ -475,7 +482,7 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
     // Typed text is read by `parse`, or else strictly as a whole number (not parseFloat, which reads
     // "1,000" as 1). Only a finite number commits, and never text left as it opened: a format coarser
     // than the step would move the value just by opening the editor.
-    const commit = () => {
+    const take = () => {
       const t = input.value;
       let p = NaN;
       if (t !== opened)
@@ -483,6 +490,9 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
           p = parse ? parse(t) : Number(t.replace(unit, "").trim() || NaN);
         } catch {}
       if (Number.isFinite(p)) set(meta.soft ? p : clamp(p, min, max), true, true);
+    };
+    const commit = () => {
+      take();
       restore();
     };
     input.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -508,7 +518,17 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
         e.stopPropagation();
         input.removeEventListener("blur", commit);
         track.focus();
+        if (value !== from) set(from, true, true);
         restore();
+      }
+      // ↑ and ↓ step it as they do the track, from what's typed if it reads, and the field stays open on the new value;
+      // ← → Home and End stay the caret's.
+      else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        take();
+        stepBy(e);
+        opened = text();
+        fit(parse ? 1 : 0);
+        input.select();
       }
     });
   };

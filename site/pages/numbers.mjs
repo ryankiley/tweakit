@@ -14,7 +14,8 @@ export const examples = [
     id: "slider",
     title: "Slider",
     prose: `<p><code>[value, min, max, step]</code>, or <code>{ type: "slider" }</code> for
-      options. Arrow keys step it (⇧ for coarse), and a click on the readout types a value.
+      options. Arrow keys step it (⇧ for coarse), and a click on the readout types a value;
+      in that field ↑ and ↓ step it too, and Escape puts back the value it opened with.
       A slider with seven or fewer steps snaps to them and draws a line at each. <code>soft: true</code> lets a typed or set
       value pass <code>min</code>/<code>max</code>, and <code>unit: "px"</code> labels the
       readout.</p>
