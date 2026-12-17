@@ -3,19 +3,17 @@
 export const meta = {
   slug: "quick-tour",
   title: "Quick tour",
-  description: "The tweakit schema shorthands in two minutes: what each value shape becomes, and the verbose { type } escape hatch.",
+  description: "What each schema value shape becomes, and the verbose { type } form.",
 };
 
 export const intro = `
-<p>The schema is the whole API. Each property becomes a control chosen by the
-<em>shape</em> of its value, with no registration or builders.</p>`;
+<p>Each schema property becomes a control chosen by the <em>shape</em> of its value.</p>`;
 
 export const examples = [
   {
     id: "scene",
     title: "One schema, one scene",
-    prose: `<p>Six values, six shapes, six controls. Everything driving the tile is plain
-      data on <code>panel.params</code>.</p>`,
+    prose: `<p>Six values, six shapes, six controls, all read from <code>panel.params</code>.</p>`,
     target: `<div class="qt-card"><span>Shorthands</span></div>`,
     css: `
       .qt-card { display: grid; place-items: center; width: 140px; height: 140px; border-radius: 22px;
@@ -49,8 +47,7 @@ export const examples = [
   },
   {
     title: "The inference table",
-    prose: `<p>Every shape the inference reads:</p>
-      <table>
+    prose: `<table>
         <tr><th>You write</th><th>You get</th><th><code>params</code> value</th></tr>
         <tr><td><code>24</code></td><td>slider, 0–1 for a value ≤ 1, else 0–3× the value; a negative spans that either side of 0</td><td>number</td></tr>
         <tr><td><code>[1.2, 0, 3, 0.1]</code></td><td>slider with min / max / step</td><td>number</td></tr>
@@ -68,12 +65,12 @@ export const examples = [
   {
     id: "verbose",
     title: "The verbose escape hatch",
-    prose: `<p>Write any control as <code>{ type, … }</code> for what shorthands can’t say,
-      such as the heavy controls (<a href="./color-and-gradient.html">shadow</a>,
+    prose: `<p>Write any control as <code>{ type, … }</code> for its options, or for a
+      control with no shorthand (<a href="./color-and-gradient.html">shadow</a>,
       <a href="./motion.html">motion, spring, cubic-bézier, plot</a>,
-      <a href="./monitors.html">monitors</a>…) and per-control options. Every object form also
-      takes <code>render</code>, <code>disabled</code> and <code>hint</code> (see
-      <a href="./panel-api.html">the panel API</a>). Hover the ⓘ beside “Opacity”.</p>`,
+      <a href="./monitors.html">monitors</a>…). Every <code>{ type }</code> form also takes
+      <code>render</code>, <code>disabled</code> and <code>hint</code>
+      (<a href="./panel-api.html">the panel API</a>).</p>`,
     target: `<div class="qt-tile"></div>`,
     css: `
       #ex-verbose .ex-target { overflow: hidden; } /* zoom crops at the frame, like a viewport */

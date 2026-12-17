@@ -3,23 +3,22 @@
 export const meta = {
   slug: "monitors",
   title: "Monitors",
-  description: "Read-only controls: live value readouts with sparkline graphs, and the FPS meter under real load.",
+  description: "Live readouts, graphs and an FPS meter.",
 };
 
 export const intro = `
-<p>A monitor watches a value instead of editing it. Give it a <code>get</code> function,
-or a static <code>value</code>, and it polls. A number draws a scrolling graph;
-<code>graph: false</code> shows text instead.</p>`;
+<p>A monitor watches a value. Give it a <code>get</code> function or a static
+<code>value</code>. A number draws a scrolling graph, and <code>graph: false</code> shows
+text.</p>`;
 
 export const examples = [
   {
     id: "monitor",
     title: "Monitor",
-    prose: `<p>Two monitors over one noisy sine. <code>min</code> and <code>max</code> frame
-      the graph, <code>interval</code> sets the poll rate in ms, and <code>decimals</code> trims
-      the readout. <code>view: "graph"</code> or <code>"text"</code> forces one form for any
-      value, and <code>rows</code> makes the text form a scrolling log of the last <em>n</em>
-      values.</p>`,
+    prose: `<p><code>min</code> and <code>max</code> frame the graph, <code>interval</code>
+      sets the poll rate in ms, and <code>decimals</code> trims the readout.
+      <code>view: "graph"</code> or <code>"text"</code> forces a form, and <code>rows</code>
+      turns the text into a log of the last <em>n</em> values.</p>`,
     run: ({ tweaks, mount }) => {
       const signal = () => Math.sin(Date.now() / 600) * 50 + (Math.random() - 0.5) * 12;
       const panel = tweaks("Monitor", {
@@ -32,9 +31,8 @@ export const examples = [
   {
     id: "fpsgraph",
     title: "FPS graph",
-    prose: `<p><code>{ type: "fpsgraph" }</code> measures the page’s real frame rate, with no
-      <code>get</code>. The slider adds blurred, spinning tiles to load the page. Push it up and
-      the trace dips; pull it back and it recovers.</p>`,
+    prose: `<p><code>{ type: "fpsgraph" }</code> measures the page’s frame rate, with no
+      <code>get</code>. The slider loads the page with spinning tiles.</p>`,
     target: `<div class="fps-field"></div>`,
     css: `
       .fps-field { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start;

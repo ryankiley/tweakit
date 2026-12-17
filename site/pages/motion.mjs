@@ -3,26 +3,23 @@
 export const meta = {
   slug: "motion",
   title: "Motion & curves",
-  description: "The motion, spring, bézier, progress and plot controls, each driving live motion.",
+  description: "Motion, spring, bézier, progress and plot controls, live.",
 };
 
 export const intro = `
-<p>These controls feed your own animation code. All of them load on first use on the
-code-split build.</p>`;
+<p>These controls feed your animation code and load on first use on the code-split
+build.</p>`;
 
 export const examples = [
   {
     id: "motion",
     title: "Motion",
-    prose: `<p><code>{ type: "motion" }</code> holds a transition’s timing as an easing curve
-      with a duration, or as a spring set by duration and bounce. Either way the param has
-      <code>duration</code> in ms and an <code>easing</code> string
-      (<code>cubic-bezier(…)</code>, or a sampled <code>linear(…)</code> for a spring), so
-      one <code>transition</code> covers both.</p>
-      <p>Type into a readout for a spring longer than the slider or a negative bounce. The
-      value keeps <code>visualDuration</code> in seconds and <code>bounce</code> from −1 to 1.
-      A stiffness, damping and mass config maps to the nearest pair. Tap the stage to send
-      the box.</p>`,
+    prose: `<p><code>{ type: "motion" }</code> times a transition with an easing curve or a
+      spring. Either way the param has <code>duration</code> in ms and an <code>easing</code>
+      string (<code>cubic-bezier(…)</code> or a sampled <code>linear(…)</code>), so one
+      <code>transition</code> covers both.</p>
+      <p>A spring is set by <code>visualDuration</code> in seconds and <code>bounce</code> from
+      −1 to 1, or by stiffness, damping and mass. Tap the stage to send the box.</p>`,
     target: `<div class="mo-stage"><div class="mo-box"></div></div>`,
     css: `
       .mo-stage { position: relative; width: 100%; height: 120px; border-radius: 16px; overflow: hidden; cursor: crosshair;
@@ -49,13 +46,11 @@ export const examples = [
   {
     id: "pieces",
     title: "Spring and bézier on their own",
-    prose: `<p>Outside a transition, use Motion’s editors alone. <code>{ type: "spring" }</code>
-      tunes by physics (stiffness, damping, mass) or by time (duration, bounce). It always
-      gives <code>{ stiffness, damping, mass }</code> (plus the time pair in time mode) for a
-      simulation to read each frame, as the ball does. <code>{ type: "cubicbezier" }</code>
-      is the four-number curve, for any timing function (the dot’s keyframes). Drag its
-      handles, or type four numbers, a keyword such as <code>ease-out</code>, or a
-      <code>cubic-bezier(…)</code> into the <strong>Ease</strong> row.</p>`,
+    prose: `<p><code>{ type: "spring" }</code> tunes by physics or by time and gives
+      <code>{ stiffness, damping, mass }</code> (plus the time pair) for a simulation to read
+      each frame. <code>{ type: "cubicbezier" }</code> is a four-number curve. Drag its
+      handles, or type numbers, a keyword or a <code>cubic-bezier(…)</code> into the
+      <strong>Ease</strong> row.</p>`,
     target: `
       <div class="pc-stage">
         <div class="pc-track"><div class="pc-ball"></div></div>
@@ -103,11 +98,9 @@ export const examples = [
   {
     id: "progress",
     title: "Progress",
-    prose: `<p><code>{ type: "progress" }</code> is a playhead from 0 to 1. Scrub it, or press
-      play to run it to 1 over <code>duration</code> ms (1000 by default);
-      <code>loop: true</code> wraps. A press on the track, a key or a typed value pauses it,
-      and <code>panel.set()</code> moves it. Here it drives a paused CSS animation, so you
-      can hold any frame of the card’s entrance.</p>`,
+    prose: `<p><code>{ type: "progress" }</code> is a playhead from 0 to 1. Scrub it, or play
+      it over <code>duration</code> ms (1000 by default), with <code>loop: true</code> to wrap.
+      A manual change pauses it.</p>`,
     target: `<div class="pg-stage"><div class="pg-card"></div></div>`,
     css: `
       .pg-stage { display: flex; align-items: center; justify-content: center; width: 100%; height: 120px; border-radius: 16px;
@@ -135,12 +128,12 @@ export const examples = [
   {
     id: "plot",
     title: "Plot",
-    prose: `<p>An expression grapher over <code>x</code>, with the usual math functions and
-      shorthand such as <code>2x</code> and <code>sin x</code>, parsed without
-      <code>eval</code>. The param is the expression string. <code>fn</code> graphs a
-      function of yours instead (read-only), <code>editable: false</code> hides the field,
-      <code>xMin</code>, <code>xMax</code>, <code>yMin</code> and <code>yMax</code> frame it,
-      and <code>samples</code> sets the resolution.</p>`,
+    prose: `<p>Graphs an expression in <code>x</code> (the usual math, plus shorthand such as
+      <code>2x</code> and <code>sin x</code>), parsed without <code>eval</code>. The param is
+      the expression. <code>fn</code> graphs your own function instead,
+      <code>editable: false</code> hides the field, <code>xMin</code>, <code>xMax</code>,
+      <code>yMin</code> and <code>yMax</code> frame it, and <code>samples</code> sets the
+      resolution.</p>`,
     target: `<code class="plt-readout">params.wave = "sin(x) * exp(-x / 6)"</code>`,
     css: `
       .plt-readout { font-size: 12.5px; color: var(--demo-muted); background: var(--demo-fill);

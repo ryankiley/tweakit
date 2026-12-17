@@ -3,12 +3,12 @@
 export const meta = {
   slug: "text-and-choices",
   title: "Text & choices",
-  description: "Tweakit’s text input, checkbox, dropdown list and radio grid, each driving a live target.",
+  description: "Tweakit’s text input, checkbox, dropdown list and radio grid.",
 };
 
 export const intro = `
-<p>Strings, booleans and one-of-N choices. All four controls are in core, so they’re live
-the moment <code>tweaks()</code> returns.</p>`;
+<p>Strings, booleans and choices. All four controls are in core, live as soon as
+<code>tweaks()</code> returns.</p>`;
 
 export const examples = [
   {
@@ -43,8 +43,7 @@ export const examples = [
   {
     id: "checkbox",
     title: "Checkbox",
-    prose: `<p><code>true</code> or <code>false</code> builds a toggle pill. The param is a
-      boolean.</p>`,
+    prose: `<p><code>true</code> or <code>false</code> builds a toggle; the param is a boolean.</p>`,
     target: `<div class="chk-badge"><span class="chk-dot"></span>Live</div>`,
     css: `
       .chk-badge { display: flex; align-items: center; gap: 10px; padding: 14px 26px; border-radius: 999px;
@@ -70,10 +69,8 @@ export const examples = [
   {
     id: "list",
     title: "List",
-    prose: `<p>An array of strings is a dropdown. An option can be <code>{ value, label }</code>
-      when its text shouldn’t be its value. Here the value sets <code>mix-blend-mode</code>.
-      With the list open, typing jumps to the option whose label starts with those letters, and
-      the same letter again moves to the next match.</p>`,
+    prose: `<p>An array of strings is a dropdown, and an option can be
+      <code>{ value, label }</code>. With the list open, typing jumps to a matching label.</p>`,
     target: `<div class="lst-stage"><div class="lst-circle lst-a"></div><div class="lst-circle lst-b"></div></div>`,
     css: `
       .lst-stage { position: relative; width: 220px; height: 170px; }
@@ -96,9 +93,9 @@ export const examples = [
   {
     id: "swatches",
     title: "Swatches in a list",
-    prose: `<p>An option can carry a <code>color</code>, shown as a swatch beside its label in the
-      dropdown and, once chosen, on the row. The param is still the option’s string, so a token
-      palette picks by name and your code maps the name to its value.</p>`,
+    prose: `<p>An option can carry a <code>color</code>, shown as a swatch in the dropdown and on
+      the row. The param is still the option’s string, so your code maps a token’s name to its
+      value.</p>`,
     target: `<div class="sw-card">Neutral 10</div>`,
     css: `
       .sw-card { display: flex; align-items: center; justify-content: center; width: 200px; height: 120px; border-radius: 14px;
@@ -128,10 +125,9 @@ export const examples = [
   {
     id: "radiogrid",
     title: "Radio grid",
-    prose: `<p><code>{ type: "radiogrid" }</code> (or <code>"segmented"</code>) lays one choice
-      out as buttons, with <code>cols</code> (2 or 3) for the grid. A pill slides to the pick.
-      With <code>label: ""</code> the buttons fill the row at equal widths, up to four on a line. Here
-      nine alignments in three columns feed <code>place-items</code>.</p>`,
+    prose: `<p><code>{ type: "radiogrid" }</code> (or <code>"segmented"</code>) lays a choice out
+      as buttons, <code>cols</code> (2 or 3) to a row. With <code>label: ""</code> they fill the
+      row at equal widths, up to four.</p>`,
     target: `<div class="rg-frame"><div class="rg-chip"></div></div>`,
     css: `
       .rg-frame { display: grid; place-items: center center; width: 220px; height: 180px; padding: 14px;

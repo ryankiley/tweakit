@@ -3,21 +3,19 @@
 export const meta = {
   slug: "structure",
   title: "Structure",
-  description: "Organizing a panel: folders, tabs, buttons, button groups and separators, live.",
+  description: "Folders, tabs, buttons, button groups and separators, live.",
 };
 
 export const intro = `
-<p>Past a handful of controls, a flat panel stops scanning. Folders and tabs group
-controls, and buttons and separators break them up. Tabs load lazily; the rest are in core.</p>`;
+<p>Folders and tabs group controls, and buttons and separators break them up. Tabs load on
+first use.</p>`;
 
 export const examples = [
   {
     id: "folder",
     title: "Folder",
-    prose: `<p>A nested plain object becomes a collapsible folder, and its values nest the
-      same way on <code>params</code>. Here <code>type</code> and <code>box</code> are two
-      folders over one tag, read as <code>params.type.size</code> and
-      <code>params.box.radius</code>. Folders nest to any depth.</p>`,
+    prose: `<p>A nested plain object is a collapsible folder, to any depth, and nests the same
+      way on <code>params</code> (<code>params.type.size</code>).</p>`,
     target: `<div class="fld-tag">Folder</div>`,
     css: `
       .fld-tag { display: inline-flex; align-items: center; background: #7C5CFF; color: #fff;
@@ -85,9 +83,9 @@ export const examples = [
   {
     id: "actions",
     title: "Button, button group & separator",
-    prose: `<p>A bare <code>{ action: fn }</code> is a button. <code>buttongroup</code> puts
-      several in one row, and <code>{ type: "separator" }</code> draws a line between groups.
-      Buttons add nothing to params.</p>`,
+    prose: `<p><code>{ action: fn }</code> is a button, <code>buttongroup</code> puts several
+      in a row, and <code>{ type: "separator" }</code> draws a line. Buttons add nothing to
+      params.</p>`,
     target: `<div class="act-orbit"><div class="act-planet"></div></div>`,
     css: `
       .act-orbit { position: relative; width: 170px; height: 170px; border-radius: 50%;

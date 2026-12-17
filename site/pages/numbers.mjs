@@ -3,26 +3,23 @@
 export const meta = {
   slug: "numbers",
   title: "Numbers",
-  description: "Tweakit’s numeric controls, live: slider, number field, interval, box sides and point.",
+  description: "Slider, number field, interval, box sides and point, live.",
 };
 
 export const intro = `
-<p>Sliders are built in; the other number controls load on first use on the
-code-split build.</p>`;
+<p>Sliders are built in; the rest load on first use on the code-split build.</p>`;
 
 export const examples = [
   {
     id: "slider",
     title: "Slider",
-    prose: `<p><code>[value, min, max, step]</code> as shorthand, or
-      <code>{ type: "slider" }</code> for options. Drag the track or press the arrow keys
-      (⇧ for coarse steps). Click the readout, or press Enter on the track, to type a value.
-      Seven or fewer stops snap and show rule lines. <code>soft: true</code> lets a typed or
-      scripted value pass <code>min</code>/<code>max</code>. <code>unit: "px"</code> labels
-      the readout; the param stays a number.</p>
-      <p>A default stays as written, even off the step grid (<code>576.5</code> on a step of
-      1), until a drag or an arrow key moves it. Other values snap to the step. Once a value
-      leaves its default, a tick on the track marks where the default was.</p>`,
+    prose: `<p><code>[value, min, max, step]</code>, or <code>{ type: "slider" }</code> for
+      options. Arrow keys step it (⇧ for coarse), and a click on the readout types a value.
+      Seven or fewer stops snap, with rule lines. <code>soft: true</code> lets a typed or set
+      value pass <code>min</code>/<code>max</code>, and <code>unit: "px"</code> labels the
+      readout.</p>
+      <p>A default stays as written, even off the step grid, until moved. Then a tick on the
+      track marks where it was.</p>`,
     target: `<div class="num-tile"></div>`,
     css: `
       .num-tile { width: 132px; height: 132px; background: #7C5CFF;
@@ -48,10 +45,9 @@ export const examples = [
   {
     id: "slider-format",
     title: "Formatted readout",
-    prose: `<p><code>format</code> turns the value into readout text, and <code>parse</code> turns
-      typed text back; return <code>NaN</code> from <code>parse</code> to reject it. The
-      param stays the number, and a <code>format</code> that throws shows the digits. Here
-      the readout is a clock over minutes of the day.</p>`,
+    prose: `<p><code>format</code> turns the value into readout text and <code>parse</code>
+      turns typed text back (return <code>NaN</code> to reject it). The param stays a number.
+      Here the readout is a clock.</p>`,
     target: `<div class="num-clock">7:30 AM</div>`,
     css: `
       .num-clock { display: grid; place-items: center; width: 200px; height: 120px; border-radius: 18px;
@@ -84,10 +80,10 @@ export const examples = [
   {
     id: "number",
     title: "Number",
-    prose: `<p><code>{ type: "number" }</code> is a field with a grab handle, for values a track
-      doesn’t suit. Drag the handle (⇧ ×10, ⌥ ×0.1), click to type, or step with ↑/↓.
-      <code>min</code>/<code>max</code> clamp unless <code>soft: true</code>; leave them out
-      for no bounds. <code>unit</code> works here too.</p>`,
+    prose: `<p><code>{ type: "number" }</code> is a field with a grab handle. Drag it (⇧ ×10,
+      ⌥ ×0.1), click to type, or press ↑/↓. <code>min</code>, <code>max</code>,
+      <code>soft</code> and <code>unit</code> work as on a slider; leave out the bounds for
+      none.</p>`,
     target: `<div class="num-rotor"><div class="num-rotor-card">12°</div></div>`,
     css: `
       .num-rotor { display: grid; place-items: center; width: 200px; height: 200px; }
@@ -112,9 +108,9 @@ export const examples = [
   {
     id: "interval",
     title: "Interval",
-    prose: `<p>Two handles, written <code>[[lo, hi], min, max, step?]</code>. The param is
-      <code>[lo, hi]</code>; here it picks the bars in range. Drag an end, or drag the band
-      to move both. <code>unit</code> labels the readout.</p>`,
+    prose: `<p>Two handles, <code>[[lo, hi], min, max, step?]</code>, giving
+      <code>[lo, hi]</code>. Drag an end, or the band to move both. <code>unit</code> labels
+      it.</p>`,
     target: `<div class="num-bars"></div>`,
     css: `
       .num-bars { display: flex; align-items: flex-end; gap: 4px; width: 100%; height: 160px; padding: 0 6px; }
@@ -146,12 +142,11 @@ export const examples = [
     id: "sides",
     title: "Box sides",
     prose: `<p><code>{ type: "sides" }</code> edits padding, margin, border width or, with
-      <code>corners: true</code>, a border radius in one row. Linked, one number sets all
-      four; unlink it for four fields in CSS order. The param is the four numbers plus
-      <code>css</code>, so <code>el.style.borderRadius = p.radius.css</code> is all the
-      wiring. Author it as a number, <code>[vertical, horizontal]</code>, four numbers, or a
-      CSS string like <code>"1rem 2rem"</code>, whose unit it keeps unless <code>unit</code>
-      is set.</p>`,
+      <code>corners: true</code>, a radius. Linked, one number sets all four; unlinked, four
+      fields in CSS order. The param is the four numbers plus a ready
+      <code>css</code> string. Write the value as a number, <code>[vertical, horizontal]</code>,
+      four numbers, or CSS like <code>"1rem 2rem"</code>, whose unit it keeps unless
+      <code>unit</code> is set.</p>`,
     target: `<div class="sd-card"><div class="sd-inner">Card</div></div>`,
     css: `
       .sd-card { display: inline-block; padding: 12px; background: #7C5CFF; transition: border-radius 0.1s; }
@@ -177,12 +172,10 @@ export const examples = [
   {
     id: "point",
     title: "Point",
-    prose: `<p>One scrubbable field per component, plus a 2D pad for the first two
-      (<code>pad: false</code> hides it). The param maps component keys to values. A third
-      or fourth component adds a field; the pad stays 2D. +Y is up, and
-      <code>invertY: true</code> flips it for screen coordinates.</p>
-      <p><code>linked</code> adds a link button. While it’s closed, the components keep their
-      proportion, as a width and a height do. Open it to set a new one.</p>`,
+    prose: `<p>A field per component plus a 2D pad for the first two (<code>pad: false</code>
+      hides it). The param maps keys to values. +Y is up; <code>invertY: true</code> flips it
+      for screen coordinates. <code>linked</code> adds a lock that keeps the components’
+      proportion.</p>`,
     target: `<div class="num-field"><div class="num-dot"></div></div>`,
     css: `
       .num-field { position: relative; width: 220px; height: 220px; border-radius: 16px;

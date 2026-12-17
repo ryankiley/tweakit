@@ -3,22 +3,21 @@
 export const meta = {
   slug: "theming",
   title: "Theming",
-  description: "Theme tweakit panels: the theme option, live setTheme(), every token, raw --twk-* custom properties, and ready-made recipes.",
+  description: "The theme option, setTheme(), every --twk-* token, and recipes.",
 };
 
 export const intro = `
-<p>The panel’s look runs on <code>--twk-*</code> custom properties, and a theme is a
-set of overrides. Every key is optional; a partial theme changes only what it names.</p>`;
+<p>The panel’s look runs on <code>--twk-*</code> custom properties. A theme overrides only
+the ones it names.</p>`;
 
 export const examples = [
   {
     id: "scheme",
     title: "Light & dark",
-    prose: `<p>Dark is the default, and a panel follows the OS to light
-      (<code>prefers-color-scheme</code>). <code>data-twk-scheme="light"</code> or
-      <code>"dark"</code> on any ancestor pins it, popovers included. Each color token is a
-      <code>light-dark()</code> pair, which needs Chrome and Edge 123, Firefox 120 or
-      Safari 17.5.</p>`,
+    prose: `<p>Panels are dark by default and follow the OS to light. Set
+      <code>data-twk-scheme="light"</code> or <code>"dark"</code> on any ancestor to pin one,
+      popovers included. Color tokens are <code>light-dark()</code> pairs, which need Chrome
+      and Edge 123, Firefox 120 or Safari 17.5.</p>`,
     run: ({ tweaks, mount }) => {
       const panel = tweaks("Scheme", {
         scheme: { type: "segmented", options: ["Auto", "Light", "Dark"], value: "Auto" },
@@ -38,7 +37,7 @@ export const examples = [
     id: "construction",
     title: "Theme at construction",
     prose: `<p>Pass <code>{ theme }</code>, CSS values keyed by token, as the third argument.
-      Start with <code>--twk-accent</code>, since the default look has none.</p>`,
+      Start with <code>--twk-accent</code>; the default look has none.</p>`,
     run: ({ tweaks, mount }) => {
       const panel = tweaks("Accented", {
         warmth: [0.6, 0, 1, 0.05],
@@ -53,9 +52,8 @@ export const examples = [
   {
     id: "editor",
     title: "Live retheming",
-    prose: `<p><code>panel.setTheme(theme)</code> rethemes a mounted panel;
-      <code>setTheme(null)</code> restores the default. The editor on the right themes the
-      sample on the left.</p>`,
+    prose: `<p><code>panel.setTheme(theme)</code> rethemes a mounted panel, and
+      <code>setTheme(null)</code> restores the default.</p>`,
     target: `<div class="th-slot"></div>`,
     css: `
       .th-slot { width: 270px; }`,
@@ -88,14 +86,14 @@ export const examples = [
   },
   {
     title: "Every token",
-    prose: `<p>The tokens a theme usually sets, from the <code>Theme</code> type:</p>
+    prose: `<p>Common tokens, from the <code>Theme</code> type:</p>
       <table>
         <tr><th>Token</th><th>Drives</th></tr>
         <tr><td><code>--twk-accent</code></td><td>slider fills, focus rings, active highlights</td></tr>
-        <tr><td><code>--twk-on-accent</code></td><td>text on the accent (active segment, radio label); defaults to the primary text tone, so set it with a light accent</td></tr>
-        <tr><td><code>--twk-base</code></td><td>panel background, reused for recessed wells</td></tr>
+        <tr><td><code>--twk-on-accent</code></td><td>text on the accent; set it when the accent is light</td></tr>
+        <tr><td><code>--twk-base</code></td><td>panel background and recessed wells</td></tr>
         <tr><td><code>--twk-dropdown-bg</code></td><td>popover / dropdown background</td></tr>
-        <tr><td><code>--twk-surface</code>, <code>-hover</code>, <code>-active</code></td><td>control surfaces and their interaction steps</td></tr>
+        <tr><td><code>--twk-surface</code>, <code>-hover</code>, <code>-active</code></td><td>control surfaces and their states</td></tr>
         <tr><td><code>--twk-border</code>, <code>--twk-border-hover</code></td><td>hairline borders</td></tr>
         <tr><td><code>--twk-selection</code></td><td>text-selection wash</td></tr>
         <tr><td><code>--twk-text-root</code>, <code>-section</code>, <code>-primary</code>, <code>-label</code>, <code>-secondary</code>, <code>-tertiary</code>, <code>-focus</code></td><td>the text hierarchy: title, section, values, labels, muted, faint, focus</td></tr>
@@ -109,10 +107,9 @@ export const examples = [
   {
     id: "raw",
     title: "Any token, or plain CSS",
-    prose: `<p>Any <code>--twk-*</code> key passes through, including ones not listed; other keys
-      are skipped with a console warning. Plain CSS works too. Set the tokens on
-      <code>.twk-panel</code> under any ancestor, or on <code>.twk-host</code> for a
-      <code>shadow: true</code> panel and its panes.</p>`,
+    prose: `<p>Any <code>--twk-*</code> key passes through; others are skipped with a
+      warning. Or set the tokens in plain CSS on <code>.twk-panel</code>, or on
+      <code>.twk-host</code> for a <code>shadow: true</code> panel.</p>`,
     code: `
       tweaks("Raw", schema, { theme: {
         "--twk-accent": "#39d353",
@@ -125,7 +122,7 @@ export const examples = [
   {
     id: "recipes",
     title: "Recipes",
-    prose: `<p>Three starting points, each live, with its theme printed below.</p>`,
+    prose: `<p>Three live starting points, each theme printed below.</p>`,
     target: `<div class="th-gallery"></div>`,
     noMount: true,
     css: `
