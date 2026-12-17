@@ -267,7 +267,12 @@ export const examples = [
       schema value every load (a “playing” toggle that should start off). An uploaded
       image is too big for localStorage, so it goes to IndexedDB under the same key, and a
       panel that persists one has it back by <code>panel.ready</code>; the other values don’t wait for it.
-      With no IndexedDB, an upload saves inline in localStorage when it fits.</p>`,
+      With no IndexedDB, an upload saves inline in localStorage when it fits.</p>
+      <p>Presets can be written in code too: <code>presets: { Calm: { radius: 4 }, Punchy: { … } }</code>,
+      each holding values nested like <code>params</code> or keyed by dotted path, the shape a
+      ⇧-click on the copy button gives. A key a preset leaves out loads at its default. They’re
+      listed first in the menu, which then shows with or without <code>persist</code> (without it, the
+      menu loads them and saves nothing), and they can’t be saved over or deleted.</p>`,
     target: `
       <div class="demo-remote">
         <div class="ps-tile"></div>
@@ -395,7 +400,7 @@ export const examples = [
         <tr><th>Option</th><th>Does</th></tr>
         <tr><td><code>theme</code></td><td>token overrides; see <a href="./theming.html">Theming</a></td></tr>
         <tr><td><code>persist</code></td><td>localStorage key (or <code>true</code> to key by panel name); enables presets</td></tr>
-        <tr><td><code>presets</code></td><td><code>false</code> keeps <code>persist</code>’s saving without the Presets menu</td></tr>
+        <tr><td><code>presets</code></td><td>presets written in code, by name; or <code>false</code> to keep <code>persist</code>’s saving without the Presets menu</td></tr>
         <tr><td><code>floating</code></td><td>start floated: <code>true</code> or <code>{ x, y }</code></td></tr>
         <tr><td><code>draggable</code></td><td>header dragging, on by default; <code>false</code> pins</td></tr>
         <tr><td><code>toolbar</code></td><td><code>false</code> for a bare panel (no copy / reset / presets)</td></tr>
