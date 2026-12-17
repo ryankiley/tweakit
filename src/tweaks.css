@@ -100,9 +100,14 @@
    * popovers' position:fixed, detaching them from their triggers. */
   padding: 10px;
 }
+/* Before every component rule, panes included: a rule of one class that sets its own box-sizing (the slider's editor
+ * field) must win in a pane as it does in the panel. */
 .twk-panel *,
 .twk-panel *::before,
-.twk-panel *::after { box-sizing: border-box; }
+.twk-panel *::after,
+.twk-portal *,
+.twk-portal *::before,
+.twk-portal *::after { box-sizing: border-box; }
 
 :is(.twk-panel, .twk-portal) ::selection { background: var(--twk-selection); color: var(--twk-text-focus); }
 
@@ -660,8 +665,7 @@
 
 /* Portaled surfaces open on <body>, escaping any ancestor that becomes a containing block
  * for position:fixed (a transform or filter) and the panel's overflow. Each carries .twk-portal,
- * which hands it the tokens, font and line-height above. */
-.twk-portal *, .twk-portal *::before, .twk-portal *::after { box-sizing: border-box; }
+ * which hands it the tokens, font, line-height and box-sizing above. */
 /* Entrance scale from the height placeBelow() records: the far edge moves ~5px at any height, so a tall pop doesn't zoom. */
 .twk-portal { --twk-pop-s: max(0.96, calc(1 - 5 / var(--twk-pop-h, 125))); }
 
