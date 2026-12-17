@@ -16,6 +16,7 @@ function createTabs(meta: Meta): TabsControl {
   const root = el("div", "twk-tabs");
   const bar = el("div", "twk-tabs-bar");
   bar.setAttribute("role", "tablist");
+  if (meta.label) bar.setAttribute("aria-label", meta.label);
   const measure = addPill(bar, "twk-tabs-pill"); // slides to the active tab
   const pagesWrap = el("div", "twk-tabs-pages");
   const bodies: HTMLDivElement[] = [];

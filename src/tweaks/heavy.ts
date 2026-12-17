@@ -399,7 +399,8 @@ function numField(spec: NumSpec, onChange?: (v: number) => void): NumField {
   escapeReverts(inp, shown);
   // ↑/↓ step off the half-typed value (a typed "4" then ↑ reads 5), the keyboard twin of the scrub.
   inp.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") return inp.blur();
+    // Enter commits and keeps focus here: a blur would drop it to <body> (closing a pane it's in)
+    if (e.key === "Enter") return inp.dispatchEvent(new Event("change"));
     const d = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
     if (!d) return;
     e.preventDefault();
@@ -615,6 +616,7 @@ let hintTip: HTMLDivElement | null = null,
 // bound only while open; WCAG 1.4.13 (dismissable)
 const onHintKey = (e: KeyboardEvent) => {
   if (e.key === "Escape") {
+    e.preventDefault(); // nor a host <dialog>
     e.stopPropagation();
     hideHintNow();
   }

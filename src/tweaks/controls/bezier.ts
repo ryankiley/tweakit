@@ -163,9 +163,15 @@ function createBezier(meta: Meta, onChange: OnChange): Control {
       hold,
     });
     // Keyboard: arrows nudge by 0.01 (⇧ = 0.1) on the drag's clamps and grid, Home restores the default, Escape drops
-    // focus.
+    // focus: in a pane (a motion's) the pane's, which closes it and hands focus back to its row; elsewhere it's taken
+    // here, so a host <dialog> stays open.
     handle.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") return handle.blur();
+      if (e.key === "Escape") {
+        if (handle.closest(".twk-portal")) return;
+        e.preventDefault();
+        e.stopPropagation();
+        return handle.blur();
+      }
       if (e.key === "Home") {
         e.preventDefault();
         v = def.slice();

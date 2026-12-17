@@ -1058,6 +1058,8 @@
   .twk-image-tile[data-active="true"] { outline-color: Highlight; }
   .twk-gradient-stop[data-sel="true"] { border-color: Highlight; }
   .twk-select-option:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; } /* the roving focus is a background, flattened here */
+  .twk-select-option[data-selected="true"] { forced-color-adjust: none; color: HighlightText; background: Highlight; } /* the chosen option, as a system listbox shows it */
+  .twk-panel .is-picked::before { border-block: 2px solid Highlight; } /* the picked row's band is a background: its edges show instead */
   /* Where the color is the content, keep it: a swatch, strip, bar or thumb flattened to Canvas shows nothing. */
   .twk-color-swatch, .twk-option-swatch, .twk-image-thumb, .twk-gradient-bar, .twk-gradient-stop, .twk-wg-area, .twk-wg-hue, .twk-wg-alpha, .twk-pad-thumb { forced-color-adjust: none; }
   /* …but their focus ring is still the system's: opting out would leave it in the accent, which may match the flattened background. */

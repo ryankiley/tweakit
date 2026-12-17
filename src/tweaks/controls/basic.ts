@@ -437,6 +437,7 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
     input.type = "text";
     input.inputMode = parse ? "text" : "decimal";
     quietFocus(input); /* click-to-type stays ringless; Enter from the track rings it */
+    input.setAttribute("aria-label", label);
     // with a parse, the field edits the formatted text
     input.value = parse ? show(out()) : readNum(out(), min, step);
     // read back: a text field drops line breaks
@@ -491,8 +492,9 @@ function createSlider(meta: Meta, onChange: OnChange): Control {
         track.focus();
         commit();
       }
-      // an Escape here mustn't also close a hosting popover
+      // an Escape here mustn't also close a hosting popover, or a host <dialog> (its default)
       else if (e.key === "Escape") {
+        e.preventDefault();
         e.stopPropagation();
         input.removeEventListener("blur", commit);
         track.focus();
