@@ -574,25 +574,38 @@ test(
 );
 
 // The editor's width was counted in ch, and a "." is narrower than a figure: "1.0" opened wider than its pill.
-test("a slider's editor opens exactly over its readout's target, decimals and units alike", async () => {
+test("a slider's editor opens exactly over its readout's target, decimals and units alike, in a pane too", async () => {
   const { page, errors } = await fixture();
   await build(page, "Pill", {
     one: [1, 0, 2, 0.1],
     whole: [5, 0, 10, 1],
     unit: { type: "slider", value: 12.5, unit: "px" },
+    ease: { type: "motion", mode: "spring", visualDuration: 0.6, bounce: 0.05 },
   });
-  for (const row of await panelOf(page, "Pill").locator(".twk-slider").all()) {
+  const opensOver = async (row) => {
     const readout = row.locator(".twk-slider-value"),
       text = await readout.boundingBox();
     await readout.click();
-    const field = await row.locator(".twk-slider-input").boundingBox();
+    const field = await row.locator(".twk-slider-input").boundingBox(),
+      label = await row.locator(".twk-slider-label").textContent();
     // the text, the pill's 6px either side of it, and the 4px of target around the pill
     assert.ok(
       Math.abs(field.width - (text.width + 20)) < 0.5 && Math.abs(field.x - (text.x - 10)) < 0.5,
-      `the readout is ${text.width}px from ${text.x}, its editor ${field.width}px from ${field.x}`,
+      `${label}: the readout is ${text.width}px from ${text.x}, its editor ${field.width}px from ${field.x}`,
     );
     await page.keyboard.press("Escape");
-  }
+  };
+  // the panel's own rows: the motion row holds its pane's sliders, built and out of sight, until the pane opens
+  const inPanel = await panelOf(page, "Pill").locator(".twk-controls > .twk-slider-wrap > .twk-slider").all();
+  assert.equal(inPanel.length, 3, "one, whole and unit");
+  for (const row of inPanel) await opensOver(row);
+  // A pane's sliders too: the portal's box-sizing reset once came after the field's own, and took 20px off it, so a
+  // "5%" readout left the field about a pixel for its text.
+  await panelOf(page, "Pill").locator(".twk-trigger").click();
+  await page.waitForTimeout(400);
+  const inPane = await page.locator(".twk-portal.is-open .twk-slider:visible").all();
+  assert.equal(inPane.length, 2, "the spring's Duration and Bounce");
+  for (const row of inPane) await opensOver(row);
   assert.deepEqual(errors, []);
   await page.close();
 });
