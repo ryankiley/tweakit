@@ -22,10 +22,12 @@ for the build (esbuild, typescript) and the tests (jsdom, fake-indexeddb, and Pl
 - `src/tweaks/` — the kit. `core.ts` is the public entry (re-exports only); the
   implementation is split by job: `shared.ts` (helpers, theming, the popover shell, the
   control registry), `schema.ts` (schema value → control meta), `panel.ts` (`tweaks()` and
-  the panel API), `standalone.ts` (`mountControl()` and `createColorPicker()`),
-  `feedback.ts` (the copy / reset buttons, the hint tooltip, the screen-reader announcer),
-  `icons.ts`, `lazy.ts` (the dynamic-import map), `easing.ts` (the easing keywords
-  and their samples), `gradient-css.ts` (a CSS gradient read and written, part of the color
+  the panel API), `undo.ts` (the `undo: true` history, its own module so
+  `test/undo.test.mjs` can drive it without a panel), `single.ts` (the single-file build’s
+  entry, which imports every control statically), `standalone.ts` (`mountControl()` and
+  `createColorPicker()`), `feedback.ts` (the copy / reset buttons, the hint tooltip, the
+  screen-reader announcer), `icons.ts`, `lazy.ts` (the dynamic-import map), `easing.ts` (the
+  easing keywords and their samples), `gradient-css.ts` (a CSS gradient read and written, part of the color
   control’s chunk), `types.ts` (the public type surface), `controls/basic.ts` (the light
   always-loaded controls) and `controls/*.ts` (the heavy controls, dynamic-imported on
   first use). Seven more modules are lazy chunks of the code-split build, so a basic panel
@@ -95,8 +97,13 @@ until the fix lands; `TW_STRESS_UNSKIP=1` runs those seeds anyway, to check that
 
 ## Before you open a PR
 
+- `npm run format:check` passes. CI runs Prettier (120 columns) before anything else, and
+  `npm run format` fixes what it finds; Markdown, CSS, HTML and JSON are left as written.
 - `npm test` is green (build + tsc + the jsdom suite — the build fails on `tsc` errors,
   so a green build is meaningful).
+- `npm run test:browser` is green if you touched CSS, layout or anything the panel draws.
+  CI runs it on every PR in Chromium and in WebKit; to run WebKit locally, install it once
+  with `npx playwright install webkit` and set `TW_BROWSER=webkit`.
 - Keep PRs focused; the project squash-merges, so one logical change per PR reads best.
 - If you change behavior, update the [README](README.md) and AGENTS.md. There’s no changelog
   file — release notes live in each version’s [GitHub Release](https://github.com/ryankiley/tweakit/releases),
