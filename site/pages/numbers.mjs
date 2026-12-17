@@ -7,8 +7,7 @@ export const meta = {
 };
 
 export const intro = `
-<p>Sliders are built in. On the code-split build, the rest load the first time a panel uses
-them.</p>`;
+<p>Sliders are in core. The others here load on first use.</p>`;
 
 export const examples = [
   {
@@ -16,7 +15,7 @@ export const examples = [
     title: "Slider",
     prose: `<p><code>[value, min, max, step]</code>, or <code>{ type: "slider" }</code> for
       options. Arrow keys step it (⇧ for coarse), and a click on the readout types a value.
-      Seven or fewer stops snap, with rule lines. <code>soft: true</code> lets a typed or set
+      A slider with seven or fewer steps snaps to them and draws a line at each. <code>soft: true</code> lets a typed or set
       value pass <code>min</code>/<code>max</code>, and <code>unit: "px"</code> labels the
       readout.</p>
       <p>A default stays as written, even off the step grid, until moved. Then a tick on the

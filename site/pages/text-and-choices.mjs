@@ -7,7 +7,7 @@ export const meta = {
 };
 
 export const intro = `
-<p>These four controls are in core, so they’re live as soon as
+<p>These four controls are in core, so they work as soon as
 <code>tweaks()</code> returns.</p>`;
 
 export const examples = [
@@ -43,7 +43,7 @@ export const examples = [
   {
     id: "checkbox",
     title: "Checkbox",
-    prose: `<p><code>true</code> or <code>false</code> builds a toggle with a boolean param.</p>`,
+    prose: `<p><code>true</code> or <code>false</code> builds a checkbox with a boolean param.</p>`,
     target: `<div class="chk-badge"><span class="chk-dot"></span>Live</div>`,
     css: `
       .chk-badge { display: flex; align-items: center; gap: 10px; padding: 14px 26px; border-radius: 999px;

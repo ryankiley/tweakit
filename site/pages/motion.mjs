@@ -7,19 +7,17 @@ export const meta = {
 };
 
 export const intro = `
-<p>These controls feed your own animation code. On the code-split build, each loads the first
-time a panel uses it.</p>`;
+<p>These controls feed your own animation code.</p>`;
 
 export const examples = [
   {
     id: "motion",
     title: "Motion",
     prose: `<p><code>{ type: "motion" }</code> times a transition with an easing curve or a
-      spring. Either way the param has <code>duration</code> in ms and an <code>easing</code>
-      string (<code>cubic-bezier(…)</code> or a sampled <code>linear(…)</code>), so one
-      <code>transition</code> covers both.</p>
+      spring. Both give <code>duration</code> in ms and an <code>easing</code>
+      string (<code>cubic-bezier(…)</code> or a sampled <code>linear(…)</code>), so the same <code>transition</code> works for either.</p>
       <p>A spring is set by <code>visualDuration</code> in seconds and <code>bounce</code> from
-      −1 to 1, or by stiffness, damping and mass. Tap the stage to send the box.</p>`,
+      −1 to 1, or by stiffness, damping and mass. Click the stage to send the box across.</p>`,
     target: `<div class="mo-stage"><div class="mo-box"></div></div>`,
     css: `
       .mo-stage { position: relative; width: 100%; height: 120px; border-radius: 16px; overflow: hidden; cursor: crosshair;

@@ -88,8 +88,8 @@ export const examples = [
   {
     id: "copy-paste",
     title: "Copy & paste",
-    prose: `<p>Press in the side padding beside a row or folder to pick it, then ⌘C (Ctrl on
-      Windows and Linux). Pick another and press ⌘V. Folders with the same keys trade values.
+    prose: `<p>Click in the padding to the left or right of a row or folder to pick it, then ⌘C (Ctrl on
+      Windows and Linux). Pick another and press ⌘V. A folder pastes onto another folder with the same keys.
       Try it: pick Key, ⌘C, pick Fill, ⌘V.</p>
       <p>A paste is one undo step and lands only on a control of its type. If none fits, the
       pick flashes red. Escape drops the pick.</p>`,
@@ -118,7 +118,7 @@ export const examples = [
     title: "Save & load state",
     prose: `<p><code>panel.toJSON()</code> returns every value plus UI state (open folders,
       the current tab) as a plain object to store anywhere. <code>panel.fromJSON(state)</code>
-      restores it. It takes part of one too, so
+      restores it. It also accepts a partial state, so
       <code>panel.fromJSON({ ui: { folders: { shadow: true } } })</code> right after
       <code>tweaks()</code> starts that folder closed.</p>`,
     target: `
@@ -278,8 +278,7 @@ export const examples = [
       <p>Placement is plain <code>.twk-panel</code> CSS, so a class of yours can set
       <code>top</code>, <code>right</code>, <code>left</code>, <code>max-height</code>,
       <code>z-index</code>, <code>box-shadow</code>, or <code>--twk-float-gap</code> for the gap
-      at the bottom. An Escape the panel handles doesn’t reach <code>window</code>
-      listeners.</p>`,
+      at the bottom. When the panel handles an Escape, <code>window</code> listeners don’t receive it.</p>`,
     target: `<button class="demo-btn fl-spawn" type="button">Spawn a floating panel</button>`,
     noMount: true,
     run: ({ tweaks, target }) => {
@@ -368,7 +367,7 @@ export const examples = [
       shadow roots, out of their reach, and <code>panel.el</code> becomes a
       <code>&lt;twk-host&gt;</code>. Theme it with <code>--twk-*</code> tokens on
       <code>.twk-host</code> or with <code>theme</code>. Its styles come from the page’s
-      <code>tweakit/css</code>, or else <code>tweaks.css</code> beside the module or
+      <code>tweakit/css</code>, or else <code>tweaks.css</code> next to the module or
       <code>shadow: { href }</code>. <code>mountControl</code> and <code>createColorPicker</code>
       take it too.</p>`,
   },

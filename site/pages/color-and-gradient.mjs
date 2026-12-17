@@ -9,8 +9,7 @@ export const meta = {
 
 export const intro = `
 <p>The color control and the shadow editor share one wide-gamut <strong>OKLCH</strong> picker
-with CSS Color 4 gamut mapping. On the code-split build, each control here loads the first time
-a panel uses it.</p>`;
+with CSS Color 4 gamut mapping.</p>`;
 
 export const examples = [
   {
@@ -51,8 +50,8 @@ export const examples = [
       row</a>, or pass one to <code>panel.set()</code>.</p>
       <p>It blends in the picker mode’s color space, which is written into the value
       (<code>linear-gradient(in oklch …)</code>). RGB blends look muddier than OKLCH ones.
-      <strong>Easing</strong> softens the edge at each stop, carried as extra
-      <code>color-mix()</code> stops because CSS can’t ease a gradient.</p>
+      <strong>Easing</strong> softens the edge at each stop. CSS can’t ease a gradient, so the easing is
+      written into the value as extra <code>color-mix()</code> stops.</p>
       <p>Pasted CSS is rewritten in the control’s form. A corner such as
       <code>to top right</code> becomes 45°. Stop positions in <code>px</code> or
       <code>calc()</code>, color hints and extra layers are dropped, and <code>var()</code> stops
@@ -111,9 +110,8 @@ export const examples = [
       <code>{ value, label }</code>) adds a gallery, and <code>cols</code> sets its tiles per row, up to 6.
       <code>upload: false</code> leaves only the tiles, and <code>clear: false</code> drops the
       Clear button, which sets <code>""</code>.</p>
-      <p>Uploads stay in the browser, up to 10 MB (<code>maxSize</code>). One longer than 2560px
-      is scaled down (<code>fit</code>, or <code>false</code> to keep it), and one over 1.5 MB is
-      re-encoded (a JPEG at <code>quality</code> 0.85). Exif and XMP, GPS included, are
+      <p>Uploads stay in the browser, up to 10 MB (<code>maxSize</code>). Ones longer than 2560px are scaled down (<code>fit</code> sets the limit, and <code>false</code>
+      turns it off), and ones over 1.5 MB are re-encoded (a JPEG at <code>quality</code> 0.85). Exif and XMP, GPS included, are
       stripped.</p>`,
     target: `<div class="img-tile"><span>Pick a photo, or drop one on the control →</span></div>`,
     css: `

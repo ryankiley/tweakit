@@ -4,12 +4,11 @@
 export const meta = {
   slug: "markup",
   title: "Markup",
-  description: "enhance() turns [data-twk] HTML into live controls, with no script.",
+  description: "enhance() turns [data-twk] HTML into controls, and tweakit/auto calls it for you.",
 };
 
 export const intro = `
-<p><code>enhance()</code> turns each <code>[data-twk]</code> host into a live control in
-place. <code>tweakit/auto</code> runs <code>enhance(document)</code> once the page has parsed. Importing <code>tweakit</code> alone binds nothing. This page imports <code>tweakit/auto</code>,
+<p><code>enhance()</code> turns each <code>[data-twk]</code> host into a control in place. <code>tweakit/auto</code> runs <code>enhance(document)</code> once the page has parsed. Importing <code>tweakit</code> alone binds nothing. This page imports <code>tweakit/auto</code>,
 so the first three examples are plain HTML.</p>`;
 
 export const examples = [
@@ -57,8 +56,8 @@ export const examples = [
   {
     id: "bare-hosts",
     title: "Hosts without a panel",
-    prose: `<p>A host works anywhere in a layout, without a shell, with <code>data-hint</code>
-      as its ⓘ tooltip. <code>data-twk="folder"</code> wraps its children in a collapsible
+    prose: `<p>A host works without a panel shell, anywhere in a layout. <code>data-hint</code> gives it an
+      ⓘ tooltip. <code>data-twk="folder"</code> wraps its children in a collapsible
       group.</p>`,
     html: `
       <div style="max-width: 300px">
@@ -108,8 +107,7 @@ export const examples = [
     title: "When to call enhance()",
     prose: `<p><code>tweakit/auto</code> binds the document once it has parsed. Without it, call
       <code>enhance()</code>. For markup added later, such as a modal, call
-      <code>enhance(root)</code> on the new root. Live hosts are skipped, so calling it again is
-      safe. With the single-file build and no bundler, call it from your module script:
+      <code>enhance(root)</code> on the new root. Hosts already bound are skipped, so calling it again is safe. With the single-file build and no bundler, call it from your module script:
       <code>import { enhance } from "./tweaks.js"; enhance();</code></p>`,
     code: `
       import "tweakit/auto";   // binds the page's [data-twk] hosts once it has parsed

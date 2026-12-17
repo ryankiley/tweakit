@@ -29,7 +29,7 @@ export const examples = [
   },
   {
     title: "Add the styles",
-    prose: `<p>One stylesheet, built on <code>--twk-*</code> custom properties
+    prose: `<p>The stylesheet is built on <code>--twk-*</code> custom properties
       (<a href="./theming.html">Theming</a>). Import it or link the file.</p>`,
     code: `
       import "tweakit/css";   // bundler

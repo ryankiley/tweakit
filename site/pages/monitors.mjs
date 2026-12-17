@@ -3,7 +3,7 @@
 export const meta = {
   slug: "monitors",
   title: "Monitors",
-  description: "Live readouts, graphs and an FPS meter.",
+  description: "Readouts and graphs of changing values, and an FPS meter.",
 };
 
 export const intro = `
@@ -32,7 +32,7 @@ export const examples = [
     id: "fpsgraph",
     title: "FPS graph",
     prose: `<p><code>{ type: "fpsgraph" }</code> measures the page’s frame rate, with no
-      <code>get</code>. The slider loads the page with spinning tiles.</p>`,
+      <code>get</code>. Drag the Load slider to add spinning tiles.</p>`,
     target: `<div class="fps-field"></div>`,
     css: `
       .fps-field { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start;
