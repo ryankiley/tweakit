@@ -71,7 +71,7 @@ test("a number keeps its default as written; typed text, a scrub and an arrow la
   const p = await mount({ n: { type: "number", value: 576.5, min: 1, max: 2000, step: 1 } });
   try {
     const field = p.el.querySelector(".twk-num"),
-      grab = p.el.querySelector(".twk-num-grab");
+      grab = p.el.querySelector(".twk-num-wrap");
     assert.equal(p.params.n, 576.5);
     assert.equal(field.value, "576.5");
     field.value = "12.345";

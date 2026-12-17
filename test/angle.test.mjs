@@ -21,7 +21,7 @@ test("the field shows the gradient's angle, and a gradient written in follows", 
     assert.equal(turn(), 35);
     assert.equal(input.value, "35");
     assert.equal(input.getAttribute("aria-label"), "Angle (°)");
-    assert.ok(field.querySelector(".twk-num-grab"), "it scrubs by the grip every number field has");
+    assert.ok(field.querySelector(".twk-num-wrap"), "it scrubs by its box, as every number field does");
     p.set("g", "linear-gradient(-1deg, #000, #fff)");
     assert.equal(turn(), 359, "an angle is one turn's");
     assert.equal(input.value, "359");
@@ -51,7 +51,7 @@ test("typing, the arrow keys and the scrub wrap round the turn", async () => {
     assert.equal(input.value, "40");
     const heard = [];
     p.on((v) => heard.push(v.g));
-    const grip = field.querySelector(".twk-num-grab");
+    const grip = field.querySelector(".twk-num-wrap"); // the number's box
     grip.dispatchEvent(ptr("pointerdown", { clientX: 100, clientY: 10 }));
     grip.dispatchEvent(ptr("pointermove", { clientX: 55, clientY: 10 })); // 45 steps down from 40
     assert.equal(turn(), 355, "a scrub goes through 0 without stopping");

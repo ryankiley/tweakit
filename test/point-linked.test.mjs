@@ -151,7 +151,7 @@ test("a field's scrub taken back, by Escape or a pointercancel, puts every compo
     p.on((v) => heard.push({ ...v.scale }));
     const read = () => [...root.querySelectorAll(".twk-fields .twk-num")].map((i) => i.value),
       was = read();
-    const grab = root.querySelector(".twk-fields .twk-num-grab"); // x's
+    const grab = root.querySelector(".twk-fields .twk-num-wrap"); // x's
     grab.dispatchEvent(ptr("pointerdown", { clientX: 100, clientY: 10 }));
     grab.dispatchEvent(ptr("pointermove", { clientX: 105, clientY: 10 }));
     assert.deepEqual(p.params.scale, { x: 0.05, y: 0.1 }, `${how}: the scrub moved both, 1:1 from the zero`);
@@ -169,7 +169,7 @@ test("a field's scrub taken back, by Escape or a pointercancel, puts every compo
 test("a scrub taken back after a set() that left a zero returns what was set", async () => {
   const { p, root } = await mount({ value: { x: 2, y: 1 }, linked: true });
   p.set("scale", { x: 0, y: 5 });
-  const grab = root.querySelector(".twk-fields .twk-num-grab");
+  const grab = root.querySelector(".twk-fields .twk-num-wrap");
   grab.dispatchEvent(ptr("pointerdown", { clientX: 100, clientY: 10 }));
   grab.dispatchEvent(ptr("pointermove", { clientX: 104, clientY: 10 }));
   assert.notDeepEqual(p.params.scale, { x: 0, y: 5 });
@@ -188,7 +188,7 @@ test("unlinked, a field's scrub taken back puts back that field alone, and a wri
   ]) {
     for (const write of ["typed", "set()"]) {
       const { p, root, type } = await mount({ value: { x: 3, y: 7 }, linked });
-      const grab = root.querySelector(".twk-fields .twk-num-grab"); // x's
+      const grab = root.querySelector(".twk-fields .twk-num-wrap"); // x's
       grab.dispatchEvent(ptr("pointerdown", { clientX: 100, clientY: 10 }));
       grab.dispatchEvent(ptr("pointermove", { clientX: 105, clientY: 10 }));
       if (write === "typed") type(1, "9");

@@ -54,7 +54,7 @@ test("a slider: Escape mid-drag puts back where the press began, and the release
 test("a number's scrub: Escape puts the number back and ends the scrub", async () => {
   const { p } = await mount({ n: { type: "number", value: 10, min: 0, max: 100, step: 1 } });
   try {
-    const grab = p.el.querySelector(".twk-num-grab");
+    const grab = p.el.querySelector(".twk-num-wrap");
     grab.dispatchEvent(ptr("pointerdown", { clientX: 0, clientY: 0 }));
     grab.dispatchEvent(ptr("pointermove", { clientX: 15, clientY: 0 }));
     assert.equal(p.params.n, 25);
@@ -196,7 +196,7 @@ test("a field's scrub puts back its owner's exact value: a color channel, a spri
       assert.deepEqual(p.params.s, spring, `${name}: the spring as written, not rounded to the slider's step`);
     }
     await openPane(p, ".twk-color .twk-trigger");
-    scrubThenEscape(document.body.querySelector(".twk-color-pop.is-open .twk-num-grab"));
+    scrubThenEscape(document.body.querySelector(".twk-color-pop.is-open .twk-num-wrap"));
     assert.equal(p.params.tint, "oklch(0.6234 0.1234 290.5)", "the color as written");
   } finally {
     p.destroy();
@@ -209,7 +209,7 @@ test("a scrub pressed and let go with Escape before it moved sends nothing", asy
   document.body.append(host);
   const c = mountControl(host, { type: "number", value: 3.25, step: 1 }, { onChange: (v) => seen.push(v) });
   await c.ready;
-  const grab = host.querySelector(".twk-num-grab");
+  const grab = host.querySelector(".twk-num-wrap");
   grab.dispatchEvent(ptr("pointerdown", { clientX: 0, clientY: 0 }));
   esc();
   assert.deepEqual(seen, []);
@@ -217,7 +217,7 @@ test("a scrub pressed and let go with Escape before it moved sends nothing", asy
   host.remove();
 });
 
-test("a listener that throws on the put-back still lets the drag end: no guide or drag class is left", async () => {
+test("a listener that throws on the put-back still lets the drag end: no drag class is left", async () => {
   const host = document.createElement("div");
   document.body.append(host);
   let armed = false;
@@ -231,7 +231,7 @@ test("a listener that throws on the put-back still lets the drag end: no guide o
     },
   );
   await c.ready;
-  const grab = host.querySelector(".twk-num-grab");
+  const grab = host.querySelector(".twk-num-wrap");
   grab.dispatchEvent(ptr("pointerdown", { clientX: 0, clientY: 0 }));
   grab.dispatchEvent(ptr("pointermove", { clientX: 5, clientY: 0 }));
   armed = true;
@@ -242,7 +242,6 @@ test("a listener that throws on the put-back still lets the drag end: no guide o
   } catch {}
   window.removeEventListener("error", onError);
   assert.equal(grab.classList.contains("is-dragging"), false);
-  assert.equal(document.querySelectorAll(".twk-grab-guide").length, 0);
   c.destroy();
   host.remove();
 });

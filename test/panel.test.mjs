@@ -5,6 +5,7 @@
  * reset() must round-trip. */
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import "./_setup-dom.mjs";
 import {
   loadSingle,
@@ -633,21 +634,102 @@ test("a hint survives a leave and a blur queued within its grace, then a re-ente
   p.destroy();
 });
 
-test("the grab guide carries the panel's pinned scheme like every other portal", () => {
+test("a Number row's field is as wide as its text, so its box hugs the figures", () => {
+  const p = tweaks("Fit", { n: { type: "number", value: 12 } });
+  document.body.append(p.el);
+  const inp = p.el.querySelector(".twk-row .twk-num"),
+    ch = () => inp.style.getPropertyValue("--ch");
+  assert.equal(ch(), "2", "built at its default's length");
+  p.set("n", 1500);
+  assert.equal(ch(), "4", "a set from code");
+  inp.value = "123456";
+  inp.dispatchEvent(new window.Event("input"));
+  assert.equal(ch(), "6", "typing");
+  key(inp, { key: "Escape" });
+  assert.equal([inp.value, ch()].join(), "1500,4", "and Escape, back to the kept value");
+  const css = fs.readFileSync(new URL("../src/tweaks.css", import.meta.url), "utf8");
+  assert.ok(css.includes(".twk-row > .twk-num-wrap .twk-num { width: calc(var(--ch, 4) * 1ch); max-width: 9ch; }"));
+  assert.ok(css.includes("field-sizing: content; } }"), "field-sizing sizes it where a browser has it");
+  p.destroy();
+});
+
+test("a scrub lights the number's box and draws a line from where it was pressed to the cursor, and both go when it ends", () => {
   const host = document.createElement("div");
-  host.setAttribute("data-twk-scheme", "light");
   document.body.append(host);
-  const p = tweaks("Guide", { n: { type: "number", value: 1 } });
+  const p = tweaks("Scrub", { n: { type: "number", value: 1 } });
   host.append(p.el);
-  const grab = p.el.querySelector(".twk-num-grab");
-  grab.dispatchEvent(ptr("pointerdown", { clientX: 10, clientY: 10 }));
-  const guide = document.querySelector(".twk-grab-guide");
-  assert.ok(guide, "the guide is up during a scrub");
-  assert.equal(guide.getAttribute("data-twk-scheme"), "light");
-  grab.dispatchEvent(ptr("pointerup", { buttons: 0 }));
-  assert.ok(!document.querySelector(".twk-grab-guide"));
+  const box = p.el.querySelector(".twk-num-wrap");
+  // jsdom lays nothing out: the box is put at 100–140 across, 24 high
+  box.getBoundingClientRect = () => ({
+    left: 100,
+    right: 140,
+    top: 0,
+    bottom: 24,
+    width: 40,
+    height: 24,
+    x: 100,
+    y: 0,
+  });
+  const line = () => document.querySelector(".twk-grab-guide");
+  const at = (n) => line().children[n].style;
+  box.dispatchEvent(ptr("pointerdown", { clientX: 120, clientY: 12 }));
+  box.dispatchEvent(ptr("pointermove", { clientX: 122, clientY: 12 }));
+  assert.equal(p.params.n, 1, "under 3px it's still a click");
+  assert.ok(!line() && !box.classList.contains("is-dragging"));
+  box.dispatchEvent(ptr("pointermove", { clientX: 124, clientY: 12 }));
+  assert.equal(p.params.n, 5, "past 3px it scrubs, counted from the press");
+  assert.ok(box.classList.contains("is-dragging"), "the box stays lit through the drag");
+  assert.equal(line().children.length, 2, "a line and its arrow; no bubble repeats the value");
+  assert.deepEqual([at(0).left, at(0).width], ["120px", "4px"], "it starts where the press landed, over the box too");
+  box.dispatchEvent(ptr("pointermove", { clientX: 160, clientY: 12 }));
+  assert.deepEqual(
+    [at(0).left, at(0).width, at(0).top],
+    ["120px", "40px", "12px"],
+    "to the cursor, at the box's middle",
+  );
+  assert.equal(at(1).left, "160px", "the arrowhead at the cursor");
+  assert.match(at(1).transform, /scaleX\(1\)/, "pointing the drag's way");
+  box.dispatchEvent(ptr("pointermove", { clientX: 170, clientY: 12, shiftKey: true }));
+  assert.deepEqual([at(0).left, at(0).width], ["120px", "50px"], "a modifier re-anchors the value, not the line");
+  box.dispatchEvent(ptr("pointermove", { clientX: 80, clientY: 12 }));
+  assert.deepEqual([at(0).left, at(0).width], ["80px", "40px"], "back past the press, it runs the other way");
+  assert.match(at(1).transform, /scaleX\(-1\)/);
+  assert.equal(p.el.querySelector(".twk-num").value, String(p.params.n), "the field itself reads the value");
+  box.dispatchEvent(ptr("pointerup", { buttons: 0 }));
+  assert.ok(!line() && !box.classList.contains("is-dragging"), "both go when it ends");
   p.destroy();
   host.remove();
+});
+
+test("a press on the box that doesn't move opens the field for typing; a press while typing is the text's own", () => {
+  const p = tweaks("Click", { n: { type: "number", value: 7 } });
+  document.body.append(p.el);
+  const box = p.el.querySelector(".twk-num-wrap"),
+    inp = box.querySelector(".twk-num");
+  const down = box.dispatchEvent(ptr("pointerdown", { clientX: 10, clientY: 10 }));
+  assert.equal(down, false, "the press neither focuses nor selects before it's known to be a click");
+  box.dispatchEvent(ptr("pointerup", { clientX: 10, clientY: 10, buttons: 0 }));
+  box.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+  assert.equal(document.activeElement, inp, "a click opens it for typing");
+  assert.deepEqual([inp.selectionStart, inp.selectionEnd], [0, 1], "with its text selected");
+  const kept = inp.dispatchEvent(ptr("pointerdown", { clientX: 10, clientY: 10 }));
+  assert.equal(kept, true, "while typing, a press keeps its default: the caret, a selection");
+  inp.dispatchEvent(ptr("pointermove", { clientX: 40, clientY: 10 }));
+  assert.equal(p.params.n, 7, "and doesn't scrub");
+  assert.ok(!document.querySelector(".twk-grab-guide"));
+  assert.ok(box.classList.contains("is-typing"), "which turns the resize cursor back to the text's");
+  inp.blur();
+  assert.ok(!box.classList.contains("is-typing"), "until it's left");
+  inp.focus(); // focused, as a pane opening onto it or a Tab does, but not typed in: a press still scrubs
+  box.dispatchEvent(ptr("pointerdown", { clientX: 10, clientY: 10 }));
+  box.dispatchEvent(ptr("pointermove", { clientX: 20, clientY: 10 }));
+  box.dispatchEvent(ptr("pointerup", { clientX: 20, clientY: 10, buttons: 0 }));
+  box.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+  assert.equal(p.params.n, 17);
+  assert.ok(!box.classList.contains("is-typing"), "and a drag's release doesn't open it for typing");
+  inp.dispatchEvent(new window.Event("input", { bubbles: true }));
+  assert.ok(box.classList.contains("is-typing"), "an edit, after a Tab say, does");
+  p.destroy();
 });
 
 test("the hex field catches up on blur after a plane tap while it was focused", () => {

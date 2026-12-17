@@ -711,7 +711,7 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
       wrap.append(txt("span", "twk-color-chan-label", "Hex"), inp);
       channels.append(wrap);
     } else {
-      // The same field as Point/Spring, so the grab handle works for color values too.
+      // The same field as Point/Spring, so a color's channels scrub by a drag too.
       channels.classList.remove("twk-color-channels--hex");
       const vals = channelValues([L, C, H], mode);
       MODE_CHANNELS[mode].forEach((ch, i) => {
