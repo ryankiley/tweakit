@@ -7,13 +7,18 @@ const REF = "tw-image:";
 let db: Promise<IDBDatabase | null> | null = null;
 // An open that never settles (another tab's pending delete or upgrade) reads as unavailable after 3s rather than
 // holding panel.ready forever. The connection closes for another tab's upgrade or delete, and one the browser drops is
-// reopened.
-const open = () =>
-  (db ||= new Promise<IDBDatabase | null>((done) => {
+// reopened. The slot holds one open at a time: an open's handlers clear it only while it's still theirs, so a late error
+// from one that timed out can't drop the open after it.
+const open = () => {
+  if (db) return db;
+  const p: Promise<IDBDatabase | null> = new Promise((done) => {
+    const drop = () => {
+      if (db === p) db = null;
+    };
     let late = false;
     const t = setTimeout(() => {
       late = true;
-      db = null;
+      drop();
       done(null);
     }, 3000);
     // no indexedDB at all
@@ -29,23 +34,23 @@ const open = () =>
         }
         d.onversionchange = () => {
           d.close();
-          db = null;
+          drop();
         };
-        d.onclose = () => {
-          db = null;
-        };
+        d.onclose = drop;
         done(d);
       };
       r.onerror = () => {
         clearTimeout(t);
-        db = null;
+        drop();
         done(null);
       };
     } catch {
       clearTimeout(t);
       done(null);
     }
-  }));
+  });
+  return (db = p);
+};
 // One transaction; resolves with what `fn` returns once it commits, null if it fails.
 const run = <T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => T) =>
   open().then(

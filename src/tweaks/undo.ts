@@ -87,17 +87,25 @@ export const createUndo = (
     }
   };
   watch(record);
+  // Applying a step: the history moves to it first, as its write tells the host's listeners, and an undo() or redo()
+  // one of them asks for then is no step of its own (it applied the same step again, forever); nor is a write they
+  // make (record).
   const restore = (idx: number) => {
-    applyingHistory = true;
-    applySnapshot(history[idx]);
-    applyingHistory = false;
     histIdx = idx;
+    applyingHistory = true;
+    try {
+      applySnapshot(history[idx]);
+    } finally {
+      applyingHistory = false;
+    }
   };
   const undo = () => {
+    if (applyingHistory) return;
     flush();
     if (histIdx > 0) restore(histIdx - 1);
   };
   const redo = () => {
+    if (applyingHistory) return;
     flush();
     if (histIdx < history.length - 1) restore(histIdx + 1);
   };

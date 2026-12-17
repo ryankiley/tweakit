@@ -166,7 +166,7 @@ panel.ready.then(() => apply(panel.params));
 
 - `panel.el`: append it. `panel.params`: live values only, nested like the schema, updated in place.
 - `panel.on((params, changedKey) => …)`: fires on every change; returns an unsubscribe function. `changedKey` is the control’s dotted path, as `set()` takes it (`card.size`), or `undefined` when many changed at once (a reset, a restore, `setMany`).
-- `panel.ready`: resolves once lazy controls have built and a persisted image control’s stored images are back; then `on()` fires once more with no changed key.
+- `panel.ready`: resolves once lazy controls have built and a persisted image control’s stored images are back; `on()` may not hear the values it opens with.
 - `panel.set("folder.key", value)` and `panel.setMany({ "folder.key": v, other: w })`: write from code; a key no control has warns and is skipped, and a number past a hard range clamps; `{ silent: true }` skips your listeners.
 - `panel.changes()`: the values that differ from their defaults, keyed by dotted path. `panel.reset(path?)` restores defaults, or a folder’s; `panel.randomize(path?)` rolls each value within its range; `panel.collapse(path?, false?)` folds a folder or the panel; `false` opens.
 - `panel.toJSON()` and `panel.fromJSON(state)`: every value, nested, plus folder and tab UI state, JSON-safe; `JSON.stringify(panel)` uses it.

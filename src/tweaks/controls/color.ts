@@ -33,6 +33,8 @@ export interface PickerOptions {
   value?: string;
   mode?: ColorMode;
   onMode?: () => void;
+  /** What the picker edits now (a gradient's stop): a drag's Escape puts back only what it took from the same one. */
+  target?: () => unknown;
 }
 /** The picker body's handle — a Control plus the mode and trigger-painting surface. */
 export interface PickerBody extends Control {
@@ -727,10 +729,14 @@ function createPickerBody(meta: PickerOptions, onChange: (c: string) => void): P
     refresh();
   };
 
-  // What a drag began from, raw string and all, so Escape gives back the color exactly as it was written.
+  // What a drag began from, raw string and all, so Escape gives back the color exactly as it was written; and what it
+  // was editing (meta.target). Pointed at another since (a gradient's stop selected mid-drag), the picker edits that one,
+  // and the color taken from the first goes back to neither.
   const hold = () => {
-    const was: [number, number, number, number, string | null] = [L, C, H, A, raw];
+    const was: [number, number, number, number, string | null] = [L, C, H, A, raw],
+      of = meta.target?.();
     return () => {
+      if (meta.target?.() !== of) return;
       [L, C, H, A, raw] = was;
       sync(true);
       onChange(colorStr());

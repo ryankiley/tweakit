@@ -72,6 +72,32 @@ test("a write the history makes itself, and what it sets off, isn't a step", asy
   assert.equal(state.x, 2, "redo still reaches 2");
 });
 
+// A host listener hears a step's write; an undo() or redo() it calls then (a validator taking back a value) mustn't take a
+// step of its own: the history had not moved yet, so it applied the same step again, forever.
+test("an undo or redo asked for while a step is being applied takes no step of its own", () => {
+  const state = { x: 1 };
+  let heard = 0,
+    ask = () => {};
+  const { h, edit } = rig(state, () => {
+    if (++heard < 50) ask();
+  });
+  for (const v of [2, 3, 4]) {
+    edit("x", v);
+    h.flush();
+  }
+  ask = () => h.undo();
+  h.undo();
+  assert.equal(state.x, 3, "one undo is one step back");
+  assert.equal(heard, 1, "and one write");
+  ask = () => h.redo();
+  h.redo();
+  assert.equal(state.x, 4, "one redo is one step on");
+  ask = () => {};
+  h.undo();
+  h.undo();
+  assert.equal(state.x, 2, "the history still walks");
+});
+
 test("rewriting a value it already holds commits no step", () => {
   const state = { x: 1 },
     { h, edit } = rig(state);

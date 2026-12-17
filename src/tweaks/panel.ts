@@ -592,8 +592,8 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
   // The buttons act on controls that only exist once assemble() has built them: inert until then.
   const toolbarBtns = [copyBtn, resetBtn, presetsBtn].filter(Boolean);
   for (const b of toolbarBtns) b.disabled = true;
-  // swallowClick lives on the header, not the title: once the header holds pointer capture, the click ending a drag is
-  // dispatched there.
+  // The click a drag's release ends with, swallowed in the task the release lands in (the header press below sets it).
+  // It lives on the header, not the title: once the header holds pointer capture, that click is dispatched there.
   let swallowClick = false;
   header.addEventListener(
     "click",
@@ -760,7 +760,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
         holdT = 0;
         t.classList.remove("twk-reset-holding");
         held = true;
-        resetEntry(entry);
+        if (!destroyed()) resetEntry(entry); // a hold outlives a destroy() in the half second it takes
       }, 500);
     });
     t.addEventListener("pointermove", (e) => {
@@ -1124,9 +1124,10 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
       if (posKey) writeStore(posKey, { x: px, y: py });
     };
 
-    // The press on the header: none, a click until it travels past the slop, then a drag, once `from` holds where the
-    // panel started.
-    let press: { id: number; x: number; y: number; from?: [number, number] } | null = null,
+    // The press on the header: none; a click until it travels past the slop; a drag once `from` holds where the panel
+    // started; taken back (`back`) once Escape has put the panel where it began, until it's let go. Its release ends it,
+    // and the click after a drag's or a taken-back press's release is swallowed: a taken-back click folds nothing.
+    let press: { id: number; x: number; y: number; from?: [number, number]; back?: boolean } | null = null,
       snapT = 0;
     // Document listeners (capture, so the panel's own pointer-stop can't hide them) for the press's duration.
     // Capture is taken only past the threshold: on the press it would retarget a plain click off the title.
@@ -1139,38 +1140,29 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
       ] as Array<[string, (e: any) => void]>)
         (on ? document.addEventListener : document.removeEventListener).call(document, t, fn, true);
     };
-    // Escape mid-press cancels: the panel returns to where the drag began and the release's click is swallowed. Capture
-    // phase, so it beats a pane's Escape.
+    // Escape mid-press takes it back: the panel returns to where the drag began, and the press waits out its release,
+    // as one that never comes (a cancel, a button let go off the window) leaves nothing armed. Capture phase, so it
+    // beats a pane's Escape.
     const onDragKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || !press) return;
+      if (e.key !== "Escape" || !press || press.back) return;
       e.preventDefault();
       e.stopPropagation();
-      // before the release, so a lostpointercapture finds no drag to end
-      const { id, from } = press;
-      press = null;
-      listen(false);
-      try {
-        header.releasePointerCapture(id);
-      } catch {}
-      if (from) {
-        [px, py] = from;
+      press.back = true;
+      if (press.from) {
+        [px, py] = press.from;
         apply();
       }
       panel.classList.remove("is-dragging");
-      swallowClick = true;
-      document.addEventListener(
-        "pointerup",
-        () =>
-          setTimeout(() => {
-            swallowClick = false;
-          }, 0),
-        { capture: true, once: true },
-      );
     };
     if (draggable)
       header.addEventListener("pointerdown", (e) => {
-        // draggable:false keeps lift/clamp, never the press
-        if (e.button !== 0 || press || (e.target as Element).closest(".twk-toolbar, input, textarea, select")) return;
+        // draggable:false keeps lift/clamp, never the press; a press taken back whose release went unheard gives way
+        if (
+          e.button !== 0 ||
+          (press && !press.back) ||
+          (e.target as Element).closest(".twk-toolbar, input, textarea, select")
+        )
+          return;
         press = { id: e.pointerId, x: e.clientX, y: e.clientY };
         listen(true);
         // Regrab mid–edge-snap: pick the panel up where it visually is, not the parked target.
@@ -1208,6 +1200,7 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
         endDrag(e);
         return;
       }
+      if (press.back) return;
       const dx = e.clientX - press.x,
         dy = e.clientY - press.y;
       if (!press.from) {
@@ -1229,15 +1222,16 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
       try {
         header.releasePointerCapture(press.id);
       } catch {}
-      const dragged = !!press.from;
+      const { from, back } = press;
       press = null;
       listen(false);
       // Swallow exactly the click that follows the release; let the flag lapse in case none comes (a pointercancel).
-      swallowClick = dragged;
-      if (dragged) {
+      swallowClick = !!(from || back);
+      if (swallowClick)
         setTimeout(() => {
           swallowClick = false;
         }, 0);
+      if (from && !back) {
         // Edge magnetism: a drop near a side eases the rest of the way to the margin.
         const { maxX, maxY } = bounds();
         if (px <= MARGIN + SNAP) px = MARGIN;
@@ -1267,17 +1261,17 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
 
   // The menu is presets.ts, downloaded on the button's first hover, focus or press. A press before it lands opens it
   // once it does, unless Escape, or a press or focus elsewhere, came first, and a second press doesn't queue a second
-  // open; after that the menu's popover owns the clicks. A chunk that fails to load is tried again on the next press.
+  // open; once it's built (`made`) its popover owns the clicks. A chunk that fails to load, or a menu that fails to
+  // build (a host's word can throw; the popover is wired last), is tried again on the next press.
   if (presetsBtn) {
     const b = presetsBtn;
     let menu: Promise<ReturnType<(typeof import("./presets.js"))["presetsMenu"]>> | undefined,
       made = false;
     const load = () =>
-      (menu ||= import("./presets.js").then(
-        (m) => {
+      (menu ||= import("./presets.js")
+        .then((m) => {
           if (destroyed()) throw 0;
-          made = true;
-          return m.presetsMenu(
+          const pop = m.presetsMenu(
             b,
             presetNames,
             Object.keys(fixed),
@@ -1288,13 +1282,14 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
             ICON_X,
             tr,
           );
-        },
-        (e) => {
+          made = true;
+          return pop;
+        })
+        .catch((e) => {
           menu = undefined;
           if (e !== 0) console.error("[tweaks] presets:", e);
           throw e;
-        },
-      ));
+        }));
     for (const t of ["pointerenter", "focus"])
       b.addEventListener(
         t,

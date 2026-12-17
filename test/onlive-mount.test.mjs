@@ -90,3 +90,93 @@ test("a destroy() within a frame of the build still releases the controls' windo
     window.removeEventListener = remove;
   }
 });
+
+// A pane takes its content out of the document once it has faded closed, and puts it back on the next open. That
+// content isn't gone while its row is in the page: an event while the pane is closed mustn't drop its listeners, or the
+// reopened pane stops following a resize, a re-theme or a scheme flip.
+test("a curve in a motion pane still follows a resize after its pane has closed and opened again", async () => {
+  const p = tweaks("Pane", { e: { type: "motion", value: { mode: "easing", curve: "ease", duration: 300 } } });
+  document.body.append(p.el);
+  await p.ready;
+  const trigger = p.el.querySelector(".twk-motion .twk-trigger"),
+    pop = p.el.querySelector(".twk-motion-pop"),
+    graph = pop.querySelector(".twk-bezier-graph");
+  let w = 200;
+  Object.defineProperty(graph, "offsetWidth", { configurable: true, get: () => w });
+  Object.defineProperty(graph, "offsetHeight", { configurable: true, get: () => 120 });
+  const viewBox = () => pop.querySelector(".twk-bezier-svg").getAttribute("viewBox");
+  try {
+    trigger.click();
+    await frame();
+    trigger.click();
+    await new Promise((r) => setTimeout(r, 260));
+    assert.equal(pop.isConnected, false, "the closed pane has left the document");
+    window.dispatchEvent(new window.Event("resize")); // heard while it's closed
+    trigger.click();
+    await frame();
+    w = 320;
+    window.dispatchEvent(new window.Event("resize"));
+    assert.equal(viewBox(), "0 0 320 120");
+  } finally {
+    p.destroy();
+  }
+});
+
+test("a spring's scheme watcher lets go once its panel is unmounted without destroy()", async () => {
+  const saved = globalThis.MutationObserver;
+  let live = 0;
+  globalThis.MutationObserver = class extends window.MutationObserver {
+    constructor(fn) {
+      super(fn);
+      live++;
+    }
+    disconnect() {
+      live--;
+      return super.disconnect();
+    }
+  };
+  const host = document.createElement("div");
+  document.body.append(host);
+  try {
+    const p = tweaks("Sp", { s: { type: "spring", visualDuration: 0.3, bounce: 0.2 } });
+    host.append(p.el);
+    await frame();
+    assert.ok(live > 0, "it watches the page's scheme pin");
+    host.remove(); // an SPA route change
+    document.documentElement.setAttribute("data-twk-scheme", "light");
+    await frame();
+    assert.equal(live, 0, "released on the first flip after");
+  } finally {
+    globalThis.MutationObserver = saved;
+    document.documentElement.removeAttribute("data-twk-scheme");
+  }
+});
+
+test("a monitor unmounted before its first read stops polling", async () => {
+  const si = globalThis.setInterval,
+    ci = globalThis.clearInterval,
+    running = new Set();
+  globalThis.setInterval = (fn, ms) => {
+    const id = si(fn, ms);
+    running.add(id);
+    return id;
+  };
+  globalThis.clearInterval = (id) => {
+    running.delete(id);
+    return ci(id);
+  };
+  const host = document.createElement("div");
+  document.body.append(host);
+  try {
+    const p = tweaks("Mon", { m: { type: "monitor", get: () => 1, interval: 200 } });
+    host.append(p.el);
+    await frame();
+    host.remove(); // before the first tick, 200 ms in
+    await new Promise((r) => setTimeout(r, 450));
+    assert.equal(running.size, 0);
+  } finally {
+    for (const id of running) ci(id); // a leaked one would hold the test process open
+    globalThis.setInterval = si;
+    globalThis.clearInterval = ci;
+  }
+});

@@ -73,6 +73,67 @@ test("the click that ends a drag is swallowed once; the next title click still c
   p.destroy();
 });
 
+test("Escape mid-drag puts the panel back, moves after it move nothing, and its release neither folds nor snaps", async () => {
+  const p = tweaks("Back", { a: 1 }, { persist: "lc-back" });
+  document.body.append(p.el);
+  const header = p.el.querySelector(".twk-header");
+  header.setPointerCapture = header.releasePointerCapture = () => {};
+  dragHeader(p, 0); // a click: inline, unfolded
+  header.dispatchEvent(new window.MouseEvent("click", { bubbles: true, cancelable: true }));
+  header.dispatchEvent(new window.MouseEvent("click", { bubbles: true, cancelable: true }));
+  dragHeader(p, 200, 150); // lifted and dropped
+  await tick();
+  const at = pos(p),
+    saved = localStorage.getItem("tw:lc-back:pos");
+  header.dispatchEvent(ptr("pointerdown", { clientX: 100, clientY: 10 }));
+  document.dispatchEvent(ptr("pointermove", { clientX: 160, clientY: 60 }));
+  assert.ok(p.el.classList.contains("is-dragging"));
+  const esc = new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+  document.body.dispatchEvent(esc);
+  assert.ok(esc.defaultPrevented, "the Escape is the drag's");
+  assert.deepEqual(pos(p), at, "back where the drag began");
+  assert.ok(!p.el.classList.contains("is-dragging"));
+  document.dispatchEvent(ptr("pointermove", { clientX: 300, clientY: 200 }));
+  assert.deepEqual(pos(p), at, "a move while it's still held moves nothing");
+  const esc2 = new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+  document.body.dispatchEvent(esc2);
+  assert.equal(esc2.defaultPrevented, false, "a second Escape is someone else's");
+  document.dispatchEvent(ptr("pointerup", { clientX: 300, clientY: 200, buttons: 0 }));
+  const click = new window.MouseEvent("click", { bubbles: true, cancelable: true });
+  header.dispatchEvent(click);
+  assert.ok(click.defaultPrevented, "the release's click is swallowed");
+  assert.ok(!p.el.classList.contains("is-collapsed"), "and folds nothing");
+  assert.deepEqual(pos(p), at, "no snap");
+  assert.equal(localStorage.getItem("tw:lc-back:pos"), saved, "nor a saved spot");
+  await tick();
+  p.el.querySelector(".twk-header-toggle").click();
+  assert.ok(p.el.classList.contains("is-collapsed"), "the next click folds");
+  p.destroy();
+  localStorage.removeItem("tw:lc-back:pos");
+  localStorage.removeItem("tw:lc-back");
+});
+
+// Escape mid-drag swallows the click its release ends with. A release the page never hears (a pointercancel, a button let
+// go off the window) left that swallow armed, and it ate the next click in the header: Reset's, here, from the keyboard.
+test("an Escape mid-drag whose release never comes leaves the next toolbar click alone", async () => {
+  const p = tweaks("Lost", { a: [1, 0, 10, 1] });
+  document.body.append(p.el);
+  const header = p.el.querySelector(".twk-header"),
+    title = p.el.querySelector(".twk-header-toggle");
+  header.setPointerCapture = header.releasePointerCapture = () => {};
+  title.dispatchEvent(ptr("pointerdown", { clientX: 10, clientY: 10 }));
+  document.dispatchEvent(ptr("pointermove", { clientX: 60, clientY: 60 }));
+  document.body.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  document.dispatchEvent(ptr("pointercancel", { clientX: 60, clientY: 60 }));
+  await tick();
+  p.set("a", 5);
+  const click = new window.MouseEvent("click", { bubbles: true, cancelable: true });
+  p.el.querySelector(".twk-toolbar-btn--reset").dispatchEvent(click);
+  assert.equal(click.defaultPrevented, false, "not swallowed");
+  assert.equal(p.params.a, 1, "Reset ran");
+  p.destroy();
+});
+
 test("a click anywhere on the header but its toolbar folds the panel; a click that wobbles a few px is still a click", () => {
   const p = tweaks("Hit", { a: 1 });
   document.body.append(p.el);
@@ -579,4 +640,16 @@ test("a failed build lets go of its persist key, so a remount on it is quiet", a
     console.warn = warn;
     localStorage.clear();
   }
+});
+
+// A touch hold resets its row after half a second; a destroy() in that half second ends it.
+test("a touch hold on a row's label that outlives destroy() resets nothing", async () => {
+  const p = tweaks("Hold", { on: true });
+  document.body.append(p.el);
+  await p.ready;
+  p.set("on", false);
+  p.el.querySelector(".twk-resettable").dispatchEvent(ptr("pointerdown", { pointerType: "touch" }));
+  p.destroy();
+  await tick(600);
+  assert.equal(p.params.on, false);
 });

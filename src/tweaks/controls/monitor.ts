@@ -1,5 +1,5 @@
 // ── Monitor + FPS graph — live sparkline / readout. Lazy; registers both types.
-import { el, txt, clamp, blade, json, registerControl, words } from "../shared.js";
+import { el, txt, clamp, blade, json, registerControl, words, lifeOf } from "../shared.js";
 import type { Meta } from "../schema.js";
 
 // heavy.ts's svgEl, kept as its own three lines: importing it would load the heavy chunk for a panel that only watches.
@@ -29,8 +29,8 @@ function createMonitor(meta: Meta, perFrame = false) {
 
   let timer = 0,
     raf = 0,
-    io: IntersectionObserver | undefined,
-    wasConnected = false;
+    io: IntersectionObserver | undefined;
+  const gone = lifeOf(wrap);
   // toFixed throws past 100; a missing value reads as a dash.
   const decimals = Number.isFinite(+meta.decimals) ? Math.min(20, Math.max(0, Math.floor(+meta.decimals))) : 2;
   const fmt = (v: unknown) =>
@@ -51,16 +51,13 @@ function createMonitor(meta: Meta, perFrame = false) {
     raf = 0;
     io?.disconnect();
   };
-  // Never-mounted-yet idles the tick; only a mount-then-remove, or destroy(), stops it. The next frame is booked before
-  // the read, so a stop() inside the tick cancels it.
+  // Not yet in the page idles the tick; once it's gone (lifeOf: a mount then a remove, even before the first tick, or
+  // destroy()) it stops. The next frame is booked before the read, so a stop() inside the tick cancels it.
   const poll = (fn: (v: unknown) => void) => {
     const tick = (now?: number) => {
       if (perFrame) raf = requestAnimationFrame(tick);
-      if (!wrap.isConnected) {
-        if (wasConnected) stop();
-        return;
-      }
-      wasConnected = true;
+      if (gone()) return stop();
+      if (!wrap.isConnected) return;
       let v: unknown;
       try {
         v = get(now);

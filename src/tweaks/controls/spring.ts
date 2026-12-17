@@ -1,5 +1,15 @@
 // ── Spring config — physics (stiffness/damping/mass) or a perceptual time (duration/bounce) mode, over one settle-curve preview. Lazy. ──
-import { el, txt, clamp, createSegmented, registerControl, words, watchScheme, numeric as has } from "../shared.js";
+import {
+  el,
+  txt,
+  clamp,
+  createSegmented,
+  registerControl,
+  words,
+  watchScheme,
+  lifeOf,
+  numeric as has,
+} from "../shared.js";
 import {
   dragGesture,
   redrawOn,
@@ -294,15 +304,13 @@ function createSpring(meta: Meta, onChange: OnChange): Control {
     [matchMedia("(prefers-color-scheme: dark)"), "change"],
     [window, "twk-retheme"],
   ]);
-  // A host flipping [data-twk-scheme] re-themes through CSS alone; the canvas needs a redraw. Let go once mounted and
-  // removed.
+  // A host flipping [data-twk-scheme] re-themes through CSS alone; the canvas needs a redraw. Let go once it's gone
+  // (lifeOf: a closed motion pane's canvas isn't).
   // The redraw waits a frame, for a shadow panel's own observer to mirror the pin first.
-  let wasMounted = false;
+  const gone = lifeOf(canvas);
   const unscheme = watchScheme(() => {
-    if (canvas.isConnected) {
-      wasMounted = true;
-      requestAnimationFrame(draw);
-    } else if (wasMounted) unscheme();
+    if (gone()) unscheme();
+    else if (canvas.isConnected) requestAnimationFrame(draw);
   });
   return {
     el: root,

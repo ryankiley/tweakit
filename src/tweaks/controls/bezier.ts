@@ -16,11 +16,12 @@ function createBezier(meta: Meta, onChange: OnChange): Control {
   // Fit on build as well as in set(), so an authored [1.5, 0, -0.2, 1] can't reach get() as an invalid cubic-bezier().
   const fit = (m: number[]) => m.map((n, i) => clamp(n, i % 2 ? YMIN : 0, i % 2 ? YMAX : 1));
   // The drawn y range: −0.25–1.25, grown to fit the handles. A drag holds it still, so the curve doesn't slide under
-  // the pointer, and the graph fits again when the drag ends.
+  // the pointer, and the graph fits again when the drag ends. `pressed`: the handle a drag holds (0 or 1); one at a
+  // time, so a second finger on the other handle moves nothing, and lifting it neither refits the view nor puts back.
   let view = [-0.25, 1.25],
-    held = false;
+    pressed: number | null = null;
   const fitView = () => {
-    if (!held) view = [Math.min(-0.25, v[1] - 0.1, v[3] - 0.1), Math.max(1.25, v[1] + 0.1, v[3] + 0.1)];
+    if (pressed === null) view = [Math.min(-0.25, v[1] - 0.1, v[3] - 0.1), Math.max(1.25, v[1] + 0.1, v[3] + 0.1)];
   };
   // Four numbers, or what CSS writes: a keyword (`ease-in-out`) or `cubic-bezier(…)`. Anything else opens on `ease`.
   // parseEasing reads linear as null
@@ -137,15 +138,17 @@ function createBezier(meta: Meta, onChange: OnChange): Control {
       // click-to-focus.
       onDown: (e) => {
         e.preventDefault();
+        if (pressed !== null) return;
+        pressed = idx;
         rect = graph.getBoundingClientRect();
         gw = graph.offsetWidth || rect.width;
         gh = graph.offsetHeight || rect.height;
         scale = rect.width / gw;
         handle.classList.add("is-dragging");
         handle.focus({ focusVisible: false });
-        held = true;
       },
       onMove: (e) => {
+        if (pressed !== idx) return;
         const gx = (e.clientX - rect.left) / scale,
           gy = (e.clientY - rect.top) / scale;
         const x = clamp((gx - PAD) / (gw - 2 * PAD), 0, 1);
@@ -155,12 +158,14 @@ function createBezier(meta: Meta, onChange: OnChange): Control {
         changed();
       },
       onEnd: () => {
+        if (pressed !== idx) return;
+        pressed = null;
         rect = null;
         handle.classList.remove("is-dragging");
-        held = false;
         drawGraph();
       },
-      hold,
+      // the put-back is the first handle's: the second press takes nothing
+      hold: () => (pressed === null ? hold() : () => {}),
     });
     // Keyboard: arrows nudge by 0.01 (⇧ = 0.1) on the drag's clamps and grid, Home restores the default, Escape drops
     // focus: in a pane (a motion's) the pane's, which closes it and hands focus back to its row; elsewhere it's taken

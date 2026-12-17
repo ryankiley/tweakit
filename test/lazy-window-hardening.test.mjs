@@ -163,3 +163,40 @@ test("a chunk that fails to load leaves the API inert instead of a silent sink",
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("mountControl() and enhance() whose chunk fails: the handle takes nothing in, and the host is let go to retry", async () => {
+  const { mkdtemp, cp, readdir, rename, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const path = await import("node:path");
+  const dir = await mkdtemp(path.join(tmpdir(), "twk-broken-"));
+  await cp(new URL("../dist/tweaks/", import.meta.url), dir, { recursive: true });
+  const chunk = (await readdir(dir)).find((f) => /^interval-.*\.js$/.test(f));
+  await rename(path.join(dir, chunk), path.join(dir, chunk + ".gone"));
+  const { mountControl, enhance } = await import(path.join(dir, "core.js"));
+  const err = console.error;
+  console.error = () => {};
+  const host = document.createElement("div"),
+    box = document.createElement("div");
+  box.innerHTML = '<div id="a" data-twk="interval" data-value="2,8" data-max="10"></div>';
+  document.body.append(host, box);
+  try {
+    const heard = [];
+    const c = mountControl(host, { type: "interval", value: [2, 8], max: 10 }, { onChange: (v) => heard.push(v) });
+    await assert.rejects(c.ready);
+    c.set([3, 4]);
+    assert.deepEqual(c.get(), [2, 8], "inert, as a panel is then: no set() is taken in and lost");
+    assert.equal(heard.length, 0);
+    c.destroy();
+    await enhance(box);
+    const a = box.querySelector("#a");
+    assert.equal(a.hasAttribute("data-twk-bound"), false, "the host is let go");
+    await rename(path.join(dir, chunk + ".gone"), path.join(dir, chunk)); // the network is back
+    await enhance(box);
+    assert.ok(a.querySelector(".twk-interval"), "and binds on the next enhance()");
+  } finally {
+    console.error = err;
+    host.remove();
+    box.remove();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

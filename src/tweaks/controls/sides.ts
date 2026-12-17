@@ -193,13 +193,15 @@ function createSides(meta: Meta, onChange: OnChange): Control {
   };
   update();
 
-  // Set/restore: equal sides re-link, unequal ones unlink, so a restored "8 16 8 16" opens the fields it needs.
+  // Set/restore: equal sides re-link, unequal ones unlink, so a restored "8 16 8 16" opens the fields it needs. A set()
+  // that changes nothing (a host writing back the value its on() just heard) leaves the link as the person left it.
   const set = (x: unknown) => {
     const n = read(x, v);
     if (!n) return;
     flds.forEach((f, i) => f.set(n[i]));
+    const was = v;
     v = flds.map((f) => f.get());
-    linked = v.every((s) => s === v[0]);
+    if (v.some((s, i) => s !== was[i])) linked = v.every((s) => s === v[0]);
     update();
   };
   return { el: root, set, get: value, range: all.range };

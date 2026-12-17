@@ -322,3 +322,25 @@ test("no step: 1, or fine enough for each side's decimals, so a fractional defau
   assert.equal(holder.querySelector('[data-twk="sides"]')._tw.ctrl.get().css, "0.5rem 1rem");
   holder.remove();
 });
+
+// The person picks linked or not with the toggle; a set() re-judges it from the value. A host that writes each change
+// back (a store in sync) sets the value the row already holds, which mustn't close the fields under the person.
+test("a set() of the value the row already holds leaves the link as the person left it", async () => {
+  const p = await mount({ pad: { type: "sides", value: 8 } });
+  p.on((v) => p.set("pad", v.pad));
+  const root = p.el.querySelector(".twk-sides");
+  root.querySelector(".twk-sides-link").click();
+  const top = root.querySelector(".twk-sides-multi .twk-num"),
+    type = (n) => {
+      top.value = String(n);
+      top.dispatchEvent(new window.Event("change", { bubbles: true }));
+    };
+  type(9);
+  type(8);
+  assert.ok(!root.classList.contains("is-linked"), "the four fields stay open");
+  assert.equal(p.params.pad.css, "8px");
+  p.set("pad", "8px 16px");
+  p.set("pad", 4);
+  assert.ok(root.classList.contains("is-linked"), "a set() that changes the value still re-judges it");
+  p.destroy();
+});
