@@ -88,6 +88,8 @@ function createProgress(meta: Meta, onChange: OnChange): Control {
     el: root,
     // A write moves the playhead and leaves a play running from there.
     set: (v: unknown) => {
+      // its own value written back stays put: a play's frame is off the scrubber's grid, which bar.set rounds onto
+      if (v === at) return;
       if (bar.set(v) === false) return false;
       at = bar.get() as number;
       showState();

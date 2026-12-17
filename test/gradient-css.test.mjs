@@ -215,10 +215,10 @@ test("two stops that print at one place are written as a hard edge, so an eased 
     const again = gradientCss(back);
     assert.equal(gradientCss(parseGradient(again)), again);
   }
-  // Samples go between two stops only where each prints at a place of its own: a hundredth of a percent apart, they
-  // would print on top of one another and read back as another easing. Far enough apart, they are written as ever.
+  // Two stops that print at places of their own have samples between, however close: a hundredth of a percent apart,
+  // they are placed finer, so they don't print on top of one another and read back as another easing.
   const at = (pos) => gradientCss(G({ easing: "ease", stops: close.map((s, i) => (i === 2 ? { ...s, pos } : s)) }));
-  assert.equal((at(0.5001).match(/color-mix\(/g) || []).length, 28);
+  assert.equal((at(0.5001).match(/color-mix\(/g) || []).length, 42);
   assert.equal(parseGradient(at(0.5001)).easing, "ease");
   assert.equal((at(0.52).match(/color-mix\(/g) || []).length, 42);
   assert.equal(parseGradient(at(0.52)).easing, "ease");
@@ -258,4 +258,32 @@ test("a hue method is written beside a polar space, in the samples too, and read
   ])
     assert.deepEqual(parseGradient(gradientCss(g)), g, gradientCss(g).slice(0, 60));
   assert.equal(parseGradient("linear-gradient(in oklch shorter hue, red, blue)").hue, undefined, "CSS's own, unsaid");
+});
+
+// Its samples were placed to a hundredth of a percent, so between stops closer than about 0.2% they printed at one
+// place, none were written, and the gradient read back linear. Placed finer, they read back as the easing, and the CSS
+// written again is the same.
+test("stops a tenth of a percent apart keep their easing through the CSS, and write the same CSS again", () => {
+  for (const easing of ["ease", "ease-in", "ease-out", "ease-in-out"])
+    for (const [a, b] of [
+      [0.5, 0.501],
+      [0.5, 0.5013383926153183],
+      [0.2, 0.2002],
+    ]) {
+      const g = {
+        kind: "linear",
+        angle: 90,
+        stops: [
+          { color: "#ff0000", pos: a },
+          { color: "#0000ff", pos: b },
+        ],
+        interpolation: "oklab",
+        easing,
+        center: { x: 50, y: 50 },
+      };
+      const css = gradientCss(g),
+        back = parseGradient(css);
+      assert.equal(back?.easing, easing, `${easing} between ${a} and ${b}: ${css}`);
+      assert.equal(gradientCss(back), css);
+    }
 });

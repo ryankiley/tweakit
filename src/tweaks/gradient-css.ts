@@ -200,10 +200,12 @@ function parseGradient(css: unknown): Gradient | null {
   }
   // An easing written out reads back as the easing: every mix is one of the 14 between the two stops either side of
   // it, and they follow one keyword's curve. Mixes that aren't that are stops like any other, if the picker reads them.
+  // How far its samples sit from a keyword's curve (summed), or NaN when they aren't that curve's.
   const eased = (curve: Array<[number, number]>) => {
     let a = stops[0], // the stop a run of samples starts from
-      k = 1; // the sample due next
-    return stops.every((s, i) => {
+      k = 1, // the sample due next
+      off = 0;
+    const fits = stops.every((s, i) => {
       if (!s.mix) {
         const whole = k === 1 || k === curve.length - 1; // a run is all 14, or none: a hard edge
         a = s;
@@ -212,17 +214,23 @@ function parseGradient(css: unknown): Gradient | null {
       }
       const b = stops.find((t, j) => j > i && !t.mix),
         span = b ? b.pos - a.pos : 0,
-        [x, y] = curve[k++] || [];
+        [x, y] = curve[k++] || [],
+        d = Math.abs((s.pos - a.pos) / span - x);
+      off += d;
       return (
-        span > 0 &&
-        s.mix[0] === a.color &&
-        s.mix[1] === b!.color &&
-        near(s.mix[2], y, 0.002) &&
-        near((s.pos - a.pos) / span, x, 0.02 + 1e-4 / span)
+        span > 0 && s.mix[0] === a.color && s.mix[1] === b!.color && near(s.mix[2], y, 0.002) && d <= 0.02 + 1e-4 / span
       );
     });
+    return fits ? off : NaN;
   };
-  const name = !stops[0].mix && Object.keys(KEYWORDS).find((n) => eased(easingSamples(KEYWORDS[n])));
+  // The keyword that fits best: between stops a tenth of a percent apart, the places' rounding lets more than one fit.
+  let name: string | undefined,
+    best = Infinity;
+  if (!stops[0].mix)
+    for (const n of Object.keys(KEYWORDS)) {
+      const off = eased(easingSamples(KEYWORDS[n]));
+      if (off < best) [name, best] = [n, off];
+    }
   if (name && stops.some((s) => s.mix)) {
     out.easing = name as Easing;
     stops = stops.filter((s) => !s.mix);
@@ -246,11 +254,22 @@ function stopList(g: Gradient): string {
     const a = g.stops[i - 1],
       b = g.stops[i],
       span = b.pos - a.pos;
-    // Two stops at one position are a hard edge: no samples between. By the places as written, to a hundredth of a
-    // percent: samples that print at one place with a stop, or with each other, read back as another easing or none.
-    const at = curve ? curve.map(([x]) => pct(a.pos + span * x)) : [];
-    if (curve && [pct(a.pos), ...at, pct(b.pos)].every((v, j, all) => !j || v > all[j - 1]))
-      curve.forEach(([, y], j) => out.push(`color-mix(in ${blend(g)}, ${a.color}, ${b.color} ${pct(y)}%) ${at[j]}%`));
+    // Two stops at one position are a hard edge: no samples between. By the places as written: samples that print at
+    // one place with a stop, or with each other, read back as another easing or none. To a hundredth of a percent,
+    // and finer where the stops are closer than that leaves room for (stops 0.1% apart kept their easing only so).
+    let at: number[] = [];
+    for (let d = 2; curve && d <= 9; d++) {
+      // between the places as printed, which are what reads back: written again, they print the same
+      const A = pct(a.pos),
+        B = pct(b.pos),
+        p = [A, ...curve.map(([x]) => +(A + (B - A) * x).toFixed(d)), B];
+      if (p.every((v, j) => !j || v > p[j - 1])) {
+        at = p.slice(1, -1);
+        break;
+      }
+    }
+    if (at.length)
+      curve!.forEach(([, y], j) => out.push(`color-mix(in ${blend(g)}, ${a.color}, ${b.color} ${pct(y)}%) ${at[j]}%`));
     out.push(plain(b));
   }
   return out.join(", ");

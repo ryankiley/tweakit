@@ -1689,7 +1689,10 @@ export function tweaks(name: string, schema: Schema, opts: TweaksOptions = {}): 
     try {
       // said once a key: a host writing the same bad value every frame would flood the console
       if (!assign(e, v)) {
-        notice("refused", key, v, e.m.type);
+        // A color row's picker has said why already ("isn’t a color — kept …"); a gradient the row can't read, it
+        // hasn't. A row of one color (gradient: false) hands a gradient to the picker too.
+        const said = e.m.type === "color" && (e.m.gradient === false || !/gradient\(/i.test(String(v)));
+        if (!said) notice("refused", key, v, e.m.type);
         return false;
       }
     } catch (err) {
