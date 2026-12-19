@@ -903,8 +903,11 @@
 .twk-shadow-chip, .twk-motion-chip { width: 26px; background: var(--twk-base); box-shadow: none; overflow: hidden; } /* the two drawn chips: a tile with the shadow, a curve */
 .twk-shadow-chip { display: flex; align-items: center; justify-content: center; }
 .twk-shadow-chip-tile { border-radius: 2px; background: var(--twk-dropdown-bg); } /* sized by shadow.ts, as the card is: the shadow's subject, scaled */
-.twk-shadow-stage { display: flex; align-items: center; justify-content: center; height: 84px; border-radius: var(--twk-radius); background: var(--twk-surface); overflow: hidden; }
+.twk-shadow-stage { display: flex; align-items: center; justify-content: center; height: 84px; border-radius: var(--twk-radius); background: var(--twk-surface); overflow: hidden; cursor: grab; touch-action: none; }
+.twk-shadow-stage.is-grabbing { cursor: grabbing; }
 .twk-shadow-card { border-radius: 9px; background: var(--twk-surface-hover); } /* a film over the stage: in dark a step lighter, so the card stands on it; in light the near-white it was */
+/* A drag holds the card still (shadow.ts); let go, it eases back to the middle. */
+.twk-shadow-stage.is-settling .twk-shadow-card { transition: transform 0.22s var(--twk-ease-out); }
 .twk-shadow-color .twk-trigger-right, .twk-shadow-color .twk-trigger-value { max-width: none; } /* the color's row has the pop's full width */
 /* The sides control (sides.ts). */
 .twk-sides-link { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; color: var(--twk-text-tertiary); background: transparent; border: none; border-radius: calc(var(--twk-radius) - 3px); cursor: pointer; transition: color 0.15s, background 0.15s, transform 0.24s var(--twk-ease-pop); }
