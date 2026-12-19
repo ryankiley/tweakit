@@ -13,8 +13,9 @@ import {
   registerControl,
   isObj,
   words,
+  clamp,
 } from "../shared.js";
-import { numField, triggerRow } from "../heavy.js";
+import { numField, triggerRow, dragGesture } from "../heavy.js";
 import { createPickerBody, isColor } from "./color.js";
 import type { OnChange, NumField } from "../shared.js";
 import type { Meta } from "../schema.js";
@@ -169,20 +170,24 @@ function createShadow(meta: Meta, onChange: OnChange): Control {
   const emit = () => onChange(value());
   // The card, or the chip's tile at 12/64 of it: the subject × s, in its shadow × s. Centred with the shadow, half the
   // offset back (at most `room`, in whole px), so a long one stays in the frame; an inset one stays inside, so stays put.
-  const draw = (node: HTMLElement, v: number, room: number) => (x: number, y: number) => {
+  // `still` leaves it where it is.
+  const draw = (node: HTMLElement, v: number, room: number, still?: boolean) => {
     const s = k * v,
-      mid = (n: number) => (inset ? 0 : Math.round(Math.max(-room, Math.min(room, (-n * s) / 2))));
+      [x, y] = lengths(),
+      mid = (n: number) => (inset ? 0 : Math.round(clamp((-n * s) / 2, -room, room)));
     Object.assign(node.style, {
       width: `${fmt(w * s)}px`,
       height: `${fmt(h * s)}px`,
       boxShadow: cssAt(s),
-      transform: `translate(${mid(x)}px, ${mid(y)}px)`,
     });
+    if (!still) node.style.transform = `translate(${mid(x)}px, ${mid(y)}px)`;
   };
-  const paint = [draw(card, 1, 22), draw(chipTile, 0.1875, 5)];
+  let held = false; // while the shadow is dragged the card holds still, so the shadow alone follows the pointer
   const update = () => {
     const [x, y, blur, spread] = lengths();
-    for (const p of paint) p(x, y);
+    stage.classList.remove("is-settling"); // only a drag's release eases the card back
+    draw(card, 1, 22, held);
+    draw(chipTile, 0.1875, 5);
     valueEl.textContent = `${inset ? tr("inset", "in") + " " : ""}${fmt(x)} ${fmt(y)} ${fmt(blur)}${spread ? " " + fmt(spread) : ""}`;
     cSwatch.style.background = body.swatchCss();
     cText.textContent = body.valueText();
@@ -193,6 +198,45 @@ function createShadow(meta: Meta, onChange: OnChange): Control {
   };
   popover(root, trigger, pop, { fallbackH: 300, onOpen: refit });
   refit();
+
+  // ── Drag in the stage: the shadow follows the pointer in the card's scale, so the part under it stays there; ⇧ keeps
+  // it to one axis, and Escape puts it back. The keyboard has the X and Y fields.
+  const put = (x: number, y: number) => {
+    const was = lengths().join();
+    F.x.set(x);
+    F.y.set(y);
+    if (lengths().join() != was) {
+      update();
+      emit();
+    }
+  };
+  let from: number[] = [],
+    sx = 0,
+    sy = 0,
+    per = 1; // screen px to a length
+  dragGesture(stage, {
+    onDown: (e) => {
+      e.preventDefault();
+      held = true;
+      from = lengths();
+      sx = e.clientX;
+      sy = e.clientY;
+      per = zoomOf(stage) * k;
+      stage.classList.add("is-grabbing");
+    },
+    onMove: (e) => {
+      let dx = (e.clientX - sx) / per,
+        dy = (e.clientY - sy) / per;
+      if (e.shiftKey) Math.abs(dx) < Math.abs(dy) ? (dx = 0) : (dy = 0);
+      put(from[0] + dx, from[1] + dy);
+    },
+    onEnd: () => {
+      held = false;
+      update();
+      stage.classList.replace("is-grabbing", "is-settling");
+    },
+    hold: () => () => put(from[0], from[1]), // onDown has set `from` by the time it's called
+  });
 
   // Set/restore: the object form or a strict box-shadow string; `css` is ignored, and the color goes through the
   // picker.

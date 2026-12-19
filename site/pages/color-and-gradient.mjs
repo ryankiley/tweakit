@@ -80,7 +80,7 @@ export const examples = [
       <code>el.style.boxShadow</code>. Write it as fields or as a
       <code>box-shadow</code> string. <code>size</code>, the element’s width in px or
       <code>[width, height]</code>, previews the shadow on that shape, so a large negative spread
-      still shows.</p>`,
+      still shows. Drag that preview to move the shadow; Shift keeps it to one axis.</p>`,
     target: `<div class="sh-card">Card</div>`,
     css: `
       .sh-card { display: grid; place-items: center; width: 150px; height: 100px; border-radius: 18px;

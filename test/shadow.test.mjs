@@ -185,7 +185,7 @@ test("two panes: Escape closes the top one, a press in either keeps the shadow's
   picker.dispatchEvent(ptr("pointerdown"));
   assert.equal(panes().length, 2, "a press in the color's pane closes neither");
   // a press in the shadow's pane, off the color's row, is outside the color's only
-  pop.querySelector(".twk-shadow-stage").dispatchEvent(ptr("pointerdown"));
+  pop.querySelector(".twk-shadow-fields").dispatchEvent(ptr("pointerdown"));
   assert.deepEqual(panes(), [pop], "a press in the shadow's pane closes the color's alone");
   row.click();
   await wait(40);
@@ -399,6 +399,69 @@ test("the card is centred with its shadow, half the offset back in whole px, at 
   p.set("inner", { inset: false });
   assert.equal(drawn(p, 2).cardG.ty, -5, "the shift follows the value");
   p.destroy();
+});
+
+test("a drag on the preview moves the shadow in the card's scale; the card holds still until it's let go", async () => {
+  const p = await mount({
+    s: { type: "shadow" },
+    big: { type: "shadow", y: 12, blur: 32, spread: -4, size: [150, 100] }, // a card at 0.4
+  });
+  try {
+    const heard = [];
+    p.on((_, k) => heard.push(k));
+    const { root, card } = drawn(p, 0);
+    const stage = root.querySelector(".twk-shadow-stage");
+    stage.dispatchEvent(ptr("pointerdown", { clientX: 10, clientY: 10 }));
+    stage.dispatchEvent(ptr("pointerup", { clientX: 10, clientY: 10, buttons: 0 }));
+    assert.deepEqual(heard, [], "a press that doesn't move changes nothing");
+    stage.dispatchEvent(ptr("pointerdown", { clientX: 10, clientY: 10 }));
+    assert.ok(stage.classList.contains("is-grabbing"));
+    stage.dispatchEvent(ptr("pointermove", { clientX: 30, clientY: 15 }));
+    assert.deepEqual([p.params.s.x, p.params.s.y], [20, 13], "a px of drag is a px of offset on a card at 1");
+    assert.equal(p.params.s.css, "20px 13px 24px 0px " + p.params.s.color);
+    assert.deepEqual([geom(card).tx, geom(card).ty], [0, -4], "the card holds where it was");
+    assert.deepEqual(geom(card).lens.slice(0, 2), [20, 13], "and the shadow alone follows the pointer");
+    stage.dispatchEvent(ptr("pointerup", { clientX: 30, clientY: 15, buttons: 0 }));
+    assert.deepEqual([geom(card).tx, geom(card).ty], [-10, -6], "let go, it centres with its shadow");
+    assert.ok(!stage.classList.contains("is-grabbing") && stage.classList.contains("is-settling"));
+    assert.deepEqual(heard, ["s"]);
+    const big = drawn(p, 1).root.querySelector(".twk-shadow-stage");
+    big.dispatchEvent(ptr("pointerdown", { clientX: 0, clientY: 0 }));
+    big.dispatchEvent(ptr("pointermove", { clientX: 20, clientY: 10 }));
+    big.dispatchEvent(ptr("pointerup", { clientX: 20, clientY: 10, buttons: 0 }));
+    assert.deepEqual([p.params.big.x, p.params.big.y], [50, 37], "on a card at 0.4, 20px is 50");
+    assert.equal(p.params.big.blur, 32, "the blur stays");
+  } finally {
+    p.destroy();
+  }
+});
+
+test("the preview's drag: ⇧ keeps it to one axis, Escape puts it back and leaves the pane open; the keyboard has the fields", async () => {
+  const p = await mount({ s: { type: "shadow" } });
+  try {
+    p.el.querySelector(".twk-shadow .twk-trigger").click();
+    await wait(40);
+    const pop = document.body.querySelector(".twk-shadow-pop.is-open"),
+      stage = pop.querySelector(".twk-shadow-stage");
+    assert.equal(stage.tabIndex, -1, "the preview takes no focus");
+    assert.ok(
+      document.activeElement.closest(".twk-seg"),
+      "a pane opened from the keyboard starts on the position switch",
+    );
+    stage.dispatchEvent(ptr("pointerdown", { clientX: 0, clientY: 0 }));
+    stage.dispatchEvent(ptr("pointermove", { clientX: 4, clientY: 12, shiftKey: true }));
+    stage.dispatchEvent(ptr("pointerup", { clientX: 4, clientY: 12, buttons: 0 }));
+    assert.deepEqual([p.params.s.x, p.params.s.y], [0, 20], "the longer axis only");
+    stage.dispatchEvent(ptr("pointerdown", { clientX: 0, clientY: 0 }));
+    stage.dispatchEvent(ptr("pointermove", { clientX: 40, clientY: -30 }));
+    assert.deepEqual([p.params.s.x, p.params.s.y], [40, -10]);
+    key(stage, { key: "Escape" });
+    assert.deepEqual([p.params.s.x, p.params.s.y], [0, 20], "Escape puts it back");
+    assert.ok(pop.classList.contains("is-open"), "and doesn't close the pane");
+    assert.equal(p.params.s.blur, 24);
+  } finally {
+    p.destroy();
+  }
 });
 
 test("markup: data-size is the width, or the width and height", async () => {
